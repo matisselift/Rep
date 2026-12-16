@@ -519,6 +519,7 @@ dialog.sheet.closing{animation:sheetout .23s cubic-bezier(.4,0,.8,.4) forwards}@
 .hdot{background:linear-gradient(135deg,#22d3ee,#7b61ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 
 .bk{margin-top:22px;padding:16px;border-radius:20px;background:linear-gradient(180deg,#1b1f2ee6,#12141ce6);border:1px solid #ffffff14}
+.bkn{animation:rise .45s cubic-bezier(.2,.9,.25,1) both;border-color:#22d3ee55!important}
 .bk b{display:flex;align-items:center;gap:8px;font-size:15px}.bkok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(135deg,#34d399,#10b981)}.bk span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 .bk div{display:flex;gap:8px;margin-top:12px}.bk button{flex:1;height:44px;border-radius:14px;border:0;color:#fff;font-weight:800;font-size:14px;transition:transform .16s}
 .bk button:active{transform:scale(.95)}.bk1{background:linear-gradient(135deg,#34d399,#10b981)}.bk2{background:linear-gradient(135deg,#7b61ff,#3f8cff)}
@@ -690,7 +691,10 @@ function xgClick(t){
 
 
 /* ---------- version installable ---------- */
-function bkExport(){const d={app:"rep",v:1,at:new Date().toISOString(),sessions:lsAll(),plan:(()=>{try{return JSON.parse(localStorage.getItem("gymlog.plan")||"null")}catch{return null}})(),rest:localStorage.getItem("gymlog.rest"),restauto:localStorage.getItem("gymlog.restauto")};
+function bkNudge(){try{const last=+localStorage.getItem("rep.lastexport")||0,snooze=+localStorage.getItem("rep.snooze")||0;if(Date.now()<snooze)return"";
+  const n=Object.values(lsAll()).filter(x=>x.endedAt&&(x.endedAt>last)).length;if(n<3||Date.now()-last<7*864e5)return"";
+  return`<div class="bk bkn"><b><i class="bkok">☁</i>Mets une copie à l'abri</b><span>${n} séances depuis ta dernière copie. Si tu perds ou changes de téléphone, elles partiraient avec. Un tap, puis « Enregistrer dans Fichiers » (iCloud).</span><div><button class="bk1" id="bkx">Faire une copie</button><button class="bk2" id="bkl">Plus tard</button></div></div>`}catch{return""}}
+function bkExport(){localStorage.setItem("rep.lastexport",Date.now());setTimeout(()=>{const e=document.querySelector(".bkn");if(e)e.remove()},800);const d={app:"rep",v:1,at:new Date().toISOString(),sessions:lsAll(),plan:(()=>{try{return JSON.parse(localStorage.getItem("gymlog.plan")||"null")}catch{return null}})(),rest:localStorage.getItem("gymlog.rest"),restauto:localStorage.getItem("gymlog.restauto")};
   const b=new Blob([JSON.stringify(d)],{type:"application/json"});const f=new File([b],"rep-sauvegarde-"+today()+".json",{type:"application/json"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Sauvegarde Rep"}).catch(()=>{});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -839,7 +843,7 @@ function renderHome(){
   </div>
   <div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div>
   ${past.length?`<div class="list">${past.slice(0,4).map(card).join("")}</div>`:`<div class="empty">Aucune séance pour l'instant. Touche « Commencer une séance » pour démarrer.</div>`}
-  ${mode==="db"?"":window.__PWA?"":`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
+  ${mode==="db"?"":window.__PWA?bkNudge():`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
   initChart();
 }
 let gro=null,gpts=[];
@@ -1599,6 +1603,7 @@ document.addEventListener("click",ev=>{
   if(t.dataset.open)return go("sess",t.dataset.open);
   if(t.id==="bkx")return bkExport();
   if(t.id==="bki")return bkImport();
+  if(t.id==="bkl"){localStorage.setItem("rep.snooze",Date.now()+5*864e5);const e=t.closest(".bk");if(e){e.style.transition="opacity .25s,transform .25s";e.style.opacity=0;e.style.transform="translateY(8px)";setTimeout(()=>e.remove(),250)}return}
   if(t.dataset.exg)return exChart(t.dataset.exg);
   if(dlg.open&&t.closest(".xg")){xgClick(t);return}
   if(t.dataset.plan)return startPlan(t.dataset.plan);
