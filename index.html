@@ -839,7 +839,7 @@ function renderHome(){
   </div>
   <div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div>
   ${past.length?`<div class="list">${past.slice(0,4).map(card).join("")}</div>`:`<div class="empty">Aucune séance pour l'instant. Touche « Commencer une séance » pour démarrer.</div>`}
-  ${mode==="db"?"":window.__PWA?`<div class="bk"><b><i class="bkok">✓</i>Tout est enregistré automatiquement</b><span>Chaque série est gardée sur ce téléphone dès que tu la tapes, même hors connexion. Tu peux en plus exporter une copie (pour changer de téléphone par exemple).</span><div><button class="bk1" id="bkx">⬇ Exporter une copie</button><button class="bk2" id="bki">⬆ Importer</button></div></div>`:`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
+  ${mode==="db"?"":window.__PWA?"":`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
   initChart();
 }
 let gro=null,gpts=[];
@@ -878,7 +878,7 @@ function renderHist(){
   const all=sorted();
   const byM={};for(const s of all){const d=pd(s.date);const k=MO[d.getMonth()]+" "+d.getFullYear();(byM[k]=byM[k]||[]).push(s)}
   app.innerHTML=`<div class="sec" style="margin-top:4px"><h2>Historique</h2><span class="mut">${all.length} séance${all.length>1?"s":""}</span></div>`+
-   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`);
+   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx">⬇ Exporter</button><button class="bk2" id="bki">⬆ Importer</button></div></div>`:"");
 }
 function renderProg(){
   const m={};
