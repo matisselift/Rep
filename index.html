@@ -758,6 +758,52 @@ body.insess.tmon{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 body.insess .timer{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 body.insess.tmon{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}
 
+/* ===== chronos + rendu à plat ===== */
+.tp .ckt{font-family:var(--hf);font-weight:800;font-size:46px;letter-spacing:-.055em;line-height:1;margin:2px 0 12px}
+.ckc{padding:16px;border-radius:22px;background:#fff;border:1.4px solid var(--k);margin-bottom:8px}
+.ckh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);font-weight:600}
+.ckh .tg{margin:0}
+.ckn{display:block;font-family:var(--hf);font-weight:700;font-size:72px;line-height:1;letter-spacing:-.055em;color:var(--k);margin:8px 0 12px;font-variant-numeric:tabular-nums}
+.ckr{display:flex;gap:8px}.ckr+.ckr{margin-top:8px}
+.ckb{flex:1;min-width:0;white-space:nowrap;height:54px;padding:0 10px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px}
+.ckb.k{background:var(--k);color:#fff}.ckb.v{background:var(--acc);color:#fff}
+.ckb.o{background:#fff;border:1.4px solid var(--k);color:var(--k)}
+.ckp{flex:1;height:42px;border-radius:999px;font-weight:700;font-size:14px}
+.ckp.m{background:#ffe4e8;color:#e11d48}.ckp.p{background:#dff5ea;color:#0b6b45}
+.ckc .tsw{margin-top:14px;padding-top:14px;border-top:1px solid #ebe9e4}
+.ckc.dk{background:var(--k);border-color:var(--k);color:#fff}
+.ckc.dk .ckh{color:#a3a3ae}
+.ckrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ckn.w{color:#fff;margin:8px 0;font-size:60px}
+.ckpm{display:flex;gap:6px}.ckpm button{white-space:nowrap;height:40px;padding:0 14px;border-radius:999px;background:#2a2a30;color:#fff;font-weight:700;font-size:14px}
+.ckch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ckch button{height:36px;padding:0 13px;border-radius:999px;border:1.4px solid #3a3a42;color:#d6d6de;font-weight:700;font-size:13.5px;background:transparent}
+.ckch button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ckc.dk .tsw{border-top-color:#2a2a30}.ckc.dk .tsw small{color:#8d8d98}
+.sw{background:#dcdbd5!important}.sw.on{background:var(--acc)!important}
+.ckc.dk .sw{background:#3a3a42!important}.ckc.dk .sw.on{background:var(--acc)!important}
+.cbtn.sqp{width:42px;height:42px;border-radius:13px;box-shadow:none!important;animation:none!important}
+.cbtn.sqp.pa{background:#fff!important;border:1.4px solid var(--k);color:var(--k)!important}
+.cbtn.sqp.go{background:var(--acc)!important;color:#fff!important}
+.sclk .clk.paused span{color:#b3b3bb!important}
+/* à plat : couleurs franches, sans reflets ni halos */
+.big{background:var(--acc)!important;box-shadow:0 10px 24px #6a4cff33!important}
+.big::before,.big::after{display:none!important}
+.endb,.fab,.tg.vv,.cnt{background:var(--acc)!important}
+.endb{box-shadow:none!important}
+.fich{background:#16a36a!important;color:#fff!important;box-shadow:none!important}
+.rirt{background:#fbbf24!important;color:#3b2500!important;box-shadow:none!important}
+.rirt.on{background:#0ea5e9!important;color:#fff!important}
+.ex .ico.exg,.ico.exg,.xic{background:var(--acc)!important;box-shadow:none!important}
+.hb1{background:#0ea5e9!important;box-shadow:none!important}.hb2{background:#e0457b!important;box-shadow:none!important}
+.wpl{background:var(--acc)!important;box-shadow:none!important}
+.nxs.fin{background:#16a36a!important}
+.row.done .ck{background:#16a36a!important;box-shadow:none!important}
+.exp i,.excp b{background:#16a36a!important}
+.seg::before,.xtabs::before{background:var(--k)!important;box-shadow:none!important}
+.pmod button,.pses,.tpchips button.s,.tpchips button.on{box-shadow:none!important}
+.hst{color:var(--acc)}
+
 .bk{margin-top:22px;padding:16px;border-radius:20px;background:#fff;border:1.4px solid #111114}
 .bkn{animation:rise .45s cubic-bezier(.2,.9,.25,1) both;border-color:#6a4cff!important}
 .bk b{display:flex;align-items:center;gap:8px;font-size:15px}.bkok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(135deg,#34d399,#10b981)}.bk span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
@@ -1201,7 +1247,7 @@ function renderSess(){
   const s=S.get(openId),fin=!!s.endedAt;
   app.innerHTML=`<div class="bar sbar">
     <button class="back" data-v="${fin?"hist":"home"}" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <span class="clock">${fin?esc(dateLbl(s).w+" "+dateLbl(s).j+" "+dateLbl(s).m):`<button class="cbtn ${s.pausedAt?"go":"pa"}" id="clkpause" aria-label="${s.pausedAt?"Reprendre":"Pause"}">${s.pausedAt?PLAY:PAUSE}</button><button class="sq" id="clkmore" aria-label="Réglages des chronos">${DOTS3}</button>`}</span>
+    <span class="clock">${fin?esc(dateLbl(s).w+" "+dateLbl(s).j+" "+dateLbl(s).m):`<button class="cbtn sqp ${s.pausedAt?"go":"pa"}" id="clkpause" aria-label="${s.pausedAt?"Reprendre":"Pause"}">${s.pausedAt?PLAY:PAUSE}</button><button class="sq" id="clkmore" aria-label="Réglages des chronos">${DOTS3}</button>`}</span>
     ${fin?`<span style="width:42px"></span>`:`<button class="endb" id="end">Terminer</button>`}
   </div>
   <div class="shd"><input class="title" id="ttl" value="${esc(s.title)}" placeholder="Séance" aria-label="Nom de la séance">${fin?"":`<span class="sclk"><button class="clk" id="clkopen" aria-label="Réglages des chronos"><span id="el">0:00</span></button><span class="tg vv"><i class="dot"></i>en cours</span></span>`}</div>
@@ -1942,24 +1988,22 @@ $("#tmm").onclick=()=>adj(-15);$("#tmp").onclick=()=>adj(15);$("#tmx").onclick=s
 
 /* ---------- réglages des chronos ---------- */
 function togPause(s){if(s.endedAt)return;if(s.pausedAt){s.startedAt+=Date.now()-s.pausedAt;s.pausedAt=null}else s.pausedAt=Date.now();save(s);
-  const b=$("#clkpause");if(b){b.className="cbtn "+(s.pausedAt?"go":"pa");b.innerHTML=s.pausedAt?PLAY:PAUSE;b.setAttribute("aria-label",s.pausedAt?"Reprendre":"Pause")}updEl();if($("#tpbig"))drawClock()}
+  const b=$("#clkpause");if(b){b.className="cbtn sqp "+(s.pausedAt?"go":"pa");b.innerHTML=s.pausedAt?PLAY:PAUSE;b.setAttribute("aria-label",s.pausedAt?"Reprendre":"Pause")}updEl();if($("#tpbig"))drawClock()}
 const fmtR=r=>r>=60?Math.floor(r/60)+":"+String(r%60).padStart(2,"0"):r+" s";
 function openClock(){dlg.classList.add("sheet");dc.innerHTML='<div class="tp" id="tpw"></div>';drawClock();if(!dlg.open)dlg.showModal();dlg.onclose=()=>dlg.classList.remove("sheet")}
 function drawClock(){const s=S.get(openId);const w=$("#tpw");if(!s||!w)return;const p=!!s.pausedAt,show=localStorage.getItem("gymlog.clock")!=="off";
-  w.innerHTML=`<h2 style="margin:0">Chronos</h2>
-  <h3>Durée de la séance</h3>
-  <div class="tpcard"><div class="tpbig ${p?"pz":""}" id="tpbig">${hms(elapsed(s))}</div><div class="tpst">${p?"⏸ En pause":"● En cours"}</div>
-   <div class="tprow c2"><button class="tb ${p?"go":"pa"}" data-c="pause">${p?"▶ Reprendre":"⏸ Pause"}</button><button class="tb rs" data-c="reset">↺ Remettre à 0</button></div>
-   <div class="tprow"><button class="tb m" data-c="-300">−5 min</button><button class="tb m" data-c="-60">−1 min</button><button class="tb p" data-c="60">+1 min</button><button class="tb p" data-c="300">+5 min</button></div>
-   <div class="tsw" style="margin-top:8px"><span>Afficher le chrono en haut<small>Sinon, le chrono tourne quand même en fond</small></span><button class="sw ${show?"on":""}" data-c="show" aria-label="Afficher le chrono"></button></div></div>
-  <h3>Minuteur de repos</h3>
-  <div class="tpcard">
-   <div class="tsw"><span>Lancer après chaque série<small>Quand tu coches une série</small></span><button class="sw ${restAuto?"on":""}" data-c="auto" aria-label="Minuteur automatique"></button></div>
-   <div class="restv">${fmtR(rest)}</div>
-   <div class="tprow c2"><button class="tb m" data-c="r-15">−15 s</button><button class="tb p" data-c="r15">+15 s</button></div>
-   <div class="tpchips">${[30,60,90,120,180,240,300].map(v=>`<button class="${v===rest?"on":""}" data-c="rv${v}">${fmtR(v)}</button>`).join("")}</div>
-   <div class="tprow c2" style="margin-top:12px"><button class="tb cy" data-c="now">▶ Lancer le repos</button><button class="tb vi" data-c="close">C'est bon</button></div>
-  </div>`;
+  const PI='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.3"/><rect x="14" y="5" width="4" height="14" rx="1.3"/></svg>',PL='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',RS='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>';
+  w.innerHTML=`<h2 class="ckt">Chronos</h2>
+  <div class="ckc"><div class="ckh"><span>durée de la séance</span><span class="tg ${p?"":"vv"}">${p?"en pause":'<i class="dot"></i>en cours'}</span></div>
+   <div class="ckn" id="tpbig">${hms(elapsed(s))}</div>
+   <div class="ckr"><button class="ckb k" data-c="pause">${p?PL+"Reprendre":PI+"Pause"}</button><button class="ckb o" data-c="reset">${RS}Remise à 0</button></div>
+   <div class="ckr q"><button class="ckp m" data-c="-300">−5 min</button><button class="ckp m" data-c="-60">−1 min</button><button class="ckp p" data-c="60">+1 min</button><button class="ckp p" data-c="300">+5 min</button></div>
+   <div class="tsw"><span>Afficher le chrono en haut<small>Sinon, il tourne quand même en fond</small></span><button class="sw ${show?"on":""}" data-c="show" aria-label="Afficher le chrono"></button></div></div>
+  <div class="ckc dk"><div class="ckh"><span>repos entre les séries</span></div>
+   <div class="ckrow"><b class="ckn w">${fmtR(rest)}</b><span class="ckpm"><button data-c="r-15">−15 s</button><button data-c="r15">+15 s</button></span></div>
+   <div class="ckch">${[30,60,90,120,180,240,300].map(v=>`<button class="${v===rest?"on":""}" data-c="rv${v}">${fmtR(v)}</button>`).join("")}</div>
+   <div class="tsw"><span>Lancer après chaque série<small>Quand tu coches une série</small></span><button class="sw ${restAuto?"on":""}" data-c="auto" aria-label="Minuteur automatique"></button></div></div>
+  <div class="ckr"><button class="ckb v" data-c="now">${PL}Lancer le repos</button><button class="ckb k" data-c="close">C'est bon</button></div>`;
   w.onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c,s=S.get(openId);if(!s)return;
     if(c==="pause")return togPause(s);
     if(c==="reset"){s.startedAt=Date.now();if(s.pausedAt)s.pausedAt=s.startedAt;save(s);updEl();return drawClock()}
