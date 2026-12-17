@@ -881,7 +881,7 @@ body.reording{overscroll-behavior:none}
 .bkn{animation:rise .45s cubic-bezier(.2,.9,.25,1) both;border-color:#6a4cff!important}
 .bk b{display:flex;align-items:center;gap:8px;font-size:15px}.bkok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(135deg,#34d399,#10b981)}.bk span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 .bk div{display:flex;gap:8px;margin-top:12px}.bk button{flex:1;height:44px;border-radius:14px;border:0;color:#fff;font-weight:800;font-size:14px;transition:transform .16s}
-.bk button:active{transform:scale(.95)}.bk1{background:linear-gradient(135deg,#34d399,#10b981)}.bk2{background:linear-gradient(135deg,#7b61ff,#3f8cff)}
+.bk button:active{transform:scale(.95)}.bk1{background:#dcf3e7!important;color:#0b6b45!important}.bk2{background:#ece7ff!important;color:#4b2fe0!important}
 
 </style>
 </head>
@@ -1277,7 +1277,7 @@ function renderHist(){
   const all=sorted();
   const byM={};for(const s of all){const d=pd(s.date);const k=MO[d.getMonth()]+" "+d.getFullYear();(byM[k]=byM[k]||[]).push(s)}
   app.innerHTML=`${megaHead("Historique",1)}<p class="mut" style="margin:-4px 0 6px">${all.length} séance${all.length>1?"s":""}</p>`+
-   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx">⬇ Exporter</button><button class="bk2" id="bki">⬆ Importer</button></div></div>`:"");
+   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div>`:"");
 }
 function renderProg(){
   const m={};
@@ -1867,7 +1867,7 @@ return{X,loadThree,loadBot,mount};
 
 let v3m=null;
 function vidBtn(name,f){const box=$("#vid");if(!box||box.dataset.k)return;box.classList.add("vclosed");
-  box.innerHTML=`<button class="vopen" id="vopen"><span class="vpl">▶</span><span><b>Voir la vidéo exemple</b><small>Mouvement en 3D, étape par étape</small></span></button>`;
+  box.innerHTML=`<button class="vopen" id="vopen"><span class="vpl"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span><span><b>Voir la vidéo exemple</b><small>Mouvement en 3D, étape par étape</small></span></button>`;
   $("#vopen").onclick=()=>{box.classList.remove("vclosed");startVid(name,f)}}
 async function startVid(name,f){
   const box=$("#vid");if(!box)return;const key=animKey(name,f);const eo=equipFor(name,f);
@@ -1877,7 +1877,7 @@ async function startVid(name,f){
   try{await A3.loadThree()}catch{box.dataset.k="";return startVid2D(name,f)}
   if(!document.body.contains(box)||box.dataset.k!==key+(eo||"")+"3")return;
   const ex=A3.X[key];
-  box.innerHTML=`<div class="v3"><div class="v3c"></div><div class="v3leg"><span><i class="l3"></i>Muscles principaux</span><span><i class="l2"></i>Secondaires</span></div><div class="v3hint" id="v3h">↔ Glisse pour tourner</div></div><div class="v3prog" id="v3p"><i></i></div><div class="v3cap f" id="v3cap"><b id="v3n"></b><span id="v3t"></span></div><div class="v3tp">⏱ Tempo : <b>${ex.tp}</b></div><div class="vbar"><button class="vchip c34 sel" data-v="34">3/4</button><button class="vchip cpr" data-v="side">Profil</button><button class="vchip cfa" data-v="front">Face</button><span style="flex:1"></span><button class="vbtn gd" id="vgd">Guidé</button><button class="vbtn sl" id="vsl">Ralenti</button><button class="vbtn" id="vpl">Pause</button></div>`;
+  box.innerHTML=`<div class="v3"><div class="v3c"></div><div class="v3leg"><span><i class="l3"></i>Muscles principaux</span><span><i class="l2"></i>Secondaires</span></div><div class="v3hint" id="v3h"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M4 12h16"/><path d="M8 8l-4 4 4 4"/><path d="M16 8l4 4-4 4"/></svg> Glisse pour tourner</div></div><div class="v3prog" id="v3p"><i></i></div><div class="v3cap f" id="v3cap"><b id="v3n"></b><span id="v3t"></span></div><div class="v3tp"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2"/><path d="M10 2.5h4"/></svg> Tempo : <b>${ex.tp}</b></div><div class="vbar"><button class="vchip c34 sel" data-v="34">3/4</button><button class="vchip cpr" data-v="side">Profil</button><button class="vchip cfa" data-v="front">Face</button><span style="flex:1"></span><button class="vbtn gd" id="vgd">Guidé</button><button class="vbtn sl" id="vsl">Ralenti</button><button class="vbtn" id="vpl">Pause</button></div>`;
   const cap=$("#v3cap"),pb=box.querySelector("#v3p>i");let ct=0;
   let bot=null;try{bot=await A3.loadBot()}catch{}
   if(!document.body.contains(box)||box.dataset.k!==key+(eo||"")+"3")return;
@@ -1982,7 +1982,7 @@ async function openFiche(name,force){
 function showFiche(name,f){
   const fb=$("#fb");if(!fb)return;vidBtn(name,f);
   if(f.pwa){fb.innerHTML=`<div class="nof"><b>Pas encore de fiche pour cet exercice</b><p>Les fiches de cette version sont écrites à partir d'études PubMed sur le même exercice et le même matériel. Celui-ci n'en a pas encore.</p></div><button class="btn pri" id="dno" style="width:100%;margin-top:8px">OK</button>`;$("#dno").onclick=()=>dlg.close();return}
-  if(f.none){fb.innerHTML=`<div class="nof"><b>Pas de fiche pour cet exercice</b><p>Aucune étude PubMed claire n'explique ce mouvement avec ce matériel, donc pas de conseils inventés.</p></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn" id="fre" style="flex:0 0 auto;border-color:#5eead466;background:#5eead41a;color:#7ff0dd">↻ Rechercher à nouveau</button><button class="btn pri" id="dno" style="flex:1">Fermer</button></div>`;$("#dno").onclick=()=>dlg.close();$("#fre").onclick=()=>openFiche(name,true);return}
+  if(f.none){fb.innerHTML=`<div class="nof"><b>Pas de fiche pour cet exercice</b><p>Aucune étude PubMed claire n'explique ce mouvement avec ce matériel, donc pas de conseils inventés.</p></div><div style="display:flex;gap:10px;margin-top:8px"><button class="btn" id="fre" style="flex:0 0 auto;border-color:#5eead466;background:#5eead41a;color:#7ff0dd"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg> Rechercher à nouveau</button><button class="btn pri" id="dno" style="flex:1">Fermer</button></div>`;$("#dno").onclick=()=>dlg.close();$("#fre").onclick=()=>openFiche(name,true);return}
   const stars=[1,2,3,4,5].map(i=>`<i class="${i<=f.note?"on":""}">★</i>`).join("");
   const x=f.science,link=x?(/^[\w./;()\-:]+$/.test(x.doi)?`<a href="https://doi.org/${encodeURI(x.doi)}" target="_blank" rel="noopener">DOI ${esc(x.doi)}</a>`:x.pmid?`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(x.pmid)}/" target="_blank" rel="noopener">PubMed ${esc(x.pmid)}</a>`:""):"";
   fb.innerHTML=`<div class="fv"><div class="stars" aria-label="Note ${f.note} sur 5">${stars}</div><p>${esc(f.verdict)}</p></div>
@@ -1991,7 +1991,7 @@ function showFiche(name,f){
    <div class="g2">${f.astuce?`<div class="bx ok"><b>Astuce</b><p>${esc(f.astuce)}</p></div>`:""}${f.erreur?`<div class="bx ko"><b>À éviter</b><p>${esc(f.erreur)}</p></div>`:""}</div>
    ${f.note2?`<p class="mut" style="font-size:12px">${esc(f.note2)}</p>`:""}
    <p class="mut" style="font-size:11px;margin:10px 0 0">Fiche rédigée par Claude${x?` · source PubMed : ${link}`:""}. Ne remplace pas l'avis d'un coach.</p>
-   <div style="display:flex;gap:10px;margin-top:8px"><button class="btn" id="fre" style="flex:0 0 auto;border-color:#5eead466;background:#5eead41a;color:#7ff0dd">↻ Régénérer</button><button class="btn pri" id="dno" style="flex:1">J'ai compris</button></div>`;
+   <div style="display:flex;gap:10px;margin-top:8px"><button class="btn" id="fre" style="flex:0 0 auto;border-color:#5eead466;background:#5eead41a;color:#7ff0dd"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg> Régénérer</button><button class="btn pri" id="dno" style="flex:1">J'ai compris</button></div>`;
   $("#dno").onclick=()=>dlg.close();$("#fre").onclick=()=>openFiche(name,true);if(!sample){const r=$("#fre");if(r)r.remove()}
 }
 async function detect(file){
