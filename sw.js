@@ -1,5 +1,5 @@
 // Rep : fonctionne hors ligne, se met à jour tout seul.
-const C="rep-v14";
+const C="rep-v15";
 const CORE=["./","index.html","fiches.json","manifest.webmanifest","icon-192.png","icon-180.png","GLTFLoader.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
