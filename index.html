@@ -877,6 +877,26 @@ body.reording{overscroll-behavior:none}
 .rirh{color:#0369a1!important}
 .vbtn.sl,.tb.pa{background:#dff1fb!important;color:#0369a1!important;box-shadow:none!important}
 
+/* séries par muscle */
+.mgc{margin:0}
+.mgw{display:flex;align-items:center;gap:4px}
+.mgw b{min-width:112px;text-align:center;color:var(--k);font-size:13px}
+.mgw button{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#ece7ff;color:var(--acc)}
+.mgw button:disabled{opacity:.3}
+.mgl{display:grid;gap:9px;margin-top:14px}
+.mgr{display:grid;grid-template-columns:86px 1fr 28px;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.mgr i{height:10px;border-radius:6px;background:#efeee9;overflow:hidden}
+.mgr i b{display:block;height:100%;border-radius:6px;background:var(--acc);transform-origin:left;animation:mgin .6s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i)*40ms)}
+@keyframes mgin{from{transform:scaleX(0)}}
+.mgr em{font-style:normal;text-align:right;font-family:var(--hf);font-size:17px;font-variant-numeric:tabular-nums}
+.mgr.z{color:#a3a3ae}.mgr.z em{color:#c4c3cc}
+.mgn{margin:12px 0 0;font-size:12px;color:var(--mut);line-height:1.4}
+.mgch{display:flex;flex-wrap:wrap;gap:6px}
+.mgch span{padding:6px 11px;border-radius:999px;background:#ece7ff;color:#3b25c4;font-size:13px;font-weight:600}
+.mgch b{font-weight:800}
+@media (prefers-reduced-motion:reduce){.mgr i b{animation:none}}
+.rgrid b{white-space:nowrap;font-size:clamp(26px,8.5vw,40px)!important}
+
 .bk{margin-top:22px;padding:16px;border-radius:20px;background:#fff;border:1.4px solid #111114}
 .bkn{animation:rise .45s cubic-bezier(.2,.9,.25,1) both;border-color:#6a4cff!important}
 .bk b{display:flex;align-items:center;gap:8px;font-size:15px}.bkok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(135deg,#34d399,#10b981)}.bk span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
@@ -1192,6 +1212,7 @@ function recap(s){const done=s.exercises.filter(e=>doneSets(e).length);let prs=0
   dlg.classList.add("sheet");dc.innerHTML=`<div class="recap"><div class="medal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div><h2>Séance terminée !</h2><p class="mut" style="margin:4px 0 0">${esc(s.title||"Belle séance")} · ${esc(dateLbl(s).w+" "+dateLbl(s).j+" "+dateLbl(s).m)}</p>
    <div class="rgrid"><div><b>${m} min</b><span>Durée</span></div><div><b>${nSets(s)}</b><span>Séries validées</span></div><div><b>${fmt(vol(s))} kg</b><span>Volume soulevé</span></div><div class="gd"><b>${prs}</b><span>Record${prs>1?"s":""} battu${prs>1?"s":""}</span></div></div>
    ${rows?`<p class="lbl" style="text-align:left;margin:14px 0 4px">Ta meilleure série par exercice</p><div class="rlist">${rows}</div>`:""}
+   ${mgChips()}
    <button class="big" id="rok" style="margin-top:18px">Super !</button></div>`;
   if(!dlg.open)dlg.showModal();dlg.onclose=()=>dlg.classList.remove("sheet");$("#rok").onclick=()=>dlg.close();setTimeout(confetti,250)}
 
@@ -1279,6 +1300,32 @@ function renderHist(){
   app.innerHTML=`${megaHead("Historique",1)}<p class="mut" style="margin:-4px 0 6px">${all.length} séance${all.length>1?"s":""}</p>`+
    (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div>`:"");
 }
+
+/* ---------- séries par muscle ---------- */
+const MG=[["pecs","Pecs"],["epaules","Épaules"],["dorsaux","Dorsaux"],["traps","Trapèzes"],["bras","Bras"],["quads","Quadriceps"],["ischios","Ischios"],["fessiers","Fessiers"]];
+function musc(n){const x=" "+String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")+" ",g=new Set(),t=(re,k)=>{if(re.test(x))g.add(k)};
+  const leg=/leg curl|curl (allonge|assis|ischio|jambe)|ischio|nordic/.test(x);
+  t(/developpe (couche|incline|decline)|bench|pompe|ecarte|pec ?deck|butterfly|dips|chest|vis-a-vis|crossover|pectora/,"pecs");
+  t(/militaire|overhead|ohp|developpe (epaule|assis|arnold)|arnold|shoulder press|elevations? (laterale|frontale)|oiseau|face ?pull|rear delt|deltoide/,"epaules");
+  t(/shrug|haussement|trapeze|tirage menton|tirage horizontal|upright|face ?pull|rowing|\brow\b/,"traps");
+  t(/traction|pull[- ]?up|chin[- ]?up|tirage (?!menton)|lat ?pull|rowing|\brow\b|pull ?over|t-bar|dorsa/,"dorsaux");
+  if(!leg)t(/curl|biceps|triceps|barre au front|skull|marteau|hammer|dips|extension (triceps|nuque|poulie|au dessus)|pushdown|kick ?back (triceps|haltere)/,"bras");
+  t(/squat|presse|leg press|fente|lunge|leg extension|hack|goblet|bulgare|step ?up|sissy|quadri/,"quads");
+  t(/leg curl|curl (allonge|assis|ischio|jambe)|roumain|jambes tendues|\brdl\b|good ?morning|nordic|ischio|souleve de terre/,"ischios");
+  t(/hip ?thrust|fessier|glute|\bpont\b|abduct|squat|fente|bulgare|souleve de terre|step ?up/,"fessiers");
+  return[...g]}
+const monOf=d=>addD(d,-((pd(d).getDay()+6)%7));
+function weekMus(off){const a=addD(monOf(today()),7*off),b=addD(a,6),c={};let other=0;MG.forEach(([k])=>c[k]=0);
+  for(const s of S.values()){if(!s.date||s.date<a||s.date>b)continue;for(const e of s.exercises){const n=doneSets(e).length;if(!n)continue;const g=musc(e.name);if(!g.length)other+=n;g.forEach(k=>c[k]+=n)}}
+  return{a,b,c,other}}
+let mgW=0;
+function mgCard(){const w=weekMus(mgW),mx=Math.max(1,...Object.values(w.c)),da=pd(w.a),db=pd(w.b);
+  const lbl=mgW===0?"cette semaine":mgW===-1?"semaine dernière":da.getDate()+(da.getMonth()!==db.getMonth()?" "+MO[da.getMonth()]:"")+" – "+db.getDate()+" "+MO[db.getMonth()];
+  return`<div class="ckc mgc" id="mgc"><div class="ckh"><span>séries par muscle</span><span class="mgw"><button data-mgw="-1" aria-label="Semaine précédente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><b>${lbl}</b><button data-mgw="1"${mgW>=0?" disabled":""} aria-label="Semaine suivante"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></span></div>
+   <div class="mgl">${MG.map(([k,l],i)=>`<div class="mgr${w.c[k]?"":" z"}"><span>${l}</span><i><b style="width:${w.c[k]/mx*100}%;--i:${i}"></b></i><em>${w.c[k]}</em></div>`).join("")}</div>
+   <p class="mgn">Chaque série validée compte pour les muscles principaux de l'exercice.${w.other?` ${w.other} série${w.other>1?"s":""} non comptée${w.other>1?"s":""} (mollets, abdos…).`:""}</p></div>`}
+function mgChips(){const w=weekMus(0),l=MG.filter(([k])=>w.c[k]).sort((a,b)=>w.c[b[0]]-w.c[a[0]]);if(!l.length)return"";
+  return`<p class="lbl" style="text-align:left;margin:14px 0 6px">Séries cette semaine</p><div class="mgch">${l.map(([k,n])=>`<span>${n} <b>${w.c[k]}</b></span>`).join("")}</div>`}
 function renderProg(){
   const m={};
   for(const s of [...S.values()].sort((a,b)=>(a.date||"").localeCompare(b.date||"")))for(const e of s.exercises){
@@ -1287,7 +1334,7 @@ function renderProg(){
     (m[e.name]=m[e.name]||[]).push({date:s.date,rm:best,w:bw,r:br,max:Math.max(...ds.map(x=>num(x.w))),body});
   }
   const names=Object.keys(m).sort((a,b)=>m[b].length-m[a].length);
-  app.innerHTML=`${megaHead("Progrès",1)}<p class="mut" style="margin:-4px 0 12px">Ton record sur chaque exercice. Touche une carte pour voir la courbe.</p>`+
+  app.innerHTML=`${megaHead("Progrès",1)}${mgCard()}<p class="mut" style="margin:14px 0 12px">Ton record sur chaque exercice. Touche une carte pour voir la courbe.</p>`+
   (names.length?names.map(n=>{
     const h0=m[n],cur0=h0[h0.length-1],h=h0.filter(x=>x.body===cur0.body),last=h.slice(-8),top=Math.max(...h.map(x=>x.rm)),maxW=Math.max(...h.map(x=>x.max)),cur=h[h.length-1],B=cur.body,u=v=>B?Math.round(v)+" reps":fmt(v)+" kg";
     const g=h.length>1?(B?h[h.length-1].rm-h[0].rm:h[h.length-1].max-h[0].max):0;
@@ -2038,6 +2085,7 @@ document.addEventListener("click",ev=>{
   if(!ev.target.closest("button")&&ev.target.closest(".wk")&&view==="home"){const c=ev.target.closest("[data-pdate]");openPlan(c?c.dataset.pdate:null);return}
   const t=ev.target.closest("button");if(!t||t.disabled)return;
   if(dlg.open&&t.closest(".pln")){planClick(t);return}
+  if(t.dataset.mgw){mgW=Math.min(0,mgW+ +t.dataset.mgw);const c=$("#mgc");if(c){const tmp=document.createElement("div");tmp.innerHTML=mgCard();c.replaceWith(tmp.firstElementChild)}return}
   if(t.dataset.v)return go(t.dataset.v);
   if(t.dataset.open)return go("sess",t.dataset.open);
   if(t.id==="bkx")return bkExport();
