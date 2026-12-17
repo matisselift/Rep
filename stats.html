@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rep · stats</title><meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--k:#111114;--acc:#6a4cff;--ok:#16a36a;--mut:#6b6c7b;--hf:"Inter Tight",Inter,system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:#f2f1ed;color:var(--k);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}
+.top{display:flex;justify-content:space-between;align-items:flex-end}
+h1{font-family:var(--hf);font-weight:800;font-size:clamp(52px,16vw,76px);letter-spacing:-.06em;line-height:.9;margin:6px 0 4px}
+h1 i{color:var(--acc);font-style:normal}
+.sub{color:var(--mut);font-size:13.5px;margin:6px 0 16px}
+.rf{height:40px;padding:0 16px;border-radius:999px;border:1.4px solid var(--k);background:#fff;font:700 14px Inter;color:var(--k);display:flex;align-items:center;gap:6px}
+.rf svg{transition:transform .5s}.rf.ld svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c{background:#fff;border:1.4px solid var(--k);border-radius:22px;padding:16px;animation:rise .45s cubic-bezier(.2,.9,.25,1) both}
+.c.v{background:var(--acc);border-color:var(--acc);color:#fff}.c.k{background:var(--k);color:#fff}
+.c small{display:block;font-size:12.5px;font-weight:600;color:var(--mut)}.c.v small{color:#ffffffc0}.c.k small{color:#a3a3ae}
+.c b{display:block;font-family:var(--hf);font-weight:800;font-size:46px;letter-spacing:-.05em;line-height:1;margin-top:8px;font-variant-numeric:tabular-nums}
+.c p{margin:6px 0 0;font-size:12.5px;line-height:1.35}
+.w{grid-column:1/-1}
+.lbl{font-size:13px;font-weight:600;color:var(--mut);margin:20px 0 8px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:14px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.bars i{width:100%;border-radius:8px 8px 4px 4px;background:var(--acc);min-height:3px;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.9,.25,1) both}
+.bars i.z{background:#3a3a42}
+.bars em{font-style:normal;font-size:12px;font-weight:800;color:#fff}.bars span{font-size:10.5px;color:#8d8d98;white-space:nowrap}
+@keyframes grow{from{transform:scaleY(0)}}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+th{font-size:11.5px;color:var(--mut);font-weight:600;text-align:center;padding:6px 2px}th:first-child{text-align:left}
+td{padding:9px 2px;text-align:center;border-top:1px solid #ebe9e4;font-weight:700;font-variant-numeric:tabular-nums}td:first-child{text-align:left;font-weight:600}
+td span{display:inline-block;min-width:44px;padding:4px 6px;border-radius:999px;font-size:12.5px}
+.h0{background:#f3f2ef;color:#a3a3ae}.h1{background:#ece7ff;color:#4b2fe0}.h2{background:#c9bcff;color:#2a148f}.h3{background:var(--acc);color:#fff}
+.na{color:#c4c3cc;font-weight:500}
+.note{font-size:12px;color:var(--mut);line-height:1.45;margin-top:18px}
+.err{padding:16px;border-radius:18px;background:#ffe4e8;color:#9f1239;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main>
+<div class="top"><div><h1>Stats<i>.</i></h1></div><button class="rf" id="rf"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>Actualiser</button></div>
+<p class="sub" id="sub">Chargement…</p>
+<div id="out"></div>
+<p class="note">Un « appareil » = un téléphone (ou un navigateur) où Rep a été ouvert, avec les stats activées. Ton propre téléphone compte aussi. Seuls des chiffres agrégés sont affichés ici : aucune séance, aucun exercice, aucune charge n'est jamais envoyé.</p>
+</main>
+<script>
+const U="https://ljsdtvtktspkyufoteeu.supabase.co/rest/v1/rpc/rep_stats",K="sb_publishable_5ZN56r13Myss4weSrihJLQ_E559JQw6";
+const MO=["janv","févr","mars","avr","mai","juin","juil","août","sept","oct","nov","déc"];
+const dl=s=>{const[a,b,c]=s.split("-").map(Number);return c+" "+MO[b-1]};
+const $=s=>document.querySelector(s);
+function draw(d){
+  const W=d.semaines||[],mx=Math.max(1,...W.map(x=>x.actifs));
+  const bars=W.map((x,i)=>`<div><em>${x.actifs||""}</em><i class="${x.actifs?"":"z"}" style="height:${x.actifs/mx*100}%;animation-delay:${i*50}ms"></i><span>${dl(x.w)}</span></div>`).join("");
+  const C=(d.cohortes||[]).slice().reverse();
+  const now=new Date();const wk0=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
+  const rows=C.map(c=>{const[a,b,e]=c.w.split("-").map(Number);const start=new Date(a,b-1,e);const age=Math.round((wk0-start)/(7*864e5));
+    return`<tr><td>${dl(c.w)}</td><td>${c.n}</td>${c.ret.map((r,k)=>{if(k+1>age)return`<td class="na">—</td>`;const p=c.n?r/c.n:0;const h=p===0?0:p<.34?1:p<.67?2:3;return`<td><span class="h${h}">${r}/${c.n}</span></td>`}).join("")}</tr>`}).join("");
+  $("#out").innerHTML=`<div class="g">
+    <div class="c v"><small>actifs ces 7 jours</small><b>${d.actifs7}</b><p>appareils qui ont ouvert Rep</p></div>
+    <div class="c"><small>aujourd'hui</small><b>${d.aujourdhui}</b><p>ouvertures uniques</p></div>
+    <div class="c"><small>installés au total</small><b>${d.total}</b><p>appareils déjà vus</p></div>
+    <div class="c k"><small>fidèles</small><b>${d.fideles}</b><p>ont fini une séance sur 3 semaines différentes ou plus</p></div>
+    <div class="c w k"><small>appareils actifs par semaine</small><div class="bars">${bars}</div></div>
+    <div class="c w"><small>séances terminées</small><b>${d.seances}</b><p>au total · ${W.length?W[W.length-1].seances:0} cette semaine (${W.length?W[W.length-1].series:0} séries)</p></div>
+  </div>
+  <p class="lbl">Qui revient ? (par semaine de 1re ouverture)</p>
+  <div class="c">${rows?`<table><tr><th>arrivés la sem. du</th><th>nb</th><th>+1 sem</th><th>+2</th><th>+3</th><th>+4</th></tr>${rows}</table>`:`<p style="margin:0;color:var(--mut)">Pas encore de données.</p>`}</div>`;
+  $("#sub").textContent="Mis à jour le "+d.maj.slice(8,10)+"/"+d.maj.slice(5,7)+" à "+d.maj.slice(11);
+}
+async function load(){const r=$("#rf");r.classList.add("ld");
+  try{const res=await fetch(U,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:"{}",cache:"no-store"});if(!res.ok)throw new Error(res.status);draw(await res.json())}
+  catch(e){$("#out").innerHTML=`<div class="err">Impossible de charger les stats (${String(e.message||e)}). Vérifie ta connexion et réessaie.</div>`;$("#sub").textContent=""}
+  r.classList.remove("ld")}
+$("#rf").onclick=load;load();
+</script></body></html>

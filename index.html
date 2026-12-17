@@ -903,6 +903,11 @@ body.reording{overscroll-behavior:none}
 .bk div{display:flex;gap:8px;margin-top:12px}.bk button{flex:1;height:44px;border-radius:14px;border:0;color:#fff;font-weight:800;font-size:14px;transition:transform .16s}
 .bk button:active{transform:scale(.95)}.bk1{background:#dcf3e7!important;color:#0b6b45!important}.bk2{background:#ece7ff!important;color:#4b2fe0!important}
 
+.stt span{display:block}.stsw{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-weight:700;font-size:14px;cursor:pointer}
+.stsw span{margin:0!important;color:var(--k)!important;font-size:14px!important}
+.stsw input{position:absolute;opacity:0;pointer-events:none}.stsw i{width:48px;height:28px;border-radius:999px;background:#d3d1ca;position:relative;transition:background .2s;flex:none}
+.stsw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.stsw input:checked+i{background:#6a4cff}.stsw input:checked+i::after{transform:translateX(20px)}
 </style>
 </head>
 <body>
@@ -1089,6 +1094,15 @@ function bkImport(){const i=document.createElement("input");i.type="file";i.acce
 if(window.__PWA){fetch("fiches.json").then(r=>r.json()).then(j=>{window.__FICHES=j}).catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(reg=>{const up=()=>reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()});setInterval(up,20*60e3)}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had){had=true;return}const go=()=>location.reload();const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))a.addEventListener("blur",go,{once:true});else go()})});}
+
+/* ---------- stats anonymes ---------- */
+const ST_U="https://ljsdtvtktspkyufoteeu.supabase.co/rest/v1/rep_events",ST_K="sb_publishable_5ZN56r13Myss4weSrihJLQ_E559JQw6";
+const stOn=()=>localStorage.getItem("rep.stats")!=="off";
+function stDev(){let d=localStorage.getItem("rep.dev");if(!d||!/^[a-z0-9]{12,32}$/.test(d)){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join("")+Date.now().toString(36).slice(-4);localStorage.setItem("rep.dev",d)}return d}
+function repStat(kind,sets){if(!stOn()||location.protocol!=="https:")return;
+  try{fetch(ST_U,{method:"POST",keepalive:true,headers:{apikey:ST_K,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({device:stDev(),kind,sets:kind==="done"?Math.min(200,Math.max(0,sets|0)):null,v:"web1"})}).catch(()=>{})}catch{}}
+function stOpen(){const d=today();if(localStorage.getItem("rep.statday")===d)return;localStorage.setItem("rep.statday",d);repStat("open")}
+if(window.__PWA){window.repStat=repStat;stOpen();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")stOpen()})}
 /* ---------- programme (semaine ou cycle) ---------- */
 const PK="gymlog.plan",MON0="2024-01-01";
 const JL=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],WL=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
@@ -1298,7 +1312,7 @@ function renderHist(){
   const all=sorted();
   const byM={};for(const s of all){const d=pd(s.date);const k=MO[d.getMonth()]+" "+d.getFullYear();(byM[k]=byM[k]||[]).push(s)}
   app.innerHTML=`${megaHead("Historique",1)}<p class="mut" style="margin:-4px 0 6px">${all.length} séance${all.length>1?"s":""}</p>`+
-   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div>`:"");
+   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div><div class="bk stt"><b>Statistiques anonymes</b><span>Pour améliorer Rep, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</span><label class="stsw"><span>Partager ces stats</span><input type="checkbox" id="stsw"${stOn()?" checked":""}><i></i></label></div>`:"");
 }
 
 /* ---------- séries par muscle ---------- */
@@ -2073,7 +2087,7 @@ Réponds uniquement avec un JSON de la forme {"exercise":"nom","confidence":0.0,
     $("#why").textContent=msg;$("#dno").onclick=()=>dlg.close();$("#man").onclick=()=>{dlg.close();pick(addEx)};if(!dlg.open)dlg.showModal();
   }
 }
-document.addEventListener("change",ev=>{if(ev.target.id==="camf"){const f=ev.target.files&&ev.target.files[0];ev.target.value="";if(f&&sample)detect(f)}});
+document.addEventListener("change",ev=>{if(ev.target.id==="stsw"){localStorage.setItem("rep.stats",ev.target.checked?"on":"off");return}if(ev.target.id==="camf"){const f=ev.target.files&&ev.target.files[0];ev.target.value="";if(f&&sample)detect(f)}});
 function addEx(name){
   const s=S.get(openId);if(!s||view!=="sess")return;const l=lastFor(name,s.id);const n=l?Math.max(1,doneSets(l.e).length):3;
   const e={id:"e"+uid(),name,rir:!!(l&&l.e.rir),sets:Array.from({length:n},()=>({w:"",r:"",q:"",done:false}))};
@@ -2104,7 +2118,7 @@ document.addEventListener("click",ev=>{
   if(t.id==="addex")return pick(addEx);
   if(t.id==="clkpause"){togPause(s);return}
   if(t.id==="clkopen"||t.id==="clkmore"){openClock();return}
-  if(t.id==="end")return ask("Terminer la séance ?",nSets(s)?`${nSets(s)} séries validées, ${fmt(vol(s))} kg soulevés.`:"Aucune série cochée pour l'instant.","Terminer",()=>{if(s.pausedAt){s.startedAt+=Date.now()-s.pausedAt;s.pausedAt=null}s.endedAt=Date.now();save(s);stopT();go("home");setTimeout(()=>recap(s),450)});
+  if(t.id==="end")return ask("Terminer la séance ?",nSets(s)?`${nSets(s)} séries validées, ${fmt(vol(s))} kg soulevés.`:"Aucune série cochée pour l'instant.","Terminer",()=>{if(s.pausedAt){s.startedAt+=Date.now()-s.pausedAt;s.pausedAt=null}s.endedAt=Date.now();try{window.repStat&&repStat("done",nSets(s))}catch{}save(s);stopT();go("home");setTimeout(()=>recap(s),450)});
   if(t.id==="del")return ask("Supprimer cette séance ?","Elle disparaîtra de l'historique et des progrès.","Supprimer",()=>{remove(s.id);stopT();go(s.endedAt?"hist":"home")});
   if(t.dataset.fiche)return openFiche(t.dataset.fiche);
   if(t.dataset.exo||(t.dataset.nxs&&t.dataset.go)){FX[s.id]=t.dataset.exo||t.dataset.go;const x=$("#exs");const run=()=>{x.innerHTML=exsHtml(s);s.exercises.forEach(e=>markCur(x.querySelector(`.ex[data-ex="${CSS.escape(e.id)}"]`),e));const o=x.querySelector(".ex.open");if(o){if(!RM.matches)o.classList.add("new");const y=o.getBoundingClientRect().top+scrollY-70;if(Math.abs(y-scrollY)>40)window.scrollTo({top:y,behavior:RM.matches?"auto":"smooth"})}};if(document.startViewTransition&&!RM.matches){try{VT(run);return}catch{}}run();return}
