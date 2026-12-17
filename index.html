@@ -1068,7 +1068,7 @@ function bkImport(){const i=document.createElement("input");i.type="file";i.acce
   catch{toast("!","Fichier non reconnu","Choisis une sauvegarde de Rep")}};i.click()}
 if(window.__PWA){fetch("fiches.json").then(r=>r.json()).then(j=>{window.__FICHES=j}).catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+  if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(reg=>{const up=()=>reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()});setInterval(up,20*60e3)}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had){had=true;return}const go=()=>location.reload();const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))a.addEventListener("blur",go,{once:true});else go()})});}
 /* ---------- programme (semaine ou cycle) ---------- */
 const PK="gymlog.plan",MON0="2024-01-01";
 const JL=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],WL=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
