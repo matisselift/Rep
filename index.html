@@ -804,6 +804,34 @@ body.insess.tmon{padding-bottom:calc(170px + env(safe-area-inset-bottom))!import
 .pmod button,.pses,.tpchips button.s,.tpchips button.on{box-shadow:none!important}
 .hst{color:var(--acc)}
 
+/* v5 : panneau évolution dans la DA des chronos */
+.xg .xtt{font-size:clamp(34px,10vw,46px);margin:2px 0 2px;overflow-wrap:anywhere}
+.xsub{margin:0 0 14px;color:var(--mut);font-size:14px;font-weight:500}
+.xg .xbig{display:block;margin-top:0}
+.xg .xn{font-size:clamp(52px,17vw,72px)!important;white-space:nowrap;margin:8px 0 10px}
+.xg .tg.xdl{margin:0;color:#fff;border:0}
+.xg .tg.xdl.up{background:#16a36a}.xg .tg.xdl.dn{background:#e11d48}
+.xg .xbs{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--mut);margin:0}
+.xg .xbs strong{color:var(--k);font-weight:700}
+.xg .xbs .up{color:#0b8a57;font-weight:700}.xg .xbs .dn{color:#e11d48;font-weight:700}
+.xg .xch2{margin:10px 0 4px;flex-wrap:nowrap}.xg .xch2 button{flex:1;padding:0 6px;white-space:nowrap;font-size:13px;outline:none}.xg .xch2 button:focus-visible{outline:none}
+.xg .xch{height:200px;margin-top:10px}
+.xg .xax{fill:#8d8d98}
+.xg .xdot::before{background:var(--k)!important;border-color:#fff!important}
+.xg .xdot.on::before{background:var(--acc)!important;border-color:#fff!important;box-shadow:0 0 0 6px #8f7bff40!important}
+.xg .xst{margin-top:0}
+.xg .xst div{border-radius:20px;padding:14px 6px}
+.xg .xst b{font-size:21px!important}
+.xg .xst span{font-size:12.5px;font-weight:600}
+.xg .xst div.v{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff}.xg .xst div.v span{color:#ffffffc0}
+.xg .xst div.k{background:var(--k)!important;color:#fff}.xg .xst div.k span{color:#a3a3ae}
+.xlb{margin:18px 0 8px;font-size:13px;color:var(--mut);font-weight:600}
+.xg .xrow{border-radius:18px;border:1.4px solid #d3d1ca!important;padding:12px 14px}
+.xg .xrow.on{border-color:var(--k)!important;background:#fff!important;box-shadow:inset 4px 0 0 var(--acc)}
+.xg .xok{width:100%;margin-top:14px;flex:none}
+.xg.xin .xbig,.xg.xin .xchc{animation:rise .42s cubic-bezier(.2,.9,.25,1) both}.xg.xin .xchc{animation-delay:.06s}
+@media (prefers-reduced-motion:reduce){.xg.xin .xbig,.xg.xin .xchc{animation:none}}
+
 .bk{margin-top:22px;padding:16px;border-radius:20px;background:#fff;border:1.4px solid #111114}
 .bkn{animation:rise .45s cubic-bezier(.2,.9,.25,1) both;border-color:#6a4cff!important}
 .bk b{display:flex;align-items:center;gap:8px;font-size:15px}.bkok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(135deg,#34d399,#10b981)}.bk span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
@@ -942,7 +970,7 @@ function drawXg(first){
   const M=body?[{k:"reps",l:"Reps max",u:v=>Math.round(v)+" reps",du:v=>Math.round(v)+" rep"+(Math.abs(Math.round(v))>1?"s":"")},{k:"vol",l:"Reps totales",u:v=>Math.round(v)+" reps",du:v=>Math.round(v)+" reps"}]
     :[{k:"max",l:"Charge max",u:v=>fmt(v)+" kg",du:v=>fmt(v)+" kg"},{k:"rm",l:"1RM estimé",u:v=>fmt(v)+" kg",du:v=>fmt(v)+" kg"},{k:"vol",l:"Volume",u:v=>fmt(Math.round(v))+" kg",du:v=>fmt(Math.round(v))+" kg"}];
   if(xgM>=M.length)xgM=0;const m=M[xgM],vals=d.map(x=>x[m.k]);
-  const tabs=`<div class="xtabs" style="--n:${M.length};--k:${xgM}">${M.map((x,i)=>`<button data-xm="${i}" class="${i===xgM?"on":""}">${x.l}</button>`).join("")}</div>`;
+  const tabs=`<div class="ckch xch2">${M.map((x,i)=>`<button data-xm="${i}" class="${i===xgM?"on":""}">${x.l}</button>`).join("")}</div>`;
   let body2="";
   if(!d.length)body2=`<div class="xempty">Valide au moins une série de cet exercice et ta courbe apparaîtra ici.</div>`;
   else{
@@ -952,22 +980,25 @@ function drawXg(first){
     const X=i=>d.length<2?W/2:l+i*(W-l-r)/(d.length-1),Y=v=>t+(hi-v)/(hi-lo)*(H-t-b);
     const line=d.length<2?"":vals.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join("");
     const dl=s=>{const x=pd(s);return x.getDate()+" "+MO[x.getMonth()]};
-    const svg=`<svg class="xsv${first?" dr":""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Évolution ${esc(m.l)}"><defs><linearGradient id="xga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".38"/><stop offset="1" stop-color="#7b61ff" stop-opacity="0"/></linearGradient><linearGradient id="xgl" x1="0" x2="1"><stop offset="0" stop-color="#7b61ff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
-      ${[0,.5,1].map(f=>`<line x1="${l}" x2="${W-r}" y1="${t+f*(H-t-b)}" y2="${t+f*(H-t-b)}" stroke="#ffffff0e"/>`).join("")}
-      ${line?`<path class="xar" d="${line}L${X(d.length-1)} ${H-b}L${X(0)} ${H-b}Z" fill="url(#xga)"/><path class="xln" d="${line}" fill="none" stroke="url(#xgl)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:""}
-      <line class="xcur" x1="${X(sel)}" x2="${X(sel)}" y1="${t-6}" y2="${H-b}" stroke="#11111440" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+    const svg=`<svg class="xsv${first?" dr":""}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Évolution ${esc(m.l)}"><defs><linearGradient id="xga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7c63ff" stop-opacity=".34"/><stop offset="1" stop-color="#7c63ff" stop-opacity="0"/></linearGradient></defs>
+      ${[0,.5,1].map(f=>`<line x1="${l}" x2="${W-r}" y1="${t+f*(H-t-b)}" y2="${t+f*(H-t-b)}" stroke="#ffffff14"/>`).join("")}
+      ${line?`<path class="xar" d="${line}L${X(d.length-1)} ${H-b}L${X(0)} ${H-b}Z" fill="url(#xga)"/><path class="xln" d="${line}" fill="none" stroke="#8f7bff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:""}
+      <line class="xcur" x1="${X(sel)}" x2="${X(sel)}" y1="${t-6}" y2="${H-b}" stroke="#ffffff55" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
       <text x="${l}" y="${H-6}" class="xax">${dl(d[0].date)}</text><text x="${W-r}" y="${H-6}" text-anchor="end" class="xax">${dl(d[d.length-1].date)}</text></svg>`;
     const dots=d.map((x,i)=>`<button class="xdot${i===sel?" on":""}${i===bi?" best":""}" data-xi="${i}" style="left:${X(i)/W*100}%;top:${Y(vals[i])/H*100}%;--i:${i}" aria-label="${dl(x.date)}">${i===bi&&d.length>1?"<em><span class='rstar'><svg viewBox='0 0 100 100'><path d='M50 0C53 42 58 47 100 50C58 53 53 58 50 100C47 58 42 53 0 50C42 47 47 42 50 0Z'/></svg></span></em>":""}</button>`).join("");
     const bxt=x=>num(x.bx.w)?fmt(num(x.bx.w))+" kg × "+num(x.bx.r):num(x.bx.r)+" reps";
     const hist=d.slice().reverse().slice(0,8).map((x,j)=>{const i=d.length-1-j,p=i>0?vals[i]-vals[i-1]:0;return`<button class="xrow${i===sel?" on":""}" data-xi="${i}" style="--i:${j}"><span class="xd">${dl(x.date)}${x.live?" · en cours":""}</span><span class="xb">${bxt(x)}<small>${x.n} série${x.n>1?"s":""}</small></span><span class="xv">${m.u(vals[i])}${i>0&&Math.abs(p)>1e-9?`<small class="${p>0?"up":"dn"}">${p>0?"▲":"▼"} ${m.du(Math.abs(p))}</small>`:""}</span></button>`}).join("");
-    body2=`<div class="xbig"><div><small>${sel===d.length-1?"Dernière séance":JL[sd.getDay()]+" "+sd.getDate()+" "+MO[sd.getMonth()]}</small><b class="${first?"":"pop"}">${m.u(vals[sel])}</b><span class="xbs">Meilleure série : ${bxt(sp)}</span></div>
-      ${d.length>1?`<span class="xdelta ${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${m.du(Math.abs(diff))}<small>${diff>=0?"+":"−"}${fmt(Math.abs(pct))} % depuis le début</small></span>`:""}</div>
+    const dt=sel===d.length-1?"dernière séance":JL[sd.getDay()].toLowerCase()+" "+sd.getDate()+" "+MO[sd.getMonth()];
+    body2=`<div class="ckc xbig"><div class="ckh"><span>${dt}</span>${d.length>1?`<span class="tg xdl ${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${m.du(Math.abs(diff))}</span>`:""}</div>
+      <b class="ckn xn${first?"":" pop"}">${m.u(vals[sel])}</b>
+      <div class="xbs"><span>meilleure série <strong>${bxt(sp)}</strong></span>${d.length>1?`<span class="${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${fmt(Math.abs(pct))} % depuis le début</span>`:""}</div></div>
+      <div class="ckc dk xchc"><div class="ckh"><span>la courbe</span><span>${d.length} séance${d.length>1?"s":""}</span></div>${tabs}
       <div class="xch">${svg}<div class="xdots">${dots}</div></div>
-      ${d.length<2?`<p class="mut" style="margin:6px 0 0;text-align:center;font-size:13px">Encore une séance et la courbe se trace.</p>`:""}
-      <div class="xst"><div><b>${m.u(best)}</b><span>Record</span></div><div><b>${d.length}</b><span>Séance${d.length>1?"s":""}</span></div><div><b>${fmt(Math.max(...d.map(x=>x.max)))||Math.max(...d.map(x=>x.reps))}${body?" reps":" kg"}</b><span>${body?"Reps max":"Plus lourd"}</span></div></div>
-      <p class="lbl" style="margin:16px 0 8px">Historique</p><div class="xhist">${hist}</div>`;
+      ${d.length<2?`<p style="margin:6px 0 0;text-align:center;font-size:13px;color:#a3a3ae">Encore une séance et la courbe se trace.</p>`:""}</div>
+      <div class="xst"><div class="v"><b>${m.u(best)}</b><span>record</span></div><div><b>${d.length}</b><span>séance${d.length>1?"s":""}</span></div><div class="k"><b>${body?Math.round(Math.max(...d.map(x=>x.vol)))+" reps":fmt(Math.max(...d.map(x=>x.max)))+" kg"}</b><span>${body?"en 1 séance":"plus lourd"}</span></div></div>
+      <p class="xlb">historique</p><div class="xhist">${hist}</div>`;
   }
-  dc.innerHTML=`<div class="dlg xg${first?" xin":""}"><div class="xhd"><span class="xic">${'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M5 15l4-5 4 3 6-7"/><circle cx="19" cy="6" r="1.2" fill="currentColor"/></svg>'}</span><div><h2>${esc(xgName)}</h2><p class="mut" style="margin:2px 0 0;font-size:13.5px">Ton évolution sur ce mouvement</p></div></div>${d.length?tabs:""}${body2}<button class="big pdone" id="xok">Fermer</button></div>`;
+  dc.innerHTML=`<div class="dlg xg${first?" xin":""}"><h2 class="ckt xtt">${esc(xgName)}</h2><p class="xsub">ton évolution sur ce mouvement</p>${body2}<button class="ckb k xok" id="xok">C'est bon</button></div>`;
   const ln=dc.querySelector(".xsv.dr .xln");if(ln&&ln.getTotalLength&&!RM.matches){const L=Math.ceil(ln.getTotalLength())+20;ln.style.strokeDasharray=L;ln.style.strokeDashoffset=L;ln.getBoundingClientRect();ln.style.transition="stroke-dashoffset 1s cubic-bezier(.3,.8,.3,1) .15s";ln.style.strokeDashoffset=0}
 }
 function xgClick(t){
