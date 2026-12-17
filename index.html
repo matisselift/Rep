@@ -703,6 +703,59 @@ body.insess.tmon{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .nxs{transition:background .3s,transform .16s}.nxs:active{transform:scale(.97)}
 }
 
+/* ===== écran d'entraînement façon maquette ===== */
+.sbar{background:transparent!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;position:static!important;margin:0 0 6px!important;padding:6px 0 0!important}
+.sbar .back,.sq{width:42px;height:42px;border-radius:13px;border:1.4px solid var(--k);background:#fff!important;color:var(--k);display:grid;place-items:center}
+.sbar .clock{flex:1}
+.endb{height:42px;padding:0 18px;border-radius:999px;background:linear-gradient(135deg,#7c5cff,#5a3df0);color:#fff;font-weight:700;font-size:15px;box-shadow:0 6px 18px #6a4cff40}
+.shd .title::placeholder{color:#11111440}
+.ex.open{padding:16px 16px 14px!important}
+.ex .exh{align-items:flex-start;flex-wrap:nowrap}
+.exn{flex:1;min-width:0}.exn h3{font-size:24px!important;line-height:1.05;letter-spacing:-.035em}
+.exs{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--mut)}
+.cnt{padding:3px 10px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;font-size:12.5px}
+.fld.bw u{display:none}
+.ex .ico.exg{background:linear-gradient(135deg,#22d3ee,#7b61ff)!important;color:#fff!important;border:0!important;box-shadow:0 6px 16px #5b6cff40!important}
+.exc .tg:not(.gg):not(.vv){background:#efeaff;color:#5a3df0}
+.exc:not(.fin):not(.add){border-left:5px solid var(--acc)}
+.ex .ico{width:40px;height:40px;border-radius:12px;background:#fff!important;border:1.4px solid var(--k);color:var(--k)!important;box-shadow:none!important}
+.ex .okt{display:none!important}
+.ex .exp{height:4px;margin:12px 0 4px;background:#eceae5}.ex .exp i{background:var(--ok)!important;box-shadow:none!important}
+.ex [data-rows]{margin:0 -16px}
+.row{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 46px!important;gap:6px!important;min-height:58px;padding:0 16px 0 10px!important;border-top:1px solid #ebe9e4;align-items:center}
+.row.rir{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 46px!important}
+.row .n{font:600 13px Inter!important;color:#a1a1ab!important}
+.fld{display:flex;align-items:baseline;gap:4px;min-width:0;cursor:text;border-radius:10px;padding:0 4px}
+.row .fld input{flex:1;min-width:0;width:100%;height:46px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;font:700 20px/1 var(--hf)!important;letter-spacing:-.02em;color:var(--k)!important}
+.row .fld input::placeholder{color:#b3b3bb!important;opacity:1!important}
+.fld u{text-decoration:none;font-size:12px;color:#8a8b98;font-weight:500;flex:none}
+.fld:focus-within{background:#fff;box-shadow:inset 0 0 0 1.6px var(--acc)}
+.row.done .fld input{color:#0f8a57!important;background:transparent!important}
+.row.done .fld.r input{color:var(--k)!important}
+.fld.q{background:#fff6d6;box-shadow:inset 0 0 0 1px #f5c84c}.fld.q u{color:#a16207}
+.row .fld.q input{color:#8a5a00!important}
+.row .ck{width:44px!important;height:44px!important;border-radius:13px!important;background:#fff!important;border:1.6px solid var(--k)!important;color:var(--k)}
+.row .ck svg{opacity:.85;width:20px;height:20px}
+.row.done .ck{background:linear-gradient(135deg,#22c17f,#16a36a)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 6px 14px #16a36a40!important}
+.row.cur{margin:0!important;border-radius:0!important;background:#f2eeff!important;padding:0 16px 0 10px!important}
+.lastl{margin:10px 0 0;font-size:12.5px;color:var(--mut)}
+.rirh{margin:6px 0 4px;font-size:12px;color:#a16207!important}
+.exf2{display:flex;align-items:center;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #ebe9e4}
+.exf2 .sp{flex:1}
+.exf2 .fich,.exf2 .rirt{height:34px;margin:0;padding:0 13px;font-size:13px;border-radius:999px}
+.rb{width:36px;height:36px;border-radius:50%;font-size:21px;font-weight:700;line-height:1;display:grid;place-items:center}
+.rb.rm{background:#ffe4e8;color:#e11d48;border:1.4px solid #f9a8b8}
+.rb.ad{background:#dff5ea;color:#0b6b45;border:1.4px solid #86d9b0}
+.exf2 .ico{width:36px;height:36px;border-radius:50%}
+.exc.add{align-items:center;justify-content:center;gap:4px;border:1.6px dashed var(--acc);background:#f6f3ff;color:var(--acc);font-weight:700;font-size:14px}
+.exc.add b{font-size:28px;line-height:1;font-weight:500}
+#exs>.exc.add{grid-column:1/-1;min-height:60px;flex-direction:row}
+.row.done .fld input::placeholder{color:#0f8a57!important}
+.nxbar{position:sticky;z-index:5;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:10px}
+.nxs{margin:0!important;height:60px!important;box-shadow:0 12px 26px #11111433}
+body.insess .timer{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+body.insess.tmon{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}
+
 .bk{margin-top:22px;padding:16px;border-radius:20px;background:#fff;border:1.4px solid #111114}
 .bkn{animation:rise .45s cubic-bezier(.2,.9,.25,1) both;border-color:#6a4cff!important}
 .bk b{display:flex;align-items:center;gap:8px;font-size:15px}.bkok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(135deg,#34d399,#10b981)}.bk span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
@@ -1118,41 +1171,42 @@ function renderProg(){
       <p class="mini" style="margin:10px 0 0">${B?"Meilleure série en reps":"Charge max estimée sur 1 rep"} · dernière : ${B?cur.r+" reps":fmt(cur.w)+" kg × "+cur.r}</p></button>`}).join(""):`<div class="empty">Termine quelques séries et ta progression par exercice s'affichera ici.</div>`);
 }
 function rowHtml(s,e,i,x,ph){
+  const bw=ph&&!num(ph.w)&&num(ph.r),wv=bw&&!num(x.w)&&!/pdc/i.test(String(x.w))?"":x.w;
   return`<div class="row${x.done?" done":""}${e.rir?" rir":""}" data-e="${esc(e.id)}" data-i="${i}"><span class="n">${i+1}</span>
-   <input inputmode="decimal" data-f="w" value="${esc(x.w)}" placeholder="${esc(ph?.w??"")}" aria-label="Poids série ${i+1}">
-   <input inputmode="numeric" data-f="r" value="${esc(x.r)}" placeholder="${esc(ph?.r??"")}" aria-label="Répétitions série ${i+1}">
-   ${e.rir?`<input inputmode="numeric" data-f="q" class="q" value="${esc(x.q??"")}" placeholder="${esc(ph?.q??"")}" aria-label="Reps en réserve série ${i+1}">`:""}
+   <label class="fld w${bw?" bw":""}"><input inputmode="decimal" data-f="w" value="${esc(wv)}" placeholder="${bw?"PDC":esc(ph?.w??"")}" aria-label="Poids série ${i+1}"><u>kg</u></label>
+   <label class="fld r"><input inputmode="numeric" data-f="r" value="${esc(x.r)}" placeholder="${esc(ph?.r??"")}" aria-label="Répétitions série ${i+1}"><u>reps</u></label>
+   ${e.rir?`<label class="fld q"><input inputmode="numeric" data-f="q" class="q" value="${esc(x.q??"")}" placeholder="${esc(ph?.q??"")}" aria-label="Reps en réserve série ${i+1}"><u>RIR</u></label>`:""}
    <button class="ck" data-ck aria-label="Série terminée" aria-pressed="${!!x.done}">${CK}</button></div>`;
 }
 const FX={};
 function focusOf(s){const f=FX[s.id];if(f&&s.exercises.some(e=>e.id===f))return f;const e=s.exercises.find(e=>!e.sets.length||!e.sets.every(x=>x.done))||s.exercises[s.exercises.length-1];return e&&e.id}
 function excHtml(s,e){const d=e.sets.filter(x=>x.done).length,n=e.sets.length,all=n&&d===n,l=lastFor(e.name,s.id),b=l?doneSets(l.e)[0]:null;
   return`<button class="exc${all?" fin":""}" data-exo="${esc(e.id)}"><h3>${esc(e.name)}</h3><span class="tg${all?" gg":d?" vv":""}">${all?"✓ fait":d?d+" / "+n:b&&num(b.w)?fmt(num(b.w))+" kg · "+n+" séries":n+" série"+(n>1?"s":"")}</span><i class="excp"><b style="width:${n?d/n*100:0}%"></b></i></button>`}
-function exsHtml(s){if(s.endedAt)return s.exercises.map(e=>exHtml(s,e)).join("");const f=focusOf(s);return s.exercises.map(e=>e.id===f?exHtml(s,e):excHtml(s,e)).join("")}
+function exsHtml(s){if(s.endedAt)return s.exercises.map(e=>exHtml(s,e)).join("");const f=focusOf(s);return s.exercises.map(e=>e.id===f?exHtml(s,e):excHtml(s,e)).join("")+`<button class="exc add" id="addex"><b>+</b>Ajouter un exercice</button>`}
 function markCur(el,e){if(!el)return;const rows=[...el.querySelectorAll("[data-rows] .row")];const i=e.sets.findIndex(x=>!x.done);rows.forEach((r,j)=>r.classList.toggle("cur",j===i));
-  const b=el.querySelector(".nxs");if(b){const nx=S.get(openId)?.exercises.find(y=>y.id!==e.id&&(!y.sets.length||!y.sets.every(x=>x.done)));b.classList.toggle("fin",i<0);b.innerHTML=i>=0?`Valider la série ${i+1}`:nx?`Exercice suivant : ${esc(nx.name)} →`:"Exercice terminé ✓";b.dataset.go=i<0&&nx?nx.id:""}}
+  const c=el.querySelector(".cnt");if(c)c.textContent=e.sets.filter(x=>x.done).length+" / "+e.sets.length;
+  const b=el.classList.contains("open")?$("#nxs"):null;if(b){const nx=S.get(openId)?.exercises.find(y=>y.id!==e.id&&(!y.sets.length||!y.sets.every(x=>x.done)));b.classList.toggle("fin",i<0);b.innerHTML=i>=0?`Valider la série ${i+1}`:nx?`Exercice suivant : ${esc(nx.name)} →`:"Exercice terminé ✓";b.dataset.go=i<0&&nx?nx.id:""}}
 function exHtml(s,e){
-  const l=lastFor(e.name,s.id),prev=l?doneSets(l.e):[];
-  return`<div class="ex${s.endedAt?"":" open"}${e.sets.length&&e.sets.every(x=>x.done)?" alldone":""}" data-ex="${esc(e.id)}"><div class="exh"><h3>${esc(e.name)}</h3><span class="okt">✓ Terminé</span><button class="ico exg" data-exg="${esc(e.name)}" aria-label="Évolution sur cet exercice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M5 15l4-5 4 3 6-7"/><circle cx="19" cy="6" r="1.2" fill="currentColor"/></svg></button><button class="ico" data-exm="${esc(e.id)}" aria-label="Options de l'exercice">${DOTS}</button></div>
-   <div class="pills"><button class="fich" data-fiche="${esc(e.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></svg> Fiche de l'exo</button><button class="rirt${e.rir?" on":""}" data-rirt="${esc(e.id)}" aria-pressed="${!!e.rir}" title="Noter les reps en réserve">${e.rir?"RIR activé ✓":"+ Noter le RIR"}</button></div>
-   <div class="exp"><i style="width:${e.sets.length?e.sets.filter(x=>x.done).length/e.sets.length*100:0}%"></i></div>
-   <p class="last">${l?"Dernière fois : "+esc(setsTxt(l.e)):"Première fois : note tes charges"}</p>
-   <div class="row h${e.rir?" rir":""}"><span>Série</span><span>${e.rir?"Kg":"Poids (kg)"}</span><span>Reps</span>${e.rir?"<span>RIR</span>":""}<span>Fait</span></div>${e.rir?`<p class="rirh">RIR = reps que tu aurais encore pu faire (facultatif)</p>`:""}
+  const l=lastFor(e.name,s.id),prev=l?doneSets(l.e):[],body=l&&prev.length&&prev.every(x=>!num(x.w)),d=e.sets.filter(x=>x.done).length,n=e.sets.length;
+  return`<div class="ex${s.endedAt?"":" open"}${n&&d===n?" alldone":""}" data-ex="${esc(e.id)}"><div class="exh"><span class="exn"><h3>${esc(e.name)}</h3><small class="exs"><span class="cnt">${d} / ${n}</span>${body?" poids du corps":""}</small></span><button class="ico exg" data-exg="${esc(e.name)}" aria-label="Évolution sur cet exercice"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l5-6 4 3 5-7"/></svg></button></div>
+   <div class="exp"><i style="width:${n?d/n*100:0}%"></i></div>
+   ${e.rir?`<p class="rirh">RIR = reps que tu aurais encore pu faire (facultatif)</p>`:""}
    <div data-rows>${e.sets.map((x,i)=>rowHtml(s,e,i,x,prev[i]||prev[prev.length-1])).join("")}</div>
-   <div class="exf"><button class="btn sm" data-rm="${esc(e.id)}" aria-label="Supprimer la dernière série">− Série</button><button class="btn sa" data-add="${esc(e.id)}">+ Série</button></div>${s.endedAt?"":`<button class="nxs" data-nxs="${esc(e.id)}">Valider</button>`}</div>`;
+   <p class="lastl">${l?"la dernière fois : "+esc(setsTxt(l.e)):"première fois : note tes charges"}</p>
+   <div class="exf2"><button class="fich" data-fiche="${esc(e.name)}">Fiche</button><button class="rirt${e.rir?" on":""}" data-rirt="${esc(e.id)}" aria-pressed="${!!e.rir}" title="Noter les reps en réserve">${e.rir?"RIR ✓":"+ RIR"}</button><span class="sp"></span><button class="rb rm" data-rm="${esc(e.id)}" aria-label="Retirer une série">−</button><button class="rb ad" data-add="${esc(e.id)}" aria-label="Ajouter une série">+</button><button class="ico" data-exm="${esc(e.id)}" aria-label="Options de l'exercice">${DOTS}</button></div></div>`;
 }
 function renderSess(){
   const s=S.get(openId),fin=!!s.endedAt;
-  app.innerHTML=`<div class="bar">
+  app.innerHTML=`<div class="bar sbar">
     <button class="back" data-v="${fin?"hist":"home"}" aria-label="Retour"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <span class="clock">${fin?esc(dateLbl(s).w+" "+dateLbl(s).j+" "+dateLbl(s).m):`<button class="cbtn ${s.pausedAt?"go":"pa"}" id="clkpause" aria-label="${s.pausedAt?"Reprendre":"Pause"}">${s.pausedAt?PLAY:PAUSE}</button><button class="cbtn mo" id="clkmore" aria-label="Plus de réglages">${DOTS3}</button>`}</span>
-    ${fin?`<span style="width:44px"></span>`:`<button class="btn pri" id="end">Terminer</button>`}
+    <span class="clock">${fin?esc(dateLbl(s).w+" "+dateLbl(s).j+" "+dateLbl(s).m):`<button class="cbtn ${s.pausedAt?"go":"pa"}" id="clkpause" aria-label="${s.pausedAt?"Reprendre":"Pause"}">${s.pausedAt?PLAY:PAUSE}</button><button class="sq" id="clkmore" aria-label="Réglages des chronos">${DOTS3}</button>`}</span>
+    ${fin?`<span style="width:42px"></span>`:`<button class="endb" id="end">Terminer</button>`}
   </div>
   <div class="shd"><input class="title" id="ttl" value="${esc(s.title)}" placeholder="Séance" aria-label="Nom de la séance">${fin?"":`<span class="sclk"><button class="clk" id="clkopen" aria-label="Réglages des chronos"><span id="el">0:00</span></button><span class="tg vv"><i class="dot"></i>en cours</span></span>`}</div>
   <p class="mut" style="margin:6px 0 16px"><span id="sum"></span>${fin?` · <label>Date <input type="date" id="dt" value="${esc(s.date)}" class="dt"></label>`:""}</p>
-  <div id="exs"${fin?' class="fin"':""}>${exsHtml(s)}</div>
+  <div id="exs"${fin?' class="fin"':""}>${exsHtml(s)}</div>${fin||!s.exercises.length?"":`<div class="nxbar"><button class="nxs" id="nxs" data-nxs="1">Valider</button></div>`}
   ${s.exercises.length?"":`<div class="empty steps"><b>Comment ça marche</b><ol><li>Ajoute un exercice (en photo ou dans la liste)</li><li>Note le poids et les reps de chaque série</li><li>Touche <span class="okb">${CK}</span> quand la série est faite : le repos démarre</li></ol></div>`}
-  <button class="big" id="addex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ajouter un exercice</button>
+  ${fin||!s.exercises.length?`<button class="big" id="addex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ajouter un exercice</button>`:""}
   <input type="file" id="camf" accept="image/*" capture="environment" hidden>
   <details class="nt"${s.note?" open":""}><summary>Note sur la séance</summary><textarea class="note" id="note" placeholder="Sensations, douleurs, matériel…">${esc(s.note||"")}</textarea></details>
   <button class="del" id="del">Supprimer cette séance</button>`;
@@ -1845,7 +1899,7 @@ document.addEventListener("click",ev=>{
   if(t.id==="del")return ask("Supprimer cette séance ?","Elle disparaîtra de l'historique et des progrès.","Supprimer",()=>{remove(s.id);stopT();go(s.endedAt?"hist":"home")});
   if(t.dataset.fiche)return openFiche(t.dataset.fiche);
   if(t.dataset.exo||(t.dataset.nxs&&t.dataset.go)){FX[s.id]=t.dataset.exo||t.dataset.go;const x=$("#exs");const run=()=>{x.innerHTML=exsHtml(s);s.exercises.forEach(e=>markCur(x.querySelector(`.ex[data-ex="${CSS.escape(e.id)}"]`),e));const o=x.querySelector(".ex.open");if(o){if(!RM.matches)o.classList.add("new");const y=o.getBoundingClientRect().top+scrollY-70;if(Math.abs(y-scrollY)>40)window.scrollTo({top:y,behavior:RM.matches?"auto":"smooth"})}};if(document.startViewTransition&&!RM.matches){try{document.startViewTransition(run);return}catch{}}run();return}
-  if(t.dataset.nxs){const r=t.closest(".ex").querySelector("[data-rows] .row:not(.done) [data-ck]");if(r)r.click();return}
+  if(t.dataset.nxs){const r=document.querySelector(".ex.open [data-rows] .row:not(.done) [data-ck]");if(r)r.click();return}
   if(t.dataset.rirt){const e=s.exercises.find(e=>e.id===t.dataset.rirt);if(!e)return;e.rir=!e.rir;save(s);
     const box=t.closest(".ex");const tmp=document.createElement("div");tmp.innerHTML=exHtml(s,e);const nb=tmp.firstElementChild;box.replaceWith(nb);markCur(nb,e);return}
   if(t.dataset.exm){const e=s.exercises.find(e=>e.id===t.dataset.exm);if(e)exMenu(s,e);return}
