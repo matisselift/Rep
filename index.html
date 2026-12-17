@@ -850,6 +850,23 @@ dialog:focus{outline:none}
 .rol li.drg{transition:box-shadow .2s;z-index:2;box-shadow:0 14px 30px #11111430;background:#f6f3ff;border-color:var(--acc);cursor:grabbing}
 @media (prefers-reduced-motion:reduce){.rol li{transition:none}}
 
+/* appui long pour réordonner */
+#exs>.exc,#exs>.ex .exh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#exs>.lpress{transform:scale(.97);transition:transform .4s ease}
+.ordh{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;color:var(--acc);font-size:13px;font-weight:600}
+.ordh svg{width:15px;height:15px}
+#exs.reord{display:grid;grid-template-columns:1fr;gap:6px}
+#exs.reord>*{animation:none!important;margin:0!important;transition:transform .2s cubic-bezier(.2,.9,.3,1),box-shadow .2s}
+#exs.reord>.exc.add{display:none}
+#exs.reord>[data-ex],#exs.reord>[data-exo]{min-height:0!important;height:56px;padding:0 14px!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;overflow:hidden;border-radius:16px;border:1.4px solid var(--k)!important;border-left-width:1.4px!important;background:#fff!important;box-shadow:none}
+#exs.reord>[data-ex]>*:not(.exh),#exs.reord>[data-exo]>*:not(h3),#exs.reord .exh>*:not(.exn),#exs.reord .exn>small{display:none!important}
+#exs.reord h3{font-size:17px!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#exs.reord>[data-ex]::after,#exs.reord>[data-exo]::after{content:"";flex:none;width:18px;height:18px;opacity:.5;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111114'%3E%3Ccircle cx='9' cy='6' r='1.7'/%3E%3Ccircle cx='15' cy='6' r='1.7'/%3E%3Ccircle cx='9' cy='12' r='1.7'/%3E%3Ccircle cx='15' cy='12' r='1.7'/%3E%3Ccircle cx='9' cy='18' r='1.7'/%3E%3Ccircle cx='15' cy='18' r='1.7'/%3E%3C/svg%3E")}
+#exs.reord>.drg{z-index:3;position:relative;transition:box-shadow .2s!important;box-shadow:0 16px 34px #11111433!important;background:#f6f3ff!important;border-color:var(--acc)!important}
+body.reording .nxbar,body.reording .ordh{visibility:hidden}
+body.reording{overscroll-behavior:none}
+@media (prefers-reduced-motion:reduce){#exs.reord>*{transition:none}}
+
 .bk{margin-top:22px;padding:16px;border-radius:20px;background:#fff;border:1.4px solid #111114}
 .bkn{animation:rise .45s cubic-bezier(.2,.9,.25,1) both;border-color:#6a4cff!important}
 .bk b{display:flex;align-items:center;gap:8px;font-size:15px}.bkok{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:linear-gradient(135deg,#34d399,#10b981)}.bk span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
@@ -1335,7 +1352,7 @@ function renderSess(){
   </div>
   <div class="shd"><input class="title" id="ttl" value="${esc(s.title)}" placeholder="Séance" aria-label="Nom de la séance">${fin?"":`<span class="sclk"><button class="clk" id="clkopen" aria-label="Réglages des chronos"><span id="el">0:00</span></button><span class="tg vv"><i class="dot"></i>en cours</span></span>`}</div>
   <p class="mut" style="margin:6px 0 16px"><span id="sum"></span>${fin?` · <label>Date <input type="date" id="dt" value="${esc(s.date)}" class="dt"></label>`:""}</p>
-  <div id="exs"${fin?' class="fin"':""}>${exsHtml(s)}</div>${fin||!s.exercises.length?"":`<div class="nxbar"><button class="nxs" id="nxs" data-nxs="1">Valider</button></div>`}
+  <div id="exs"${fin?' class="fin"':""}>${exsHtml(s)}</div>${s.exercises.length>1&&!localStorage.getItem("gymlog.ordhint")?`<p class="ordh">${GRIP_I}Maintiens une carte appuyée pour changer l'ordre</p>`:""}${fin||!s.exercises.length?"":`<div class="nxbar"><button class="nxs" id="nxs" data-nxs="1">Valider</button></div>`}
   ${s.exercises.length?"":`<div class="empty steps"><b>Comment ça marche</b><ol><li>Ajoute un exercice (en photo ou dans la liste)</li><li>Note le poids et les reps de chaque série</li><li>Touche <span class="okb">${CK}</span> quand la série est faite : le repos démarre</li></ol></div>`}
   ${fin||!s.exercises.length?`<button class="big" id="addex"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Ajouter un exercice</button>`:""}
   <input type="file" id="camf" accept="image/*" capture="environment" hidden>
@@ -1372,7 +1389,7 @@ function pick(cb){
 function exMenu(s,e){
   const i=s.exercises.indexOf(e);
   dc.innerHTML=`<h2>${esc(e.name)}</h2><div class="picks">
-   <button data-a="note">Réglages de l'exercice</button><button data-a="order"${s.exercises.length<2?" disabled":""}>Réordonner les exercices</button>
+   <button data-a="note">Réglages de l'exercice</button>
    <button data-a="rmset"${e.sets.length<2?" disabled":""}>Retirer la dernière série</button><button data-a="del" style="color:var(--acc)">Retirer l'exercice</button></div><button class="btn" id="dno">Fermer</button>`;
   $("#dno").onclick=()=>dlg.close();
   dc.querySelector(".picks").onclick=ev=>{const a=ev.target.closest("[data-a]")?.dataset.a;if(!a)return;ev.currentTarget.onclick=null;dlg.close();const i=s.exercises.indexOf(e);if(i<0||S.get(s.id)!==s)return;
@@ -2062,6 +2079,45 @@ document.addEventListener("input",ev=>{
 });
 document.addEventListener("focusin",ev=>{if(ev.target.matches(".row input"))ev.target.select?.()});
 
+
+/* ---------- réordonner par appui long ---------- */
+{let lp=null,drag=null,eatClick=false;
+ const items=()=>[...$("#exs").children].filter(x=>x.dataset.ex||x.dataset.exo);
+ const cancel=()=>{if(lp){clearTimeout(lp.t);lp=null}};
+ document.addEventListener("pointerdown",ev=>{
+   if(view!=="sess"||drag||ev.button>0)return;const x=$("#exs");if(!x||!x.contains(ev.target))return;
+   const card=ev.target.closest("#exs>[data-ex],#exs>[data-exo]");if(!card)return;
+   if(card.dataset.ex&&ev.target.closest("input,textarea,label,button,[data-rows]"))return;
+   const s=S.get(openId);if(!s||s.exercises.length<2)return;
+   cancel();lp={card,x0:ev.clientX,y0:ev.clientY,id:ev.pointerId,t:setTimeout(()=>start(s),420)};card.classList.add("lpress");
+ });
+ document.addEventListener("pointermove",ev=>{
+   if(lp&&!drag&&ev.pointerId===lp.id&&Math.hypot(ev.clientX-lp.x0,ev.clientY-lp.y0)>10){lp.card.classList.remove("lpress");cancel();return}
+   if(!drag||ev.pointerId!==drag.id)return;ev.preventDefault();move(ev.clientY);
+ },{passive:false});
+ const up=ev=>{if(lp&&!drag){lp.card.classList.remove("lpress");cancel()}if(drag&&ev.pointerId===drag.id)end(ev.type==="pointercancel")};
+ document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
+ document.addEventListener("touchmove",ev=>{if(drag)ev.preventDefault()},{passive:false});
+ document.addEventListener("contextmenu",ev=>{if(lp||drag)ev.preventDefault()});
+ document.addEventListener("click",ev=>{if(eatClick){eatClick=false;ev.stopPropagation();ev.preventDefault()}},true);
+ function start(s){
+   const {card,y0,id}=lp;lp=null;card.classList.remove("lpress");const x=$("#exs");
+   x.classList.add("reord");document.body.classList.add("reording");
+   const L=items(),i0=L.indexOf(card);let r=card.getBoundingClientRect();window.scrollBy({top:r.top+r.height/2-y0,behavior:"instant"});r=card.getBoundingClientRect();{const g=y0-(r.top+r.height/2);if(g>0){x.style.paddingTop=g+"px";r=card.getBoundingClientRect()}}const h=r.height+6;
+   card.classList.add("drg");try{card.setPointerCapture(id)}catch{}
+   drag={s,card,id,y0,base:y0-(r.top+r.height/2),h,i0,i:i0,n:L.length};move(y0);
+   try{navigator.vibrate&&navigator.vibrate(15)}catch{}
+ }
+ function move(y){const d=drag,dy=y-d.y0;d.card.style.transform=`translateY(${d.base+dy}px) scale(1.03)`;
+   const i=Math.max(0,Math.min(d.n-1,d.i0+Math.round((d.base+dy)/d.h)));d.i=i;
+   items().forEach((x,j)=>{if(x===d.card)return;let off=0;if(j>d.i0&&j<=i)off=-d.h;if(j<d.i0&&j>=i)off=d.h;x.style.transform=off?`translateY(${off}px)`:""})}
+ function end(cancelled){const d=drag;drag=null;eatClick=true;setTimeout(()=>eatClick=false,350);
+   const L=items();const ids=L.map(x=>x.dataset.ex||x.dataset.exo);const from=ids.splice(d.i0,1)[0];if(!cancelled)ids.splice(d.i,0,from);else ids.splice(d.i0,0,from);
+   const s=d.s;if(S.get(s.id)===s&&!cancelled&&d.i!==d.i0){s.exercises=ids.map(id=>s.exercises.find(e=>e.id===id)).filter(Boolean).concat(s.exercises.filter(e=>!ids.includes(e.id)));save(s);try{localStorage.setItem("gymlog.ordhint","1")}catch{}document.querySelector(".ordh")?.remove()}
+   const x=$("#exs");document.body.classList.remove("reording");{const op=x.querySelector(".ex.open");if(op)FX[s.id]=op.dataset.ex}
+   const run=()=>{x.classList.remove("reord");x.style.paddingTop="";x.innerHTML=exsHtml(s);s.exercises.forEach(e=>markCur(x.querySelector(`.ex[data-ex="${CSS.escape(e.id)}"]`),e))};
+   if(document.startViewTransition&&!RM.matches){try{VT(run);return}catch{}}run()}
+}
 /* ---------- minuteur de repos ---------- */
 let rest=90,tEnd=0,tInt=null;try{rest=+localStorage.getItem(REST_KEY)||90}catch{}
 const tm=$("#tm"),tmt=$("#tmt"),tmb=$("#tmb");
