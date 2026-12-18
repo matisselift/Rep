@@ -636,6 +636,16 @@ main{padding-top:calc(10px + env(safe-area-inset-top))}
 .hrec.ghost{border:1.4px dashed var(--acc);background:#f6f3ff}
 .hrec.ghost .hst{color:transparent}.hrec.ghost .hst svg{fill:none;stroke:var(--acc);stroke-width:2.5}
 .hrec.ghost .mini{margin-top:6px}
+.calc{display:flex;align-items:center;gap:13px;width:100%;margin-top:7px;padding:14px;border-radius:20px;background:#fff;border:1.4px solid var(--k);text-align:left;color:var(--k)}
+.calc .cic{flex:none;width:44px;height:44px;border-radius:14px;background:#efeaff;color:var(--acc);display:grid;place-items:center}
+.calc>span:nth-child(2){flex:1;min-width:0}
+.calc h3{font-size:20px;line-height:1;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+.calc .soon{font-size:11.5px;font-weight:700;letter-spacing:.01em;line-height:1.3;padding:3px 8px;border-radius:99px;background:#efeaff;color:var(--acc)}
+.calc .mini{display:block;margin-top:5px}
+.calc .cgo{flex:none;font-weight:700;font-size:13.5px;padding:9px 12px;border-radius:12px;background:#efeaff;color:var(--acc);transition:background .25s,color .25s}
+.calc.on .cgo{background:#dcf3e7;color:#0b6b45}
+.calc.on .cgo svg{vertical-align:-2px;margin-right:3px}
+
 .wk{margin-top:7px}
 .chart{margin-top:7px}
 .sec{margin:22px 0 10px}
@@ -1255,6 +1265,15 @@ function hCards(){
 }
 function emptyCards(){return PRESETS.slice(0,3).map((p,i)=>{const ns=[...new Set(p.d.filter(Boolean))];return`<button class="hc pre" data-hpre="${i}" style="--tg:${p.tg}"><span class="tg c" style="background:${p.tg}">${p.s}</span><h3>${p.n}</h3>${exList(ns,3)}</button>`}).join("")+
   `<button class="hc pre free" data-new="1"><span class="tg">quand tu veux</span><h3>Séance libre</h3><small class="mini">Pas de programme, tu notes au fil de l'eau.</small></button>`}
+const CHK_T=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`;
+function calCard(){let on=false;try{on=localStorage.getItem("rep.calint")==="1"}catch{}
+  return`<button class="calc${on?" on":""}" id="calint" aria-pressed="${on}"><span class="cic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.5 6 6.6 6 10.5A6 6 0 0 1 6 13.5C6 9.6 9 6.5 12 3z"/><path d="M12 20a2.6 2.6 0 0 1-2.6-2.6c0-1.6 1.3-2.9 2.6-4.4 1.3 1.5 2.6 2.8 2.6 4.4A2.6 2.6 0 0 1 12 20z"/></svg></span><span><h3>Calories<span class="soon">bientôt</span></h3><span class="mini">Suivre ce que tu manges, à côté de tes séances.</span></span><span class="cgo">${on?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Noté':"Ça m'intéresse"}</span></button>`}
+function calTap(t){let on=false;try{on=localStorage.getItem("rep.calint")==="1"}catch{}
+  if(on){toast(CHK_T,"C'est noté","Tu verras la nouveauté ici dès qu'elle arrive.");return}
+  try{localStorage.setItem("rep.calint","1")}catch{}
+  try{window.repStat&&repStat("cal")}catch{}
+  const tmp=document.createElement("div");tmp.innerHTML=calCard();t.replaceWith(tmp.firstElementChild);
+  toast(CHK_T,"Merci, c'est noté","Ça m'aide à savoir si je dois la sortir vite.")}
 function renderHome(){
   const a=active(),past=sorted().filter(s=>s.endedAt),po=planOn(),fresh=!past.length&&!po&&!a;
   const td=today(),t=po?pFor(td):null,doneT=t&&past.find(s=>s.date===td&&same(s.title,t)),lt=t&&lastByTitle(t);
@@ -1271,6 +1290,7 @@ function renderHome(){
     ${rec}
     ${weekHtml()}
     ${past.length>=2?`<div class="chart"><div class="chh"><span><b style="display:block;font:700 19px var(--hf);letter-spacing:-.02em;color:var(--ink)">Ma progression</b><span class="mut">Tous exercices confondus</span></span><b id="gpct"></b></div><svg id="gch" role="img" aria-label="Courbe de progression globale"></svg><p class="mut" id="gnote" style="margin:4px 0 6px"></p></div>`:""}
+    ${calCard()}
   </div>
   ${past.length?`<div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div><div class="list">${past.slice(0,4).map(card).join("")}</div>`:""}
   ${mode==="db"?"":window.__PWA?bkNudge():`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
@@ -2109,6 +2129,7 @@ document.addEventListener("click",ev=>{
   if(dlg.open&&t.closest(".xg")){xgClick(t);return}
   if(t.dataset.plan)return startPlan(t.dataset.plan);
   if(t.dataset.planopen)return openPlan();
+  if(t.id==="calint")return calTap(t);
   if(t.dataset.tpl)return newSess(S.get(t.dataset.tpl));
   if(t.id==="new"||t.dataset.new)return newSess();
   if(t.id==="fab"){const a=active();return a?go("sess",a.id):newSess()}

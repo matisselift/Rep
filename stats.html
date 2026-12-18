@@ -61,6 +61,7 @@ function draw(d){
     <div class="c k"><small>fidèles</small><b>${d.fideles}</b><p>ont fini une séance sur 3 semaines différentes ou plus</p></div>
     <div class="c w k"><small>appareils actifs par semaine</small><div class="bars">${bars}</div></div>
     <div class="c w"><small>séances terminées</small><b>${d.seances}</b><p>au total · ${W.length?W[W.length-1].seances:0} cette semaine (${W.length?W[W.length-1].series:0} séries)</p></div>
+    <div class="c w"><small>intéressés par les calories</small><b>${d.calories??0}</b><p>ont appuyé sur « Ça m'intéresse »${d.total?" · "+Math.round((d.calories||0)/d.total*100)+" % des appareils":""}</p></div>
   </div>
   <p class="lbl">Qui revient ? (par semaine de 1re ouverture)</p>
   <div class="c">${rows?`<table><tr><th>arrivés la sem. du</th><th>nb</th><th>+1 sem</th><th>+2</th><th>+3</th><th>+4</th></tr>${rows}</table>`:`<p style="margin:0;color:var(--mut)">Pas encore de données.</p>`}</div>`;
