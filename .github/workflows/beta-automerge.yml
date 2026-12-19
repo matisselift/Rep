@@ -1,0 +1,37 @@
+# Fusionne toute seule une PR de Claude si elle ne touche QUE le dossier beta/.
+# Tout autre changement (appli publique, ce fichier compris) attend le clic de Matisse.
+name: Fusion auto de la bêta
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+jobs:
+  merge:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'claude/') &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Vérifier que seul beta/ change
+        run: |
+          files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          echo "$files"
+          if [ -z "$files" ] || echo "$files" | grep -qv '^beta/'; then
+            echo "La PR touche autre chose que beta/ : pas de fusion auto."; exit 0
+          fi
+          echo "OK=1" >> "$GITHUB_ENV"
+      - name: Fusionner
+        if: env.OK == '1'
+        run: gh api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=merge
+      - name: Relancer GitHub Pages
+        if: env.OK == '1'
+        run: gh api -X POST "repos/$REPO/pages/builds" || true
