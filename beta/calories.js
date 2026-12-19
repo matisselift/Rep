@@ -130,7 +130,7 @@ sw.innerHTML = '<span class="mk"></span><button data-m="perf">Perfs</button><but
 document.body.append(sw);
 const root = document.createElement("div"); root.id = "cal"; root.className = "calx"; document.body.append(root);
 const cnav = document.createElement("div"); cnav.className = "calnav";
-cnav.innerHTML = '<button data-cv="jour">Journal</button><button data-cv="poids">Poids</button><button data-cv="obj">Objectifs</button>';
+cnav.innerHTML = '<button data-cv="jour">Journal</button><button data-cv="poids">Suivi</button><button data-cv="obj">Objectifs</button>';
 document.body.append(cnav);
 function placeMk() {
   const b = sw.querySelector(`[aria-pressed=true]`), mk = sw.querySelector(".mk");
@@ -190,8 +190,9 @@ const addD = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate()
 const dShort = d => { const [y, m, j] = d.split("-"); return `${j}/${m}`; };
 // semaine (lundi → dimanche) du jour affiché : kcal de chaque jour + total de la semaine
 const kcalOf = d => C.days[d] ? totals(Object.values(C.days[d].meals || {}).flat()).t.kcal || 0 : 0;
-function weekStrip(g) {
-  const x = new Date(day + "T12:00"), mon = addD(day, -((x.getDay() + 6) % 7)), today = iso(new Date());
+let wkref = null;
+function weekStrip(g, ref = day, nav = false) {
+  const x = new Date(ref + "T12:00"), mon = addD(ref, -((x.getDay() + 6) % 7)), today = iso(new Date());
   const ds = Array.from({length: 7}, (_, i) => addD(mon, i)), ks = ds.map(kcalOf);
   const tot = ks.reduce((a, b) => a + b, 0), max = Math.max(g ? g.kcal * 1.15 : 0, ...ks, 1);
   const past = ds.filter(d => d <= today), done = past.filter(d => kcalOf(d) > 0);
@@ -199,9 +200,9 @@ function weekStrip(g) {
   const cols = ds.map((d, i) => {
     const k = ks[i], hgt = Math.round(k / max * 100), fut = d > today;
     const st = !g || !k ? "" : Math.abs(k - g.kcal) / g.kcal <= 0.05 ? " ok" : k > g.kcal ? " hi" : "";
-    return `<button class="k-wd${d === day ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(g.kcal / max * 100)}%"></em>` : ""}</span><small>${"LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(k)) : "–"}</b></button>`;
+    return `<button class="k-wd${d === (nav ? today : day) ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(g.kcal / max * 100)}%"></em>` : ""}</span><small>${"LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(k)) : "–"}</b></button>`;
   }).join("");
-  return `<div class="k-cc k-week"><div class="k-row"><h3>Semaine</h3><span class="k-sp"></span><span class="k-mut" style="font-size:13px">${dShort(ds[0])} – ${dShort(ds[6])}</span>${minBtn("week")}</div>
+  return `<div class="k-cc k-week"><div class="k-row"><h3>Semaine</h3><span class="k-sp"></span>${nav ? `<button class="k-ar k-arsm" data-wk="-7" aria-label="Semaine précédente">‹</button>` : ""}<span class="k-mut" style="font-size:13px;margin:0 6px">${dShort(ds[0])} – ${dShort(ds[6])}</span>${nav ? `<button class="k-ar k-arsm" data-wk="7"${ds[6] >= today ? " disabled" : ""} aria-label="Semaine suivante">›</button>` : ""}</div>
     <div class="k-wcols">${cols}</div>
     <div class="k-wtot"><div><small>Total</small><b>${fmt(tot, "kcal")}</b>${g ? `<span> / ${fmt(g.kcal * 7, "kcal")} kcal</span>` : " kcal"}</div>${done.length ? `<div style="text-align:right"><small>Moyenne / jour noté</small><b>${fmt(avg, "kcal")}</b>${g ? `<span class="${Math.abs(avg - g.kcal) / g.kcal <= 0.05 ? "k-okt" : ""}"> ${avg >= g.kcal ? "+" : "−"}${fmt(Math.abs(avg - g.kcal), "kcal")}</span>` : ""}</div>` : ""}</div>
     ${g ? bar(tot, g.kcal * 7, "#7a5cff") + `<p class="k-leg"><i style="background:#22c55e"></i>dans l'objectif (±5 %)<i style="background:#7a5cff"></i>en dessous<i style="background:#c9bfff"></i>au-dessus</p>` : ""}</div>`;
@@ -210,55 +211,65 @@ function weekStrip(g) {
 let uopen = null;
 const isMin = id => !!C.ui?.min?.[id];
 const minBtn = id => `<button class="k-min" data-min="${id}" aria-label="Réduire">−</button>`;
+let mopen = {};
+function microsHTML(t, T) {
+  const si = sexIdx();
+  let h = `<p class="k-note" style="margin-top:0">Barres : part de ${C.profile?.micro && Object.keys(C.profile.micro).length ? "tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "repère adulte ANSES" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
+  for (const [gk, gl] of GRPS) {
+    const codes = NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]));
+    h += `<details class="k-cc k-fsec"${gk === "vit" || gk === "min" ? " open" : ""}><summary><h3>${gl}</h3></summary>`;
+    for (const [c, l, u] of codes) {
+      const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
+      h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<button class="k-un" data-unk="${c}">${un} aliment${un > 1 ? "s" : ""} sans valeur ${uopen === c ? "▴" : "▾"}</button>${uopen === c ? `<div class="k-unl">${T.who[c].map(it => `<button data-ufic="${esc(it.id)}">${esc(it.name)}<span>Compléter</span></button>`).join("")}</div>` : ""}` : ""}</div>`;
+    }
+    h += `</details>`;
+  }
+  return h;
+}
+function openMicros() {
+  sheet("Micronutriments du jour", "", bd => {
+    const draw = () => { const T = totals(allItems(day)); bd.innerHTML = microsHTML(T.t, T); };
+    draw();
+    bd.addEventListener("click", e => {
+      const uk = e.target.closest("[data-unk]"); if (uk) { const op = [...bd.querySelectorAll("details")].map(d => d.open); uopen = uopen === uk.dataset.unk ? null : uk.dataset.unk; draw(); bd.querySelectorAll("details").forEach((d, i) => d.open = op[i]); return; }
+      const uf = e.target.closest("[data-ufic]"); if (uf) { const id = uf.dataset.ufic, it = allItems(day).find(x => x.id === id); openFiche(findFood(id) || it, uopen); }
+    });
+  });
+}
 function renderJour() {
   const g = goals(), items = allItems(day), T = totals(items), t = T.t;
-  const kc = t.kcal || 0, tiles = [];
-  const tile = (id, title, val, sub) => tiles.push(`<button class="k-tile" data-max="${id}"><span>${title}</span><b>${val}</b><small>${sub || ""}</small><i>+</i></button>`);
-  let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>@@TILES@@`;
+  const kc = t.kcal || 0;
+  let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
   if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button></div>`;
   const left = g ? g.kcal - kc : null;
-  if (isMin("cal")) tile("cal", g ? "Restantes" : "Consommées", fmt(g ? left : kc, "kcal"), "kcal");
-  else h += `<div class="k-cc"><div class="k-row"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small><span class="k-sp"></span>${minBtn("cal")}</div>
+  h += `<div class="k-cc"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small>
     <div class="k-big${left != null && left < 0 ? " k-neg" : ""}">${fmt(g ? left : kc, "kcal")}</div>
     <small class="k-mut">${fmt(kc, "kcal")} mangées${g ? " sur " + fmt(g.kcal, "kcal") + " kcal" : " kcal"}</small>
     ${g ? bar(kc, g.kcal, "#8b74ff") : ""}
     <div class="k-macros">${[["prot", "Protéines", "var(--c-p)"], ["carb", "Glucides", "var(--c-g)"], ["fat", "Lipides", "var(--c-l)"]].map(([c, l, col]) =>
       `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
-  if (isMin("week")) { const x = new Date(day + "T12:00"), mon = addD(day, -((x.getDay() + 6) % 7)); let tot = 0; for (let i = 0; i < 7; i++) tot += kcalOf(addD(mon, i)); tile("week", "Semaine", fmt(tot, "kcal"), g ? "/ " + fmt(g.kcal * 7, "kcal") + " kcal" : "kcal"); }
-  else h += weekStrip(g);
+  // repas en lignes fines ; un tap déplie les aliments
   const ml = mealsList(), D0 = dayOf(day);
   const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || "Ancien repas"]);
+  h += `<div class="k-cc k-meals">`;
   for (const [k, l] of [...ml, ...orph]) {
-    const its = dayOf(day).meals[k] || [], mt = totals(its).t;
-    if (isMin("m_" + k)) { tile("m_" + k, esc(l), its.length ? fmt(mt.kcal || 0, "kcal") : "–", its.length ? `kcal · ${its.length} aliment${its.length > 1 ? "s" : ""}` : "vide"); continue; }
-    h += `<div class="k-cc k-meal"><div class="k-row"><h3>${esc(l)}</h3><span class="k-sp"></span><span class="k-mut">${its.length ? fmt(mt.kcal || 0, "kcal") + " kcal" : ""}</span>${minBtn("m_" + k)}</div>`;
-    its.forEach((it, i) => {
-      h += `<div class="k-it" data-it="${k}:${i}"><div class="k-nm"><div>${esc(it.name)}</div><small>${fmt(it.g)} g · P ${fmt((it.n.prot?.[0] || 0) * it.g / 100)} · G ${fmt((it.n.carb?.[0] || 0) * it.g / 100)} · L ${fmt((it.n.fat?.[0] || 0) * it.g / 100)}</small></div><b>${fmt((it.n.kcal?.[0] || 0) * it.g / 100, "kcal")}</b></div>`;
-    });
-    h += its.length ? `<div class="k-row" style="gap:8px"><button class="k-add" data-add="${k}" style="flex:1">+ Ajouter</button><button class="k-add k-savem" data-savem="${k}">Enregistrer</button></div></div>` : `<button class="k-add" data-add="${k}">+ Ajouter</button></div>`;
-  }
-  h += `<button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Modifier mes repas (${ml.length})</button>`;
-  // micronutriments
-  if (items.length) {
-    const si = sexIdx();
-    if (isMin("micro")) {
-      const refs = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && refOf(n[0], si));
-      tile("micro", "Micros", `${refs.filter(n => (t[n[0]] || 0) >= refOf(n[0], si)).length}/${refs.length}`, "repères atteints");
-    } else {
-      h += `<div class="k-cc"><div class="k-row"><h3>Micronutriments du jour</h3><span class="k-sp"></span>${minBtn("micro")}</div><p class="k-note">Barres : part de ${C.profile?.micro && Object.keys(C.profile.micro).length ? "tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "repère adulte ANSES" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
-      for (const [gk, gl] of GRPS) {
-        const codes = NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]));
-        h += `<details${gk === "vit" || gk === "min" ? " open" : ""}><summary>${gl}</summary>`;
-        for (const [c, l, u] of codes) {
-          const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
-          h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<button class="k-un" data-unk="${c}">${un} aliment${un > 1 ? "s" : ""} sans valeur ${uopen === c ? "▴" : "▾"}</button>${uopen === c ? `<div class="k-unl">${T.who[c].map(it => `<button data-ufic="${esc(it.id)}">${esc(it.name)}<span>Compléter</span></button>`).join("")}</div>` : ""}` : ""}</div>`;
-        }
-        h += `</details>`;
-      }
-      h += `</div>`;
+    const its = D0.meals[k] || [], mt = totals(its).t, op = its.length && mopen[k];
+    h += `<div class="k-ml${op ? " op" : ""}"><button class="k-mlh" ${its.length ? `data-mo="${k}"` : `data-add="${k}"`}><span class="k-mlt"><b>${esc(l)}</b><small>${its.length ? esc(its.map(i => i.name.split(",")[0]).join(", ")) : "Rien de noté"}</small></span>${its.length ? `<span class="k-mlk">${fmt(mt.kcal || 0, "kcal")}<small> kcal</small></span>` : ""}</button><button class="k-plus" data-add="${k}" aria-label="Ajouter à ${esc(l)}">+</button></div>`;
+    if (op) {
+      h += `<div class="k-mlb">`;
+      its.forEach((it, i) => {
+        h += `<div class="k-it" data-it="${k}:${i}"><div class="k-nm"><div>${stateTag(it.name)}${esc(it.name)}</div><small>${fmt(it.g)} g · P ${fmt((it.n.prot?.[0] || 0) * it.g / 100)} · G ${fmt((it.n.carb?.[0] || 0) * it.g / 100)} · L ${fmt((it.n.fat?.[0] || 0) * it.g / 100)}</small></div><b>${fmt((it.n.kcal?.[0] || 0) * it.g / 100, "kcal")}</b></div>`;
+      });
+      h += `<button class="k-add k-savem" data-savem="${k}">Enregistrer ce repas</button></div>`;
     }
   }
-  root.innerHTML = h.replace("@@TILES@@", tiles.length ? `<div class="k-tiles">${tiles.join("")}</div>` : "");
+  h += `</div>`;
+  if (items.length) {
+    const si = sexIdx(), refs = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && refOf(n[0], si));
+    const ok = refs.filter(n => (t[n[0]] || 0) >= refOf(n[0], si)).length, unk = refs.filter(n => T.unk[n[0]]).length;
+    h += `<button class="k-cc k-microl" data-micros><span><b>Micronutriments</b><small>${ok}/${refs.length} repères atteints${unk ? ` · <em>${unk} incomplets</em>` : ""}</small></span><i>›</i></button>`;
+  }
+  root.innerHTML = h;
 }
 
 // équations mises en avant, avec à qui elles conviennent
@@ -301,6 +312,7 @@ function renderObj() {
     </div>
     <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
+    <button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Mes repas : ${mealsList().length} par jour, renommer ou en ajouter</button>
     ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">C'est une estimation de départ. Ajuste selon l'évolution de ton poids sur 2 à 3 semaines.</p></div>` : ""}`;
   const f = root.querySelector("#objf");
   const part = n => f.querySelector(`[data-part=${n}]`);
@@ -397,7 +409,7 @@ function renderPoids() {
     if (wedit === d) return `<form class="k-wrow k-wed" data-wd="${d}"><span>${dLabel(d)}</span><input name="v" type="number" inputmode="decimal" step="0.1" value="${C.weights[d]}"><button class="k-btn k-ok" type="submit">OK</button><button class="k-btn k-del" type="button" data-wdel="${d}">Suppr.</button></form>`;
     return `<button class="k-wrow" data-wedit="${d}"><span>${dLabel(d)}</span><b>${kg(C.weights[d])} kg</b><small class="${dv > 0 ? "up" : dv < 0 ? "dn" : ""}">${dv == null ? "" : (dv > 0 ? "+" : dv < 0 ? "−" : "±") + kg(Math.abs(dv))}</small><i>Modifier</i></button>`;
   }).join("");
-  root.innerHTML = `<div class="k-mhd"><small>Ta courbe</small><h1 class="k-mega sm">Poids<span>.</span></h1></div>
+  root.innerHTML = `<div class="k-mhd"><small>Poids et semaine</small><h1 class="k-mega sm">Suivi<span>.</span></h1></div>
     <div class="k-cc"><form id="wf">
       <div class="k-dstep"><button type="button" class="k-ar" data-wstep="-1" aria-label="Jour précédent">‹</button><button type="button" class="k-dlab" data-wcal><b>${dLabel(wday)}</b><small>${wday === today ? new Date().toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) : C.weights[wday] ? "déjà pesé : " + kg(C.weights[wday]) + " kg" : "Toucher pour le calendrier"}</small></button><button type="button" class="k-ar" data-wstep="1"${wday >= today ? " disabled" : ""} aria-label="Jour suivant">›</button></div>
       ${wcal ? wCalendar(today) : ""}
@@ -406,7 +418,8 @@ function renderPoids() {
     <div class="k-cc"><div class="k-row"><div><small class="k-mut">Dernière pesée</small><div class="k-wbig">${last ? kg(C.weights[last]) : "—"}<span> kg</span></div></div><span class="k-sp"></span>${diff != null ? `<div class="k-wdiff ${diff > 0 ? "up" : diff < 0 ? "dn" : ""}">${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${kg(Math.abs(diff))} kg<small>sur la période</small></div>` : ""}</div>
       <div class="k-seg k-per" style="margin:12px 0 4px">${[[30, "1 mois"], [90, "3 mois"], [180, "6 mois"], [0, "Tout"]].map(([v, l]) => `<button type="button" data-wper="${v}" aria-pressed="${v === wper}">${l}</button>`).join("")}</div>
       ${pts.length > 1 ? wChart(pts) : `<p class="k-mut" style="margin:14px 0 4px">Note ton poids au moins deux jours pour voir la courbe.</p>`}</div>
-    ${rows ? `<div class="k-cc"><h3 style="margin-bottom:6px">Historique</h3><p class="k-note" style="margin:0 0 6px">Touche une pesée pour la corriger ou la supprimer.</p>${rows}</div>` : ""}`;
+    ${weekStrip(goals(), wkref || today, true)}
+    ${rows ? `<div class="k-cc"><h3 style="margin-bottom:6px">Historique des pesées</h3><p class="k-note" style="margin:0 0 6px">Touche une pesée pour la corriger ou la supprimer.</p>${rows}</div>` : ""}`;
   const setW = (d, v) => { C.weights[d] = v; if (C.profile && d === Object.keys(C.weights).sort().at(-1)) C.profile.weight = v; save(); };
   root.querySelector("#wf").addEventListener("submit", e => {
     e.preventDefault(); const fd = new FormData(e.target), v = parseFloat(String(fd.get("w")).replace(",", ".")), d = wday;
@@ -434,12 +447,15 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  if (t.closest("[data-micros]")) return openMicros();
+  const mo = t.closest("[data-mo]"); if (mo) { mopen[mo.dataset.mo] = !mopen[mo.dataset.mo]; return renderJour(); }
+  const wk = t.closest("[data-wk]"); if (wk) { wkref = addD(wkref || iso(new Date()), +wk.dataset.wk); return renderPoids(); }
   const uk = t.closest("[data-unk]"); if (uk) { uopen = uopen === uk.dataset.unk ? null : uk.dataset.unk; return renderJour(); }
   const uf = t.closest("[data-ufic]"); if (uf) { const id = uf.dataset.ufic, it = allItems(day).find(x => x.id === id); return openFiche(findFood(id) || it, uopen); }
   const mn = t.closest("[data-min]"), mx = t.closest("[data-max]");
   if (mn || mx) { C.ui ||= {}; C.ui.min ||= {}; if (mn) C.ui.min[mn.dataset.min] = 1; else delete C.ui.min[mx.dataset.max]; save(); return renderJour(); }
   const sm = t.closest("[data-savem]"); if (sm) return openSaveMeal(sm.dataset.savem);
-  const gd = t.closest("[data-goday]"); if (gd) { day = gd.dataset.goday; return renderJour(); }
+  const gd = t.closest("[data-goday]"); if (gd) { day = gd.dataset.goday; cview = "jour"; renderCal(); return window.scrollTo(0, 0); }
   const a = t.closest("[data-add]"); if (a) return openAdd(a.dataset.add);
   const it = t.closest("[data-it]"); if (it) { const [k, i] = it.dataset.it.split(":"); return openQty(dayOf(day).meals[k][+i], k, +i) }
 });
@@ -455,8 +471,14 @@ function sheet(title, html, onmount) {
   onmount && onmount(s.querySelector(".bd"), close, s);
   return close;
 }
+// état cru / cuit lu dans le nom : la 1re source d'erreur de pesée
+const W = w => new RegExp(`(?<![\\p{L}])(${w})(?![\\p{L}])`, "iu");
+const RAW = W("cru|crue|crus|crues"), COOKED = W("cuit|cuite|cuits|cuites|bouilli|bouillie|grillé|grillée|grillés|grillées|rôti|rôtie|poêlé|poêlée|frit|frite|frits|braisé|braisée|vapeur|au four|sauté|sautée|à l'eau|cuisiné|cuisinée");
+const ICO_RAW = `<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zm0 0l7-7"/></svg>`;
+const ICO_COOK = `<svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 2.5-1-3 0-6 1-8z"/></svg>`;
+const stateTag = (name, sub = "") => { const c = COOKED.test(name) || (!RAW.test(name) && COOKED.test(sub)), r = RAW.test(name) || (!COOKED.test(name) && RAW.test(sub)); return c && !r ? `<span class="k-st k-cook">${ICO_COOK}Cuit</span>` : r && !c ? `<span class="k-st k-raw">${ICO_RAW}Cru</span>` : ""; };
 const srcTag = x => x.src === "sup" ? `<span class="k-tag k-sup">${x.type === "creme_de_riz" ? "Crème de riz" : "Complément"}</span>` : x.src === "off" ? `<span class="k-tag k-off">Produit</span>` : x.src === "perso" ? `<span class="k-tag">Perso</span>` : "";
-const resRow = x => `<div class="k-res" data-pick="${esc(x.id)}"><div class="k-it k-nm" style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${esc(x.name)}${srcTag(x)}</div><small class="k-mut">${esc(x.sub || "")}</small></div><span class="k-mut">${fmt(x.n.kcal?.[0], "kcal")} kcal</span></div>`;
+const resRow = x => `<div class="k-res" data-pick="${esc(x.id)}"><div class="k-it k-nm" style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${stateTag(x.name, x.sub)}${esc(x.name)}${srcTag(x)}</div><small class="k-mut">${esc(x.sub || "")}</small></div><span class="k-mut">${fmt(x.n.kcal?.[0], "kcal")} kcal</span></div>`;
 
 function openMeals() {
   let L = mealsList().map(m => [...m]);
