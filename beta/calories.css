@@ -130,3 +130,4 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx button{transition:transform .16s,background .25s,border-color .25s}.calx button:active{transform:scale(.96)}
 }
 @keyframes krise{from{opacity:0;transform:translateY(16px)}}
+.calx .k-mg{margin:16px 0 4px;font:800 15px "Inter Tight",Inter,sans-serif;color:var(--c-ink)}
