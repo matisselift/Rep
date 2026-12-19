@@ -74,14 +74,16 @@ function search(q) {
 
 /* ---------- calculs ---------- */
 const dayOf = d => (C.days[d] ||= {meals: {pdj: [], dej: [], din: [], col: []}});
+// valeurs complétées par l'utilisateur (depuis l'étiquette), par aliment : C.over[id][code] = [valeur, "u"]
+const nOf = it => { const o = C.over?.[it.id]; return o ? Object.assign({}, it.n, o) : it.n; };
 function totals(items) {
-  const t = {}, unk = {};
-  for (const it of items) for (const [c] of NUT) {
-    const v = it.n[c];
+  const t = {}, unk = {}, who = {};
+  for (const it of items) { const n = nOf(it); for (const [c] of NUT) {
+    const v = n[c];
     if (v && v[0] != null) t[c] = (t[c] || 0) + v[0] * it.g / 100;
-    else unk[c] = (unk[c] || 0) + 1;
-  }
-  return {t, unk, n: items.length};
+    else { unk[c] = (unk[c] || 0) + 1; (who[c] ||= []).push(it); }
+  } }
+  return {t, unk, who, n: items.length};
 }
 const allItems = d => Object.values(dayOf(d).meals || {}).flat();
 // Équations du calculateur de Julien Venesson (julienvenesson.fr), coefficients repris de sa page.
@@ -205,6 +207,7 @@ function weekStrip(g) {
     ${g ? bar(tot, g.kcal * 7, "#7a5cff") + `<p class="k-leg"><i style="background:#22c55e"></i>dans l'objectif (±5 %)<i style="background:#7a5cff"></i>en dessous<i style="background:#c9bfff"></i>au-dessus</p>` : ""}</div>`;
 }
 // cartes réductibles : « − » en haut à droite, la carte devient une petite tuile rangée en grille sous la date
+let uopen = null;
 const isMin = id => !!C.ui?.min?.[id];
 const minBtn = id => `<button class="k-min" data-min="${id}" aria-label="Réduire">−</button>`;
 function renderJour() {
@@ -248,7 +251,7 @@ function renderJour() {
         h += `<details${gk === "vit" || gk === "min" ? " open" : ""}><summary>${gl}</summary>`;
         for (const [c, l, u] of codes) {
           const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
-          h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<span class="k-un">${un} aliment${un > 1 ? "s" : ""} sans valeur</span>` : ""}</div>`;
+          h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<button class="k-un" data-unk="${c}">${un} aliment${un > 1 ? "s" : ""} sans valeur ${uopen === c ? "▴" : "▾"}</button>${uopen === c ? `<div class="k-unl">${T.who[c].map(it => `<button data-ufic="${esc(it.id)}">${esc(it.name)}<span>Compléter</span></button>`).join("")}</div>` : ""}` : ""}</div>`;
         }
         h += `</details>`;
       }
@@ -431,6 +434,8 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  const uk = t.closest("[data-unk]"); if (uk) { uopen = uopen === uk.dataset.unk ? null : uk.dataset.unk; return renderJour(); }
+  const uf = t.closest("[data-ufic]"); if (uf) { const id = uf.dataset.ufic, it = allItems(day).find(x => x.id === id); return openFiche(findFood(id) || it, uopen); }
   const mn = t.closest("[data-min]"), mx = t.closest("[data-max]");
   if (mn || mx) { C.ui ||= {}; C.ui.min ||= {}; if (mn) C.ui.min[mn.dataset.min] = 1; else delete C.ui.min[mx.dataset.max]; save(); return renderJour(); }
   const sm = t.closest("[data-savem]"); if (sm) return openSaveMeal(sm.dataset.savem);
@@ -585,22 +590,43 @@ function openQty(it, meal, idx, food) {
   });
 }
 
-function openFiche(x) {
-  const n = x.n, cnt = NUT.filter(([c]) => n[c]).length;
-  const row = ([c, l, u]) => {
-    const v = n[c];
-    if (!v) return "";
-    const q = v[1], val = q === "t" ? "traces" : q === "<" ? "< " + fmt(v[0], u) + " " + u : fmt(v[0], u) + " " + u;
-    return `<div class="k-nut"><span class="${q === "i" ? "k-imp" : ""}">${l}${q === "i" ? " ≈" : ""}</span><span class="k-v">${val}</span></div>`;
+function openFiche(x, focus) {
+  let edit = focus || null;
+  const draw = bd => {
+    const n = nOf(x), cnt = NUT.filter(([c]) => n[c]).length, unknown = NUT.length - cnt;
+    const row = ([c, l, u]) => {
+      const v = n[c];
+      if (!v) return edit === c
+        ? `<form class="k-nut k-fill" data-fillf="${c}"><span>${l}</span><span class="k-v"><input name="v" type="number" inputmode="decimal" step="any" placeholder="pour 100 g"> ${u} <button class="k-btn k-ok">OK</button></span></form>`
+        : `<button class="k-nut k-unk" data-fill="${c}"><span>${l}</span><span class="k-v">? <i>Compléter</i></span></button>`;
+      const q = v[1], val = q === "t" ? "traces" : q === "<" ? "< " + fmt(v[0], u) + " " + u : fmt(v[0], u) + " " + u;
+      return `<div class="k-nut"><span class="${q === "i" ? "k-imp" : q === "u" ? "k-usr" : ""}">${l}${q === "i" ? " ≈" : q === "u" ? " · toi" : ""}</span><span class="k-v">${val}${q === "u" ? ` <button class="k-x" data-unfill="${c}" aria-label="Effacer">×</button>` : ""}</span></div>`;
+    };
+    const sec = (title, codes) => { const known = codes.filter(([c]) => n[c]).length; return `<details class="k-cc k-fsec"${known || codes.some(z => z[0] === edit) || title === "Énergie et macros" ? " open" : ""}><summary><h3>${title}</h3><small>${known}/${codes.length} connues</small></summary>${codes.map(row).join("")}</details>`; };
+    const src = x.src === "ciq" ? "Table CIQUAL 2025 (ANSES)" + (x.imp ? ", complétée par " + Object.keys(x.imp).map(k => k === "bls" ? "BLS 4.0 (Allemagne)" : "USDA (États-Unis)").join(" et ") : "")
+      : x.src === "sup" ? "Étiquette du produit (Open Food Facts)" + (Object.values(x.n).some(v => v[1] === "i") ? " + profil type pour les valeurs absentes" : "")
+      : x.src === "off" ? "Étiquette du produit (Open Food Facts)" : "Saisi par toi";
+    bd.innerHTML = `<p class="k-mut" style="margin-top:0">Pour 100 g · <b style="color:var(--c-ink)">${cnt}</b> valeurs connues, <span style="color:#fbbf24">${unknown} inconnues</span> sur les ${NUT.length} suivies</p>
+      <p class="k-note" style="margin:0 0 10px">Une valeur inconnue n'est jamais comptée comme 0. Si elle est sur l'étiquette, touche « Compléter ».</p>
+      ${sec("Énergie et macros", NUT.filter(z => z[3] === "m"))}${sec("Vitamines", NUT.filter(z => z[3] === "vit"))}${sec("Minéraux", NUT.filter(z => z[3] === "min"))}${sec("Acides gras", NUT.filter(z => z[3] === "ag"))}${sec("Acides aminés", NUT.filter(z => z[3] === "aa"))}
+      <p class="k-note">Source : ${src}. <span class="k-imp">≈ violet</span> : estimée d'un aliment équivalent. <span class="k-usr">· toi</span> : complétée par toi, appliquée à chaque fois que tu notes cet aliment.</p>`;
+    const f = bd.querySelector("[data-fillf]");
+    if (f) { const i = f.querySelector("input"); setTimeout(() => { i.focus(); f.scrollIntoView({block: "center"}); }, 30); }
   };
-  const sec = (title, codes) => { const r = codes.map(row).join(""); return r ? `<div class="k-cc"><h3 style="margin-bottom:6px">${title}</h3>${r}</div>` : "" };
-  const src = x.src === "ciq" ? "Table CIQUAL 2025 (ANSES)" + (x.imp ? ", complétée par " + Object.keys(x.imp).map(k => k === "bls" ? "BLS 4.0 (Allemagne)" : "USDA (États-Unis)").join(" et ") : "")
-    : x.src === "sup" ? "Étiquette du produit (Open Food Facts)" + (Object.values(n).some(v => v[1] === "i") ? " + profil type pour les valeurs absentes" : "")
-    : x.src === "off" ? "Étiquette du produit (Open Food Facts)" : "Saisi par toi";
-  const unknown = NUT.filter(([c]) => !n[c]).length;
-  sheet(esc(x.name), `<p class="k-mut" style="margin-top:0">Pour 100 g · ${cnt} valeurs connues, ${unknown} inconnues sur les ${NUT.length} suivies</p>
-    ${sec("Énergie et macros", NUT.filter(z => z[3] === "m"))}${sec("Vitamines", NUT.filter(z => z[3] === "vit"))}${sec("Minéraux", NUT.filter(z => z[3] === "min"))}${sec("Acides gras", NUT.filter(z => z[3] === "ag"))}${sec("Acides aminés", NUT.filter(z => z[3] === "aa"))}
-    <p class="k-note">Source : ${src}. <span class="k-imp">≈ violet</span> : valeur estimée à partir d'un aliment équivalent. Les nutriments absents de la liste sont inconnus.</p>`);
+  sheet(esc(x.name), "", (bd, close, s) => {
+    draw(bd);
+    bd.addEventListener("click", e => {
+      const fl = e.target.closest("[data-fill]"); if (fl) { edit = fl.dataset.fill; return draw(bd); }
+      const uf = e.target.closest("[data-unfill]"); if (uf) { delete C.over[x.id][uf.dataset.unfill]; save(); draw(bd); renderCal(); }
+    });
+    bd.addEventListener("submit", e => {
+      const f = e.target.closest("[data-fillf]"); if (!f) return;
+      e.preventDefault();
+      const v = parseFloat(String(f.v.value).replace(",", "."));
+      if (v >= 0) { C.over ||= {}; (C.over[x.id] ||= {})[f.dataset.fillf] = [v, "u"]; save(); renderCal(); }
+      edit = null; draw(bd);
+    });
+  });
 }
 
 function offToN(nm) {
