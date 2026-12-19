@@ -184,6 +184,26 @@ const dLabel = d => {
 };
 const bar = (v, max, col) => `<div class="k-bar"><i style="width:${max ? Math.min(100, 100 * v / max) : 0}%;background:${col}"></i></div>`;
 
+const addD = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + n); return iso(x); };
+const dShort = d => { const [y, m, j] = d.split("-"); return `${j}/${m}`; };
+// semaine (lundi → dimanche) du jour affiché : kcal de chaque jour + total de la semaine
+const kcalOf = d => C.days[d] ? totals(Object.values(C.days[d].meals || {}).flat()).t.kcal || 0 : 0;
+function weekStrip(g) {
+  const x = new Date(day + "T12:00"), mon = addD(day, -((x.getDay() + 6) % 7)), today = iso(new Date());
+  const ds = Array.from({length: 7}, (_, i) => addD(mon, i)), ks = ds.map(kcalOf);
+  const tot = ks.reduce((a, b) => a + b, 0), max = Math.max(g ? g.kcal * 1.15 : 0, ...ks, 1);
+  const past = ds.filter(d => d <= today), done = past.filter(d => kcalOf(d) > 0);
+  const avg = done.length ? done.reduce((a, d) => a + kcalOf(d), 0) / done.length : 0;
+  const cols = ds.map((d, i) => {
+    const k = ks[i], hgt = Math.round(k / max * 100), fut = d > today;
+    const st = !g || !k ? "" : Math.abs(k - g.kcal) / g.kcal <= 0.05 ? " ok" : k > g.kcal ? " hi" : "";
+    return `<button class="k-wd${d === day ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(g.kcal / max * 100)}%"></em>` : ""}</span><small>${"LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(k)) : "–"}</b></button>`;
+  }).join("");
+  return `<div class="k-cc k-week"><div class="k-row"><h3>Semaine</h3><span class="k-sp"></span><span class="k-mut" style="font-size:13px">${dShort(ds[0])} – ${dShort(ds[6])}</span></div>
+    <div class="k-wcols">${cols}</div>
+    <div class="k-wtot"><div><small>Total</small><b>${fmt(tot, "kcal")}</b>${g ? `<span> / ${fmt(g.kcal * 7, "kcal")} kcal</span>` : " kcal"}</div>${done.length ? `<div style="text-align:right"><small>Moyenne / jour noté</small><b>${fmt(avg, "kcal")}</b>${g ? `<span class="${Math.abs(avg - g.kcal) / g.kcal <= 0.05 ? "k-okt" : ""}"> ${avg >= g.kcal ? "+" : "−"}${fmt(Math.abs(avg - g.kcal), "kcal")}</span>` : ""}</div>` : ""}</div>
+    ${g ? bar(tot, g.kcal * 7, "#7a5cff") + `<p class="k-leg"><i style="background:#22c55e"></i>dans l'objectif (±5 %)<i style="background:#7a5cff"></i>en dessous<i style="background:#c9bfff"></i>au-dessus</p>` : ""}</div>`;
+}
 function renderJour() {
   const g = goals(), items = allItems(day), T = totals(items), t = T.t;
   const kc = t.kcal || 0;
@@ -196,6 +216,7 @@ function renderJour() {
     ${g ? bar(kc, g.kcal, "#8b74ff") : ""}
     <div class="k-macros">${[["prot", "Protéines", "var(--c-p)"], ["carb", "Glucides", "var(--c-g)"], ["fat", "Lipides", "var(--c-l)"]].map(([c, l, col]) =>
       `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
+  h += weekStrip(g);
   const ml = mealsList(), D0 = dayOf(day);
   const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || "Ancien repas"]);
   for (const [k, l] of [...ml, ...orph]) {
@@ -309,7 +330,6 @@ function renderObj() {
 }
 
 let wper = 90, wedit = null, wday = null, wcal = null; // wcal = mois affiché (YYYY-MM) ou null si fermé
-const addD = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + n); return iso(x); };
 function wCalendar(today) {
   const [y, m] = wcal.split("-").map(Number), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
   const lead = (first.getDay() + 6) % 7, mo = first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
@@ -325,7 +345,6 @@ function wCalendar(today) {
     <p class="k-note" style="margin:8px 0 0"><span class="k-dot"></span> jour déjà pesé</p></div>`;
 }
 const kg = v => String(Math.round(v * 10) / 10).replace(".", ",");
-const dShort = d => { const [y, m, j] = d.split("-"); return `${j}/${m}`; };
 function wChart(pts) {
   if (pts.length < 2) return "";
   const W = 320, H = 190, L = 36, R = 14, T = 22, B = 26;
@@ -400,6 +419,7 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  const gd = t.closest("[data-goday]"); if (gd) { day = gd.dataset.goday; return renderJour(); }
   const a = t.closest("[data-add]"); if (a) return openAdd(a.dataset.add);
   const it = t.closest("[data-it]"); if (it) { const [k, i] = it.dataset.it.split(":"); return openQty(dayOf(day).meals[k][+i], k, +i) }
 });
