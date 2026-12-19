@@ -466,7 +466,7 @@ function sheet(title, html, onmount) {
   s.innerHTML = `<div class="pan calx"><div class="sh-hd"><h3>${title}</h3><button class="sh-x" aria-label="Fermer">×</button></div><div class="bd">${html}</div></div>`;
   document.body.append(s);
   requestAnimationFrame(() => s.classList.add("on"));
-  const close = () => { s.classList.remove("on"); setTimeout(() => s.remove(), 300) };
+  const close = () => { s._onclose?.(); s.classList.remove("on"); setTimeout(() => s.remove(), 300) };
   s.addEventListener("click", e => { if (e.target === s || e.target.closest(".sh-x")) close() });
   onmount && onmount(s.querySelector(".bd"), close, s);
   return close;
@@ -657,25 +657,66 @@ function offToN(nm) {
   for (const k in M) { const v = parseFloat(nm[k]); if (!isNaN(v) && v >= 0) n[M[k][0]] = [Math.round(v * M[k][1] * 1e4) / 1e4, "e"] }
   return n;
 }
+// scan : détecteur natif du navigateur s'il existe, sinon ZXing (chargé seulement à la 1re utilisation)
+let zxingP = null;
+const loadZXing = () => zxingP ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "vendor/zxing.min.js?v=1"; sc.onload = () => ok(window.ZXing); sc.onerror = ko; document.head.append(sc); });
 function openBarcode(meal) {
-  sheet("Code-barres", `<p class="k-mut" style="margin-top:0">Tape les chiffres sous le code-barres. Le scan avec l'appareil photo arrivera plus tard.</p>
-    <input id="code" inputmode="numeric" placeholder="Ex. 3017620422003"><button class="k-btn k-acc k-full" id="go" style="margin-top:10px">Chercher</button><div id="out" style="margin-top:12px"></div>`, (bd, close) => {
-    const go = async () => {
-      const code = bd.querySelector("#code").value.replace(/\D/g, ""), out = bd.querySelector("#out");
+  sheet("Code-barres", `<div class="k-scan"><video id="cam" playsinline muted autoplay></video><div class="k-scanf"><i></i></div><p id="cst">Ouverture de l'appareil photo…</p></div>
+    <label>Ou tape les chiffres</label><div class="k-row" style="gap:8px"><input id="code" inputmode="numeric" placeholder="Ex. 3017620422003"><button class="k-btn k-acc" id="go">Chercher</button></div><div id="out" style="margin-top:12px"></div>`, (bd, close, sh) => {
+    const out = bd.querySelector("#out"), cst = bd.querySelector("#cst"), vid = bd.querySelector("#cam");
+    let stream = null, stop = () => {}, done = false;
+    const go = async code => {
+      code = String(code || bd.querySelector("#code").value).replace(/\D/g, "");
       if (code.length < 6) return;
-      out.innerHTML = `<p class="k-mut">Recherche…</p>`;
+      bd.querySelector("#code").value = code;
+      await loadDB().catch(() => {});
+      const local = findFood("off:" + code);
+      if (local) { close(); return setTimeout(() => openQty({id: local.id, name: local.name, src: local.src, g: local.serving || (local.src === "sup" && local.type !== "creme_de_riz" ? 30 : 100), n: local.n}, meal, -1, local), 120); }
+      out.innerHTML = `<p class="k-mut">Recherche du produit ${code}…</p>`;
       try {
         const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_fr,brands,nutriments,serving_quantity`);
         const j = await r.json();
-        if (!j.product) { out.innerHTML = `<p class="k-mut">Produit introuvable dans Open Food Facts. Tu peux le créer en aliment perso.</p>`; return }
+        if (!j.product) { out.innerHTML = `<p class="k-mut">Produit ${code} introuvable dans Open Food Facts. Tu peux le créer en aliment perso.</p>`; done = false; return }
         const p = j.product, n = offToN(p.nutriments || {});
         if (n.na && !n.salt) n.salt = [r1(n.na[0] * 2.5 / 1000), "e"];
         const x = {id: "off:" + code, name: p.product_name_fr || p.product_name || "Produit " + code, sub: p.brands || "", src: "off", n, serving: +p.serving_quantity || null};
-        if (!n.kcal) { out.innerHTML = `<p class="k-mut">Ce produit n'a pas de valeurs nutritionnelles dans Open Food Facts.</p>`; return }
+        if (!n.kcal) { out.innerHTML = `<p class="k-mut">Ce produit n'a pas de valeurs nutritionnelles dans Open Food Facts.</p>`; done = false; return }
         close(); setTimeout(() => openQty({id: x.id, name: x.name, src: "off", g: x.serving || 100, n}, meal, -1, x), 120);
-      } catch { out.innerHTML = `<p class="k-mut">Pas de connexion à Open Food Facts.</p>` }
+      } catch { out.innerHTML = `<p class="k-mut">Pas de connexion à Open Food Facts.</p>`; done = false; }
     };
-    bd.querySelector("#go").addEventListener("click", go);
+    const found = code => { if (done) return; done = true; navigator.vibrate?.(60); bd.querySelector(".k-scan").classList.add("ok"); cst.textContent = "Code lu : " + code; go(code); };
+    sh._onclose = () => { stop(); stream?.getTracks().forEach(t => t.stop()); };
+    (async () => {
+      if (!navigator.mediaDevices?.getUserMedia) { cst.textContent = "Appareil photo indisponible ici : tape les chiffres."; return; }
+      try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}, width: {ideal: 1280}, height: {ideal: 720}}, audio: false}); }
+      catch { cst.textContent = "Accès à l'appareil photo refusé. Autorise-le dans les réglages de Safari, ou tape les chiffres."; return; }
+      if (!sh.isConnected) return stream.getTracks().forEach(t => t.stop());
+      vid.srcObject = stream; await vid.play().catch(() => {});
+      cst.textContent = "Vise le code-barres";
+      const fmts = ["ean_13", "ean_8", "upc_a", "upc_e"];
+      if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats?.() || []).includes("ean_13")) {
+        const det = new BarcodeDetector({formats: fmts}); let on = true; stop = () => on = false;
+        const tick = async () => { if (!on || done) return; try { const r = await det.detect(vid); if (r[0]) return found(r[0].rawValue); } catch {} setTimeout(tick, 120); };
+        tick();
+      } else {
+        try {
+          const Z = await loadZXing(), hints = new Map();
+          hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+          hints.set(Z.DecodeHintType.TRY_HARDER, true);
+          const rd = new Z.MultiFormatReader(); rd.setHints(hints);
+          const cv = document.createElement("canvas"), cx = cv.getContext("2d", {willReadFrequently: true}); let on = true; stop = () => on = false;
+          const tick = () => {
+            if (!on || done) return;
+            const w = vid.videoWidth, h = vid.videoHeight;
+            if (w) { const cw = Math.round(w * 0.8), ch = Math.round(h * 0.4); cv.width = cw; cv.height = ch; cx.drawImage(vid, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cw, ch);
+              try { const r = rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))); if (r) return found(r.getText()); } catch {} }
+            setTimeout(tick, 150);
+          };
+          tick();
+        } catch { cst.textContent = "Lecteur indisponible : tape les chiffres."; }
+      }
+    })();
+    bd.querySelector("#go").addEventListener("click", () => go());
     bd.querySelector("#code").addEventListener("keydown", e => { if (e.key === "Enter") go() });
   });
 }
