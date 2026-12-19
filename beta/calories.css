@@ -93,3 +93,8 @@ body.calmode .calnav{display:flex}
 
 .calx h2,.calx h3{border:0;background:none;padding:0;color:inherit}
 .calx p{color:inherit}
+.calx .k-acts{display:flex;flex-direction:column;gap:6px}
+.calx .k-acts button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 14px;border-radius:14px;border:1px solid var(--c-line);background:#0f0f12;color:var(--c-ink);text-align:left;font:inherit}
+.calx .k-acts button b{font-size:15px}.calx .k-acts button span{font-size:12.5px;opacity:.7}
+.calx .k-acts button[aria-pressed=true]{background:var(--c-acc);border-color:var(--c-acc);color:#fff}
+.calx select{appearance:none;-webkit-appearance:none}

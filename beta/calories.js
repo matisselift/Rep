@@ -81,16 +81,38 @@ function totals(items) {
   return {t, unk, n: items.length};
 }
 const allItems = d => MEALS.flatMap(([k]) => dayOf(d).meals[k] || []);
+// Équations du calculateur de Julien Venesson (julienvenesson.fr), coefficients repris de sa page.
+// w kg, h cm, a ans, m = homme, L = masse maigre kg (null si masse grasse inconnue)
+const EQS = [
+  ["mifflin", "Mifflin-St Jeor (1990)", (w, h, a, m) => 10 * w + 6.25 * h - 5 * a + (m ? 5 : -161)],
+  ["hb", "Harris-Benedict (1919)", (w, h, a, m) => m ? 66.473 + 13.7516 * w + 5.0033 * h - 6.755 * a : 655.0955 + 9.5634 * w + 1.8496 * h - 4.6756 * a],
+  ["roza", "Harris-Benedict révisée, Roza & Shizgal (1994)", (w, h, a, m) => m ? 88.362 + 13.397 * w + 4.799 * h - 5.677 * a : 447.593 + 9.247 * w + 3.098 * h - 4.33 * a],
+  ["black", "Black et al. (1996)", (w, h, a, m) => (m ? 1.083 : 0.963) * Math.pow(w, 0.48) * Math.pow(h / 100, 0.5) * Math.pow(a, -0.13) * (1000 / 4.1855)],
+  ["schofield", "Schofield (1985)", (w, h, a, m) => {
+    const t = a < 18 ? [17.686, 658.2, 13.384, 692.6] : a < 30 ? [15.057, 692.2, 14.818, 486.6] : a < 60 ? [11.472, 873.1, 8.126, 845.6] : [11.711, 587.7, 9.082, 658.5];
+    return m ? t[0] * w + t[1] : t[2] * w + t[3]; }],
+  ["henry", "Oxford / Henry (2005)", w => 14.2 * w + 593],
+  ["lorenzo", "De Lorenzo (1999)", (w, h) => 9 * w + 11.7 * h - 857],
+  ["haafw", "ten Haaf & Weijs (2014), poids", (w, h, a, m) => 0.239 * (49.94 * w + 24.59 * h - 34.014 * a + 799.257 * (m ? 1 : 0) + 122.502)],
+  ["tinw", "Tinsley (2019), poids", w => 24.8 * w + 10],
+  ["cun80", "Cunningham (1980), masse maigre", (w, h, a, m, L) => L && 500 + 22 * L, 1],
+  ["cun91", "Cunningham (1991), masse maigre", (w, h, a, m, L) => L && 370 + 21.6 * L, 1],
+  ["haafl", "ten Haaf & Weijs (2014), masse maigre", (w, h, a, m, L) => L && 0.239 * (95.272 * L + 2026.161), 1],
+  ["tinl", "Tinsley (2019), masse maigre", (w, h, a, m, L) => L && 25.9 * L + 284, 1],
+];
 function goals() {
   const p = C.profile;
   if (!p) return null;
-  const w = +p.weight, h = +p.height, a = +p.age;
-  const bmr = 10 * w + 6.25 * h - 5 * a + (p.sex === "f" ? -161 : 5);
+  const w = +p.weight, h = +p.height, a = +p.age, bf = +p.bf;
+  const L = bf > 2 && bf < 70 ? w * (1 - bf / 100) : null;
+  let eq = EQS.find(e => e[0] === p.eq) || EQS[0], note = "";
+  if (eq[3] && !L) { note = "Masse grasse manquante : calcul fait avec Mifflin-St Jeor."; eq = EQS[0]; }
+  const bmr = eq[2](w, h, a, p.sex !== "f", L);
   let kcal = Math.round(bmr * (+p.act || 1.55) * (1 + (+p.goal || 0)));
   if (+p.kcal) kcal = +p.kcal;
   const prot = Math.round(w * (+p.pkg || 2)), fat = Math.round(w * (+p.fkg || 0.9));
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
-  return {kcal, prot, fat, carb, bmr: Math.round(bmr)};
+  return {kcal, prot, fat, carb, bmr: Math.round(bmr), eqName: eq[1], note, L: L && Math.round(L * 10) / 10};
 }
 const sexIdx = () => C.profile?.sex === "f" ? 1 : 0;
 
@@ -196,29 +218,31 @@ function renderJour() {
 }
 
 function renderObj() {
-  const p = C.profile || {sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, kcal: ""};
+  const p = C.profile || {sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, kcal: "", eq: "mifflin", bf: ""};
   const g = goals();
   const seg = (name, opts, cur) => `<div class="k-seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
   root.innerHTML = `<h2>Objectifs</h2><form class="k-cc" id="objf">
     <label>Sexe</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex)}
     <div class="k-grid2"><div><label>Âge</label><input name="age" type="number" inputmode="numeric" value="${esc(p.age)}"></div><div><label>Taille (cm)</label><input name="height" type="number" inputmode="numeric" value="${esc(p.height)}"></div></div>
     <label>Poids (kg)</label><input name="weight" type="number" inputmode="decimal" step="0.1" value="${esc(p.weight)}">
-    <label>Activité (journée + sport)</label>${seg("act", [[1.2, "Sédentaire"], [1.375, "Léger"], [1.55, "Modéré"], [1.725, "Élevé"], [1.9, "Très élevé"]], p.act)}
+    <label>Masse grasse (%, facultatif)</label><input name="bf" type="number" inputmode="decimal" step="0.5" placeholder="Pour les équations « masse maigre »" value="${esc(p.bf || "")}">
+    <label>Équation du métabolisme de base</label><select name="eq">${EQS.map(e => `<option value="${e[0]}"${e[0] === (p.eq || "mifflin") ? " selected" : ""}>${e[1]}</option>`).join("")}</select>
+    <label>Activité</label><div class="k-acts" data-seg="act">${[[1.2, "Sédentaire", "pas ou peu d'exercice"], [1.375, "Légèrement actif", "sport 1 à 3 fois par semaine"], [1.55, "Modérément actif", "sport 3 à 5 fois par semaine"], [1.725, "Très actif", "sport soutenu 6 à 7 fois par semaine"], [1.9, "Intensément actif", "entraînement intense et métier physique"]].map(([v, l, d]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(p.act)}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>
     <label>Objectif</label>${seg("goal", [[-0.2, "Sèche −20 %"], [-0.1, "Sèche −10 %"], [0, "Maintien"], [0.1, "Prise +10 %"]], p.goal)}
     <div class="k-grid2"><div><label>Protéines (g par kg)</label><input name="pkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.pkg)}"></div><div><label>Lipides (g par kg)</label><input name="fkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.fkg)}"></div></div>
     <label>Calories imposées (laisse vide pour le calcul auto)</label><input name="kcal" type="number" inputmode="numeric" value="${esc(p.kcal)}">
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
-    ${g ? `<div class="k-cc"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>Métabolisme de base (Mifflin-St Jeor) : ${g.bmr} kcal</p><p class="k-note">C'est une estimation de départ. Ajuste selon l'évolution de ton poids sur 2 à 3 semaines.</p></div>` : ""}`;
+    ${g ? `<div class="k-cc"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${g.L} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">C'est une estimation de départ. Ajuste selon l'évolution de ton poids sur 2 à 3 semaines.</p></div>` : ""}`;
   const f = root.querySelector("#objf");
   f.addEventListener("click", e => {
-    const b = e.target.closest(".k-seg button"); if (!b) return;
+    const b = e.target.closest(".k-seg button,.k-acts button"); if (!b) return;
     b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   });
   f.addEventListener("submit", e => {
     e.preventDefault();
     const fd = new FormData(f), np = {};
-    for (const k of ["age", "height", "weight", "pkg", "fkg", "kcal"]) np[k] = fd.get(k);
-    f.querySelectorAll(".k-seg").forEach(s => np[s.dataset.seg] = s.querySelector("[aria-pressed=true]")?.dataset.v);
+    for (const k of ["age", "height", "weight", "pkg", "fkg", "kcal", "bf", "eq"]) np[k] = fd.get(k);
+    f.querySelectorAll("[data-seg]").forEach(s => np[s.dataset.seg] = s.querySelector("[aria-pressed=true]")?.dataset.v);
     C.profile = np;
     if (np.weight) C.weights[iso(new Date())] ||= +np.weight;
     save(); cview = "jour"; renderCal(); window.scrollTo(0, 0);
