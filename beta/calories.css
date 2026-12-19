@@ -176,3 +176,8 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx .k-dot{position:static;display:inline-block;margin:0 4px 0 0;vertical-align:middle}
 .calx .k-calg button.on.has::after{background:#fff}
 @media (prefers-reduced-motion:no-preference){.calx .k-calp{animation:krise .3s cubic-bezier(.2,.9,.25,1) both}}
+.calx .k-btn.k-soft{background:#7a5cff26;color:#b9a8ff}
+.calx .k-mrow{display:flex;align-items:center;gap:8px;margin-top:8px}.calx .k-mrow input{flex:1;min-width:0}
+.calx .k-mn{flex:none;width:30px;height:30px;border-radius:10px;background:#7a5cff;color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.calx .k-mrow .k-del{padding:12px}
+.calx [data-pre]{padding:12px 6px;font-size:14px;white-space:nowrap}

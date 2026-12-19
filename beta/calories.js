@@ -6,7 +6,9 @@
 (() => {
 const V = "1";
 const KEY = "rep.cal.v1", MKEY = "rep.mode";
-const MEALS = [["pdj", "Petit-déjeuner"], ["dej", "Déjeuner"], ["din", "Dîner"], ["col", "Collations"]];
+const MEALS0 = [["pdj", "Petit-déjeuner"], ["dej", "Déjeuner"], ["din", "Dîner"], ["col", "Collations"]];
+// repas choisis par l'utilisateur (nombre et noms), sinon les 4 classiques
+const mealsList = () => (C.mealcfg && C.mealcfg.length ? C.mealcfg : MEALS0);
 // code, nom, unité, groupe
 const NUT = [["kcal","Énergie","kcal","m"],["prot","Protéines","g","m"],["carb","Glucides","g","m"],["sugar","dont sucres","g","m"],["fiber","Fibres","g","m"],["fat","Lipides","g","m"],["sfa","dont saturés","g","m"],["mufa","Monoinsaturés","g","m"],["pufa","Polyinsaturés","g","m"],["trans","Trans","g","m"],["chol","Cholestérol","mg","m"],["salt","Sel","g","m"],["water","Eau","g","m"],["alcohol","Alcool","g","m"],
 ["omega3","Oméga-3 total","g","ag"],["ala","Oméga-3 ALA","g","ag"],["epa","Oméga-3 EPA","g","ag"],["dha","Oméga-3 DHA","g","ag"],["omega6","Oméga-6 total","g","ag"],["la","Acide linoléique","g","ag"],
@@ -81,7 +83,7 @@ function totals(items) {
   }
   return {t, unk, n: items.length};
 }
-const allItems = d => MEALS.flatMap(([k]) => dayOf(d).meals[k] || []);
+const allItems = d => Object.values(dayOf(d).meals || {}).flat();
 // Équations du calculateur de Julien Venesson (julienvenesson.fr), coefficients repris de sa page.
 // w kg, h cm, a ans, m = homme, L = masse maigre kg (null si masse grasse inconnue)
 const EQS = [
@@ -194,7 +196,9 @@ function renderJour() {
     ${g ? bar(kc, g.kcal, "#8b74ff") : ""}
     <div class="k-macros">${[["prot", "Protéines", "var(--c-p)"], ["carb", "Glucides", "var(--c-g)"], ["fat", "Lipides", "var(--c-l)"]].map(([c, l, col]) =>
       `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
-  for (const [k, l] of MEALS) {
+  const ml = mealsList(), D0 = dayOf(day);
+  const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || "Ancien repas"]);
+  for (const [k, l] of [...ml, ...orph]) {
     const its = dayOf(day).meals[k] || [], mt = totals(its).t;
     h += `<div class="k-cc k-meal"><div class="k-row"><h3>${l}</h3><span class="k-sp"></span><span class="k-mut">${its.length ? fmt(mt.kcal || 0, "kcal") + " kcal" : ""}</span></div>`;
     its.forEach((it, i) => {
@@ -202,6 +206,7 @@ function renderJour() {
     });
     h += `<button class="k-add" data-add="${k}">+ Ajouter</button></div>`;
   }
+  h += `<button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Modifier mes repas (${ml.length})</button>`;
   // micronutriments
   if (items.length) {
     const si = sexIdx();
@@ -394,6 +399,7 @@ root.addEventListener("click", e => {
   const t = e.target;
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
+  if (t.closest("[data-meals]")) return openMeals();
   const a = t.closest("[data-add]"); if (a) return openAdd(a.dataset.add);
   const it = t.closest("[data-it]"); if (it) { const [k, i] = it.dataset.it.split(":"); return openQty(dayOf(day).meals[k][+i], k, +i) }
 });
@@ -411,6 +417,40 @@ function sheet(title, html, onmount) {
 }
 const srcTag = x => x.src === "sup" ? `<span class="k-tag k-sup">${x.type === "creme_de_riz" ? "Crème de riz" : "Complément"}</span>` : x.src === "off" ? `<span class="k-tag k-off">Produit</span>` : x.src === "perso" ? `<span class="k-tag">Perso</span>` : "";
 const resRow = x => `<div class="k-res" data-pick="${esc(x.id)}"><div class="k-it k-nm" style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${esc(x.name)}${srcTag(x)}</div><small class="k-mut">${esc(x.sub || "")}</small></div><span class="k-mut">${fmt(x.n.kcal?.[0], "kcal")} kcal</span></div>`;
+
+function openMeals() {
+  let L = mealsList().map(m => [...m]);
+  const draw = bd => {
+    bd.innerHTML = `<p class="k-note" style="margin:0 0 10px">Choisis combien de repas tu fais et comment tu les appelles.</p>
+      <div class="k-row" style="gap:8px;margin-bottom:10px"><button type="button" class="k-btn k-gh" data-pre="cl" style="flex:1">Classique</button><button type="button" class="k-btn k-gh" data-pre="meal" style="flex:1">Meal 1, 2…</button><button type="button" class="k-btn k-gh" data-pre="rep" style="flex:1">Repas 1, 2…</button></div>
+      ${L.map(([k, n], i) => `<div class="k-mrow"><span class="k-mn">${i + 1}</span><input data-mi="${i}" value="${esc(n)}" maxlength="30" placeholder="Nom du repas">${L.length > 1 ? `<button type="button" class="k-btn k-del" data-mdel="${i}" aria-label="Retirer">Retirer</button>` : ""}</div>`).join("")}
+      ${L.length < 10 ? `<button type="button" class="k-add" data-madd>+ Ajouter un repas</button>` : ""}
+      <button type="button" class="k-btn k-acc k-full" data-msave style="margin-top:14px">Enregistrer</button>
+      <p class="k-note" style="margin:8px 0 0">Retirer un repas ne supprime pas ce que tu as déjà noté dedans.</p>`;
+  };
+  sheet("Mes repas", "", (bd, close) => {
+    draw(bd);
+    const sync = () => bd.querySelectorAll("[data-mi]").forEach(i => L[+i.dataset.mi][1] = i.value);
+    const used = new Set(Object.values(C.days || {}).flatMap(d => Object.keys(d.meals || {})));
+    const newKey = () => { let j = 1; while (L.some(m => m[0] === "r" + j) || used.has("r" + j)) j++; return "r" + j; };
+    bd.addEventListener("click", e => {
+      const t = e.target; sync();
+      const pre = t.closest("[data-pre]");
+      if (pre) {
+        const v = pre.dataset.pre;
+        if (v === "cl") L = MEALS0.map(m => [...m]);
+        else L = L.map((m, i) => [m[0], (v === "meal" ? "Meal " : "Repas ") + (i + 1)]);
+        return draw(bd);
+      }
+      if (t.closest("[data-madd]")) { const n = L.length + 1, base = L.every(m => /^Meal \d+$/.test(m[1])) ? "Meal " : L.every(m => /^Repas \d+$/.test(m[1])) ? "Repas " : null; L.push([newKey(), base ? base + n : "Repas " + n]); draw(bd); return bd.querySelector(`[data-mi="${L.length - 1}"]`).focus(); }
+      const d = t.closest("[data-mdel]"); if (d) { L.splice(+d.dataset.mdel, 1); return draw(bd); }
+      if (t.closest("[data-msave]")) {
+        L = L.map((m, i) => [m[0], m[1].trim() || "Repas " + (i + 1)]);
+        C.mealcfg = L; save(); close(); renderJour();
+      }
+    });
+  });
+}
 
 function openAdd(meal) {
   sheet("Ajouter un aliment", `
@@ -456,7 +496,7 @@ function openQty(it, meal, idx, food) {
   sheet(esc(it.name), `
     <label>Quantité (g)</label><input id="g" type="number" inputmode="decimal" value="${it.g}">
     <div class="k-seg" style="margin-top:8px">${[30, 50, 100, 150, 200, 250].map(v => `<button type="button" data-g="${v}">${v} g</button>`).join("")}${serving ? `<button type="button" data-g="${serving}">1 dose (${serving} g)</button>` : ""}</div>
-    <label>Repas</label><div class="k-seg" id="ml">${MEALS.map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join("")}</div>
+    <label>Repas</label><div class="k-seg" id="ml">${mealsList().map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join("")}</div>
     <div id="pv" style="margin:6px 0 14px">${itemPreview(it.n, it.g)}</div>
     <button class="k-btn k-ok k-full" id="ok">${edit ? "Enregistrer" : "Ajouter"}</button>
     <div class="k-row" style="margin-top:10px"><button class="k-btn k-gh" id="fi" style="flex:1">Voir la fiche complète</button>${edit ? `<button class="k-btn k-red" id="del" style="flex:1">Retirer</button>` : ""}</div>`,
@@ -475,7 +515,7 @@ function openQty(it, meal, idx, food) {
       const D = dayOf(day);
       const rec = {id: it.id, name: it.name, src: it.src, g, n: it.n, serving: serving || null};
       if (edit) D.meals[meal].splice(idx, 1);
-      D.meals[m].push(rec);
+      (D.meals[m] ||= []).push(rec);
       C.recents = [{id: it.id, name: it.name, sub: food?.sub || it.sub || "", src: it.src, n: it.n, serving: serving || null, type: food?.type}].concat(C.recents.filter(r => r.id !== it.id)).slice(0, 30);
       save(); close(); renderJour();
     });
