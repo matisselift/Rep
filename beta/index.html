@@ -636,6 +636,16 @@ main{padding-top:calc(10px + env(safe-area-inset-top))}
 .hrec.ghost{border:1.4px dashed var(--acc);background:#f6f3ff}
 .hrec.ghost .hst{color:transparent}.hrec.ghost .hst svg{fill:none;stroke:var(--acc);stroke-width:2.5}
 .hrec.ghost .mini{margin-top:6px}
+.calc{display:flex;align-items:center;gap:13px;width:100%;margin-top:7px;padding:14px;border-radius:20px;background:#fff;border:1.4px solid var(--k);text-align:left;color:var(--k)}
+.calc .cic{flex:none;width:44px;height:44px;border-radius:14px;background:#efeaff;color:var(--acc);display:grid;place-items:center}
+.calc>span:nth-child(2){flex:1;min-width:0}
+.calc h3{font-size:20px;line-height:1;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+.calc .soon{font-size:11.5px;font-weight:700;letter-spacing:.01em;line-height:1.3;padding:3px 8px;border-radius:99px;background:#efeaff;color:var(--acc)}
+.calc .mini{display:block;margin-top:5px}
+.calc .cgo{flex:none;font-weight:700;font-size:13.5px;padding:9px 12px;border-radius:12px;background:#efeaff;color:var(--acc);transition:background .25s,color .25s}
+.calc.on .cgo{background:#dcf3e7;color:#0b6b45}
+.calc.on .cgo svg{vertical-align:-2px;margin-right:3px}
+
 .wk{margin-top:7px}
 .chart{margin-top:7px}
 .sec{margin:22px 0 10px}
@@ -890,6 +900,14 @@ body.reording{overscroll-behavior:none}
 @keyframes mgin{from{transform:scaleX(0)}}
 .mgr em{font-style:normal;text-align:right;font-family:var(--hf);font-size:17px;font-variant-numeric:tabular-nums}
 .mgr.z{color:#a3a3ae}.mgr.z em{color:#c4c3cc}
+.mgfix{display:block;width:100%;margin-top:12px;min-height:44px;border-radius:14px;background:#efeaff;color:var(--acc);font-weight:700;font-size:14px}
+.mfx{max-height:calc(100dvh - 440px);min-height:180px;outline:none;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.mfr{padding:12px;border-radius:16px;border:1.4px solid var(--k);background:#fff}
+.mfr.no{border-color:var(--acc);background:#f8f6ff}
+.mfr>b{font-size:16px;letter-spacing:-.02em}.mfr small{margin-left:8px;font-size:11.5px;font-weight:700;color:var(--acc)}
+.mfc{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.mft{min-height:36px;padding:0 12px;border-radius:99px;background:#f2f1ed;color:#3d3c45;font-weight:600;font-size:13.5px;transition:background .2s,color .2s}
+.mft.on{background:var(--acc);color:#fff}
 .mgn{margin:12px 0 0;font-size:12px;color:var(--mut);line-height:1.4}
 .mgch{display:flex;flex-wrap:wrap;gap:6px}
 .mgch span{padding:6px 11px;border-radius:999px;background:#ece7ff;color:#3b25c4;font-size:13px;font-weight:600}
@@ -1256,6 +1274,15 @@ function hCards(){
 }
 function emptyCards(){return PRESETS.slice(0,3).map((p,i)=>{const ns=[...new Set(p.d.filter(Boolean))];return`<button class="hc pre" data-hpre="${i}" style="--tg:${p.tg}"><span class="tg c" style="background:${p.tg}">${p.s}</span><h3>${p.n}</h3>${exList(ns,3)}</button>`}).join("")+
   `<button class="hc pre free" data-new="1"><span class="tg">quand tu veux</span><h3>Séance libre</h3><small class="mini">Pas de programme, tu notes au fil de l'eau.</small></button>`}
+const CHK_T=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`;
+function calCard(){let on=false;try{on=localStorage.getItem("rep.calint")==="1"}catch{}
+  return`<button class="calc${on?" on":""}" id="calint" aria-pressed="${on}"><span class="cic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.5 6 6.6 6 10.5A6 6 0 0 1 6 13.5C6 9.6 9 6.5 12 3z"/><path d="M12 20a2.6 2.6 0 0 1-2.6-2.6c0-1.6 1.3-2.9 2.6-4.4 1.3 1.5 2.6 2.8 2.6 4.4A2.6 2.6 0 0 1 12 20z"/></svg></span><span><h3>Calories<span class="soon">bientôt</span></h3><span class="mini">Suivre ce que tu manges, à côté de tes séances.</span></span><span class="cgo">${on?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Noté':"Ça m'intéresse"}</span></button>`}
+function calTap(t){let on=false;try{on=localStorage.getItem("rep.calint")==="1"}catch{}
+  if(on){toast(CHK_T,"C'est noté","Tu verras la nouveauté ici dès qu'elle arrive.");return}
+  try{localStorage.setItem("rep.calint","1")}catch{}
+  try{window.repStat&&repStat("cal")}catch{}
+  const tmp=document.createElement("div");tmp.innerHTML=calCard();t.replaceWith(tmp.firstElementChild);
+  toast(CHK_T,"Merci, c'est noté","Ça m'aide à savoir si je dois la sortir vite.")}
 function renderHome(){
   const a=active(),past=sorted().filter(s=>s.endedAt),po=planOn(),fresh=!past.length&&!po&&!a;
   const td=today(),t=po?pFor(td):null,doneT=t&&past.find(s=>s.date===td&&same(s.title,t)),lt=t&&lastByTitle(t);
@@ -1272,6 +1299,7 @@ function renderHome(){
     ${rec}
     ${weekHtml()}
     ${past.length>=2?`<div class="chart"><div class="chh"><span><b style="display:block;font:700 19px var(--hf);letter-spacing:-.02em;color:var(--ink)">Ma progression</b><span class="mut">Tous exercices confondus</span></span><b id="gpct"></b></div><svg id="gch" role="img" aria-label="Courbe de progression globale"></svg><p class="mut" id="gnote" style="margin:4px 0 6px"></p></div>`:""}
+    ${calCard()}
   </div>
   ${past.length?`<div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div><div class="list">${past.slice(0,4).map(card).join("")}</div>`:""}
   ${mode==="db"?"":window.__PWA?bkNudge():`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
@@ -1318,17 +1346,32 @@ function renderHist(){
 
 /* ---------- séries par muscle ---------- */
 const MG=[["pecs","Pecs"],["epaules","Épaules"],["dorsaux","Dorsaux"],["traps","Trapèzes"],["bras","Bras"],["quads","Quadriceps"],["ischios","Ischios"],["fessiers","Fessiers"]];
-function musc(n){const x=" "+String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")+" ",g=new Set(),t=(re,k)=>{if(re.test(x))g.add(k)};
-  const leg=/leg curl|curl (allonge|assis|ischio|jambe)|ischio|nordic/.test(x);
-  t(/developpe (couche|incline|decline)|bench|pompe|ecarte|pec ?deck|butterfly|dips|chest|vis-a-vis|crossover|pectora/,"pecs");
-  t(/militaire|overhead|ohp|developpe (epaule|assis|arnold)|arnold|shoulder press|elevations? (laterale|frontale)|oiseau|face ?pull|rear delt|deltoide/,"epaules");
-  t(/shrug|haussement|trapeze|tirage menton|tirage horizontal|upright|face ?pull|rowing|\brow\b/,"traps");
-  t(/traction|pull[- ]?up|chin[- ]?up|tirage (?!menton)|lat ?pull|rowing|\brow\b|pull ?over|t-bar|dorsa/,"dorsaux");
-  if(!leg)t(/curl|biceps|triceps|barre au front|skull|marteau|hammer|dips|extension (triceps|nuque|poulie|au dessus)|pushdown|kick ?back (triceps|haltere)/,"bras");
-  t(/squat|presse|leg press|fente|lunge|leg extension|hack|goblet|bulgare|step ?up|sissy|quadri/,"quads");
-  t(/leg curl|curl (allonge|assis|ischio|jambe)|roumain|jambes tendues|\brdl\b|good ?morning|nordic|ischio|souleve de terre/,"ischios");
-  t(/hip ?thrust|fessier|glute|\bpont\b|abduct|squat|fente|bulgare|souleve de terre|step ?up/,"fessiers");
+const mKey=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+let MUSO={};try{MUSO=JSON.parse(localStorage.getItem("gymlog.musc")||"{}")||{}}catch{}
+function musc(n){const o=MUSO[mKey(n)];if(Array.isArray(o))return o.slice();return muscAuto(n)}
+function muscAuto(n){const x=" "+mKey(n).replace(/[.,;:()\/_-]+/g," ").replace(/\s+/g," ")+" ",g=new Set(),t=(re,k)=>{if(re.test(x))g.add(k)};
+  const leg=/leg curl|curl (allonge|assis|ischio|jambe)|ischio|nordic|hamstring/.test(x),calf=/mollet|calf|calves|releve de jambe|leg raise|genou/.test(x);
+  t(/developpe (couche|incline|decline)|\bdc\b|\bdi\b|bench|pompe|push ?up|ecarte|pec ?deck|pec fly|\bfly\b|butterfly|dips|chest|chess|vis a vis|crossover|cable cross|pectora|\bpecs?\b|(flat|incline|decline) (press|bench|db|haltere)|press (flat|incline|decline|couche|incline)|chest press|presse (pectorale|poitrine)/,"pecs");
+  t(/militaire|overhead|\bohp\b|developpe (epaule|assis|arnold|militaire)|arnold|shoulder|oiseau|face ?pull|rear delt|reverse fly|delto|\bdelts?\b|epaule|lateral|\blat raise|front raise|y raise|tirage menton|upright/,"epaules");
+  if(!calf)t(/\belev\b|elevations? (laterale|frontale|lat|front|buste penche|poulie|haltere|cable)|elevation laterale|elevations laterales|\braise\b/,"epaules");
+  t(/shrug|haussement|trapeze|\btraps?\b|tirage menton|upright|face ?pull|rowing|\brow\b|tirage horizontal/,"traps");
+  t(/traction|pull ?up|chin ?up|tirage (?!menton)|lat ?pull|pulldown|pull down|rowing|\brow\b|pull ?over|t ?bar|dorsa|(?<!elev |elevation )\blats?\b(?! raise)|\bdos\b|\bback\b(?! squat)/,"dorsaux");
+  if(!leg)t(/curl|biceps|triceps|barre au front|skull|marteau|hammer|dips|extension (triceps|nuque|poulie|au dessus|overhead)|pushdown|push down|kick ?back (triceps|haltere)|french press|\bbras\b|\barms?\b/,"bras");
+  t(/squat|presse|leg press|fente|lunge|leg extension|leg ext|hack|goblet|bulgare|bulgarian|step ?up|sissy|quadri|\bquads?\b/,"quads");
+  t(/leg curl|curl (allonge|assis|ischio|jambe)|hamstring|roumain|romanian|jambes tendues|\brdl\b|\bsdt\b|good ?morning|nordic|ischio|souleve de terre|deadlift/,"ischios");
+  t(/hip ?thrust|fessier|glute|\bpont\b|abduct|kick ?back (cable|poulie|fessier)|squat|fente|lunge|bulgare|bulgarian|souleve de terre|deadlift|step ?up/,"fessiers");
   return[...g]}
+function mgNames(){const w=weekMus(mgW),m=new Map();for(const s of S.values()){if(!s.date||s.date<w.a||s.date>w.b)continue;for(const e of s.exercises){if(!doneSets(e).length)continue;const k=mKey(e.name);if(!m.has(k))m.set(k,e.name)}}
+  return[...m.values()].sort((p,q)=>(musc(p).length?1:0)-(musc(q).length?1:0)||p.localeCompare(q))}
+function openMusFix(){const ns=mgNames();const sel=new Map(ns.map(n=>[n,new Set(musc(n))]));
+  const draw=()=>{dc.innerHTML=`<h2 class="ckt" style="font-size:38px">Muscles</h2><p class="xsub">Touche les muscles que chaque exercice travaille. C'est retenu pour les prochaines fois.</p>
+   <div class="mfx">${ns.length?ns.map((n,i)=>`<div class="mfr${sel.get(n).size?"":" no"}"><b>${esc(n)}</b>${sel.get(n).size?"":`<small>pas reconnu</small>`}<div class="mfc">${MG.map(([k,l])=>`<button class="mft${sel.get(n).has(k)?" on":""}" data-mfi="${i}" data-mfk="${k}" aria-pressed="${sel.get(n).has(k)}">${l}</button>`).join("")}</div></div>`).join(""):`<p class="mut">Aucune série validée cette semaine.</p>`}</div>
+   <div class="ckr" style="margin-top:12px"><button class="ckb o" id="mfno">Annuler</button><button class="ckb g" id="mfok">Enregistrer</button></div>`;
+   dc.querySelectorAll("[data-mfi]").forEach(bt=>bt.onclick=()=>{const n=ns[+bt.dataset.mfi],st=sel.get(n),k=bt.dataset.mfk;st.has(k)?st.delete(k):st.add(k);const sc=dc.querySelector(".mfx").scrollTop;draw();dc.querySelector(".mfx").scrollTop=sc});
+   $("#mfno").onclick=()=>dlg.close();
+   $("#mfok").onclick=ev=>{ev.currentTarget.onclick=null;for(const n of ns){const v=[...sel.get(n)],k=mKey(n),au=muscAuto(n);if(v.length===au.length&&v.every(x=>au.includes(x)))delete MUSO[k];else MUSO[k]=v}
+     try{localStorage.setItem("gymlog.musc",JSON.stringify(MUSO))}catch{}dlg.close();const c=$("#mgc");if(c){const tmp=document.createElement("div");tmp.innerHTML=mgCard();c.replaceWith(tmp.firstElementChild)}}};
+  draw();dlg.showModal()}
 const monOf=d=>addD(d,-((pd(d).getDay()+6)%7));
 function weekMus(off){const a=addD(monOf(today()),7*off),b=addD(a,6),c={};let other=0;MG.forEach(([k])=>c[k]=0);
   for(const s of S.values()){if(!s.date||s.date<a||s.date>b)continue;for(const e of s.exercises){const n=doneSets(e).length;if(!n)continue;const g=musc(e.name);if(!g.length)other+=n;g.forEach(k=>c[k]+=n)}}
@@ -1338,7 +1381,7 @@ function mgCard(){const w=weekMus(mgW),mx=Math.max(1,...Object.values(w.c)),da=p
   const lbl=mgW===0?"cette semaine":mgW===-1?"semaine dernière":da.getDate()+(da.getMonth()!==db.getMonth()?" "+MO[da.getMonth()]:"")+" – "+db.getDate()+" "+MO[db.getMonth()];
   return`<div class="ckc mgc" id="mgc"><div class="ckh"><span>séries par muscle</span><span class="mgw"><button data-mgw="-1" aria-label="Semaine précédente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><b>${lbl}</b><button data-mgw="1"${mgW>=0?" disabled":""} aria-label="Semaine suivante"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></span></div>
    <div class="mgl">${MG.map(([k,l],i)=>`<div class="mgr${w.c[k]?"":" z"}"><span>${l}</span><i><b style="width:${w.c[k]/mx*100}%;--i:${i}"></b></i><em>${w.c[k]}</em></div>`).join("")}</div>
-   <p class="mgn">Chaque série validée compte pour les muscles principaux de l'exercice.${w.other?` ${w.other} série${w.other>1?"s":""} non comptée${w.other>1?"s":""} (mollets, abdos…).`:""}</p></div>`}
+   <p class="mgn">Chaque série validée compte pour les muscles principaux de l'exercice.${w.other?` ${w.other} série${w.other>1?"s":""} non comptée${w.other>1?"s":""} (mollets, abdos…).`:""}</p><button class="mgfix" data-mgfix="1">${w.other?"Choisir les muscles des exos non comptés":"Corriger les muscles d'un exo"}</button></div>`}
 function mgChips(){const w=weekMus(0),l=MG.filter(([k])=>w.c[k]).sort((a,b)=>w.c[b[0]]-w.c[a[0]]);if(!l.length)return"";
   return`<p class="lbl" style="text-align:left;margin:14px 0 6px">Séries cette semaine</p><div class="mgch">${l.map(([k,n])=>`<span>${n} <b>${w.c[k]}</b></span>`).join("")}</div>`}
 function renderProg(){
@@ -2100,6 +2143,7 @@ document.addEventListener("click",ev=>{
   if(!ev.target.closest("button")&&ev.target.closest(".wk")&&view==="home"){const c=ev.target.closest("[data-pdate]");openPlan(c?c.dataset.pdate:null);return}
   const t=ev.target.closest("button");if(!t||t.disabled)return;
   if(dlg.open&&t.closest(".pln")){planClick(t);return}
+  if(t.dataset.mgfix)return openMusFix();
   if(t.dataset.mgw){mgW=Math.min(0,mgW+ +t.dataset.mgw);const c=$("#mgc");if(c){const tmp=document.createElement("div");tmp.innerHTML=mgCard();c.replaceWith(tmp.firstElementChild)}return}
   if(t.dataset.v)return go(t.dataset.v);
   if(t.dataset.open)return go("sess",t.dataset.open);
@@ -2110,6 +2154,7 @@ document.addEventListener("click",ev=>{
   if(dlg.open&&t.closest(".xg")){xgClick(t);return}
   if(t.dataset.plan)return startPlan(t.dataset.plan);
   if(t.dataset.planopen)return openPlan();
+  if(t.id==="calint")return calTap(t);
   if(t.dataset.tpl)return newSess(S.get(t.dataset.tpl));
   if(t.id==="new"||t.dataset.new)return newSess();
   if(t.id==="fab"){const a=active();return a?go("sess",a.id):newSess()}
