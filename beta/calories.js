@@ -225,7 +225,7 @@ function renderJour() {
     its.forEach((it, i) => {
       h += `<div class="k-it" data-it="${k}:${i}"><div class="k-nm"><div>${esc(it.name)}</div><small>${fmt(it.g)} g · P ${fmt((it.n.prot?.[0] || 0) * it.g / 100)} · G ${fmt((it.n.carb?.[0] || 0) * it.g / 100)} · L ${fmt((it.n.fat?.[0] || 0) * it.g / 100)}</small></div><b>${fmt((it.n.kcal?.[0] || 0) * it.g / 100, "kcal")}</b></div>`;
     });
-    h += `<button class="k-add" data-add="${k}">+ Ajouter</button></div>`;
+    h += its.length ? `<div class="k-row" style="gap:8px"><button class="k-add" data-add="${k}" style="flex:1">+ Ajouter</button><button class="k-add k-savem" data-savem="${k}">Enregistrer le repas</button></div></div>` : `<button class="k-add" data-add="${k}">+ Ajouter</button></div>`;
   }
   h += `<button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Modifier mes repas (${ml.length})</button>`;
   // micronutriments
@@ -419,6 +419,7 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  const sm = t.closest("[data-savem]"); if (sm) return openSaveMeal(sm.dataset.savem);
   const gd = t.closest("[data-goday]"); if (gd) { day = gd.dataset.goday; return renderJour(); }
   const a = t.closest("[data-add]"); if (a) return openAdd(a.dataset.add);
   const it = t.closest("[data-it]"); if (it) { const [k, i] = it.dataset.it.split(":"); return openQty(dayOf(day).meals[k][+i], k, +i) }
@@ -472,6 +473,25 @@ function openMeals() {
   });
 }
 
+function openSaveMeal(k) {
+  const its = dayOf(day).meals[k] || [], label = mealsList().find(m => m[0] === k)?.[1] || "Repas";
+  if (!its.length) return;
+  const T = totals(its).t;
+  sheet("Enregistrer le repas", `<p class="k-note" style="margin:0 0 10px">Tu pourras le remettre en un tap depuis « + Ajouter », n'importe quel jour.</p>
+    <label>Nom</label><input id="mn" maxlength="40" value="${esc(label)}" placeholder="ex. Midi riz poulet">
+    <div class="k-cc" style="margin:12px 0 0;background:#16171a">${its.map(it => `<div class="k-nut"><span>${esc(it.name)}</span><span class="k-v">${fmt(it.g)} g</span></div>`).join("")}<div class="k-nut"><span><b>Total</b></span><span class="k-v">${fmt(T.kcal || 0, "kcal")} kcal · P ${fmt(T.prot || 0)} g</span></div></div>
+    <button class="k-btn k-acc k-full" id="ms" style="margin-top:14px">Enregistrer</button>`, (bd, close) => {
+    const inp = bd.querySelector("#mn");
+    bd.querySelector("#ms").addEventListener("click", () => {
+      const name = inp.value.trim() || label;
+      C.saved ||= [];
+      const rec = {name, items: JSON.parse(JSON.stringify(its))}, i = C.saved.findIndex(m => m.name.toLowerCase() === name.toLowerCase());
+      if (i >= 0) C.saved[i] = rec; else C.saved.unshift(rec);
+      save(); close(); renderJour();
+    });
+  });
+}
+
 function openAdd(meal) {
   sheet("Ajouter un aliment", `
     <input id="q" type="search" placeholder="Rechercher : riz, poulet, whey, crème de riz…" autocomplete="off">
@@ -480,9 +500,16 @@ function openAdd(meal) {
     const q = bd.querySelector("#q"), rs = bd.querySelector("#rs");
     const pick = x => { close(); setTimeout(() => openQty({id: x.id, name: x.name, src: x.src, g: x.serving || (x.src === "sup" && x.type !== "creme_de_riz" ? 30 : 100), n: x.n}, meal, -1, x), 120) };
     const showRecents = () => {
-      const rec = C.recents.map(r => r).slice(0, 15);
-      rs.innerHTML = rec.length ? `<small class="k-mut">Récents</small>` + rec.map(resRow).join("") : `<p class="k-mut">Tape le nom d'un aliment ou d'une marque.</p>`;
+      const rec = C.recents.map(r => r).slice(0, 15), sv = C.saved || [];
+      rs.innerHTML = (sv.length ? `<small class="k-mut">Mes repas enregistrés</small>` + sv.map((m, i) => `<div class="k-res k-sv"><button type="button" class="k-svb" data-useml="${i}"><b>${esc(m.name)}</b><small class="k-mut">${m.items.length} aliment${m.items.length > 1 ? "s" : ""} · ${fmt(totals(m.items).t.kcal || 0, "kcal")} kcal</small></button><button type="button" class="k-btn k-del" data-delml="${i}">Suppr.</button></div>`).join("") + `<div style="height:12px"></div>` : "")
+        + (rec.length ? `<small class="k-mut">Récents</small>` + rec.map(resRow).join("") : sv.length ? "" : `<p class="k-mut">Tape le nom d'un aliment ou d'une marque.</p>`);
     };
+    rs.addEventListener("click", e => {
+      const u = e.target.closest("[data-useml]");
+      if (u) { const m = C.saved[+u.dataset.useml]; (dayOf(day).meals[meal] ||= []).push(...m.items.map(x => JSON.parse(JSON.stringify(x)))); save(); close(); renderJour(); return; }
+      const d = e.target.closest("[data-delml]");
+      if (d) { if (d.dataset.sure) { C.saved.splice(+d.dataset.delml, 1); save(); showRecents(); } else { d.dataset.sure = "1"; d.textContent = "Sûr ?"; } }
+    });
     loadDB().then(() => { q.value ? run() : showRecents() }).catch(() => { rs.innerHTML = `<p class="k-mut">Impossible de charger la base d'aliments.</p>` });
     let tm;
     const run = () => {
