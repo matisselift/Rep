@@ -1,0 +1,413 @@
+/* Rep bêta : partie calories.
+   Données : data/aliments.json (CIQUAL 2025 complétée BLS/USDA), data/complements.json
+   (étiquettes Open Food Facts), code-barres en direct via Open Food Facts.
+   Stockage local : localStorage "rep.cal.v1". Valeurs pour 100 g.
+   Une valeur absente = inconnue, jamais comptée comme 0 sans le dire. */
+(() => {
+const V = "1";
+const KEY = "rep.cal.v1", MKEY = "rep.mode";
+const MEALS = [["pdj", "Petit-déjeuner"], ["dej", "Déjeuner"], ["din", "Dîner"], ["col", "Collations"]];
+// code, nom, unité, groupe
+const NUT = [["kcal","Énergie","kcal","m"],["prot","Protéines","g","m"],["carb","Glucides","g","m"],["sugar","dont sucres","g","m"],["fiber","Fibres","g","m"],["fat","Lipides","g","m"],["sfa","dont saturés","g","m"],["mufa","Monoinsaturés","g","m"],["pufa","Polyinsaturés","g","m"],["trans","Trans","g","m"],["chol","Cholestérol","mg","m"],["salt","Sel","g","m"],["water","Eau","g","m"],["alcohol","Alcool","g","m"],
+["omega3","Oméga-3 total","g","ag"],["ala","Oméga-3 ALA","g","ag"],["epa","Oméga-3 EPA","g","ag"],["dha","Oméga-3 DHA","g","ag"],["omega6","Oméga-6 total","g","ag"],["la","Acide linoléique","g","ag"],
+["vit_a","Vitamine A","µg","vit"],["vit_d","Vitamine D","µg","vit"],["vit_e","Vitamine E","mg","vit"],["vit_k1","Vitamine K1","µg","vit"],["vit_c","Vitamine C","mg","vit"],["b1","B1 Thiamine","mg","vit"],["b2","B2 Riboflavine","mg","vit"],["b3","B3 Niacine","mg","vit"],["b5","B5 Ac. pantothénique","mg","vit"],["b6","B6","mg","vit"],["b7","B8 Biotine","µg","vit"],["b9","B9 Folates","µg","vit"],["b12","B12","µg","vit"],
+["ca","Calcium","mg","min"],["fe","Fer","mg","min"],["mg","Magnésium","mg","min"],["p","Phosphore","mg","min"],["k","Potassium","mg","min"],["na","Sodium","mg","min"],["zn","Zinc","mg","min"],["cu","Cuivre","mg","min"],["mn","Manganèse","mg","min"],["se","Sélénium","µg","min"],["i","Iode","µg","min"],
+["leu","Leucine","g","aa"],["ile","Isoleucine","g","aa"],["val","Valine","g","aa"],["lys","Lysine","g","aa"],["met","Méthionine","g","aa"],["phe","Phénylalanine","g","aa"],["thr","Thréonine","g","aa"],["trp","Tryptophane","g","aa"],["his","Histidine","g","aa"]];
+const NM = Object.fromEntries(NUT.map(n => [n[0], n]));
+const GRPS = [["vit", "Vitamines"], ["min", "Minéraux"], ["ag", "Acides gras"], ["aa", "Acides aminés essentiels"]];
+// Repères adultes (homme / femme) inspirés des références nutritionnelles ANSES. À valider avant une version publique.
+const REF = {fiber:[30,30],vit_a:[750,650],vit_d:[15,15],vit_e:[10.5,9.9],vit_k1:[79,79],vit_c:[110,110],b1:[1.5,1.2],b2:[1.6,1.5],b3:[17,14],b5:[5.8,4.7],b6:[1.8,1.5],b7:[40,40],b9:[330,330],b12:[4,4],ca:[950,950],fe:[11,16],mg:[420,360],p:[700,700],k:[3500,3500],zn:[11,8.9],cu:[1.9,1.5],mn:[2.8,2.5],se:[70,70],i:[150,150]};
+const QL = {a:"mesurée",c:"calculée par la source",t:"traces","<":"sous la limite de détection",z:"zéro naturel",i:"estimée d'un aliment équivalent",e:"étiquette du produit"};
+
+/* ---------- état ---------- */
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } };
+let C = load();
+C.days ||= {}; C.weights ||= {}; C.recents ||= []; C.custom ||= [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(C)) } catch { } };
+const iso = d => { const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 10) };
+let day = iso(new Date()), cview = "jour";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r1 = x => Math.round(x * 10) / 10;
+const fmt = (x, u) => x == null ? "?" : (u === "kcal" || x >= 100 ? Math.round(x) : x >= 10 ? r1(x) : Math.round(x * 100) / 100).toLocaleString("fr-FR");
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
+
+/* ---------- données ---------- */
+let DB = null, loading = null;
+function loadDB() {
+  if (DB) return Promise.resolve(DB);
+  return loading ||= Promise.all([
+    fetch("data/aliments.json?v=" + V).then(r => r.json()),
+    fetch("data/complements.json?v=" + V).then(r => r.json())
+  ]).then(([a, s]) => {
+    const list = [];
+    for (const f of a.foods) list.push({id: f.id, name: f.fr, sub: f.sgrp || f.grp || "", src: "ciq", n: f.n, imp: f.imp});
+    for (const f of s.items) list.push({id: f.id, name: f.name, sub: f.brands, src: "sup", n: f.n, serving: +f.serving_g || null, type: f.type});
+    for (const x of list) x.k = norm(x.name + " " + (x.src === "sup" ? x.sub : ""));
+    DB = list; return DB;
+  });
+}
+const findFood = id => (DB || []).find(x => x.id === id) || C.custom.find(x => x.id === id);
+
+function search(q) {
+  const t = norm(q).split(/\s+/).filter(Boolean);
+  if (!t.length || !DB) return [];
+  const out = [];
+  for (const x of DB.concat(C.custom)) {
+    let ok = true, sc = 0;
+    for (const w of t) {
+      const i = x.k.indexOf(w);
+      if (i < 0) { ok = false; break }
+      sc += i === 0 ? 0 : (x.k[i - 1] === " " ? 2 : 6);
+    }
+    if (!ok) continue;
+    sc += x.src === "ciq" ? 0 : 3;
+    sc += Math.min(8, x.name.length / 12);
+    if (/cru|cuit/.test(t.join(" ")) === false && /, cru|crue/.test(x.k)) sc += 0.5;
+    out.push([sc, x]);
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  return out.slice(0, 60).map(o => o[1]);
+}
+
+/* ---------- calculs ---------- */
+const dayOf = d => (C.days[d] ||= {meals: {pdj: [], dej: [], din: [], col: []}});
+function totals(items) {
+  const t = {}, unk = {};
+  for (const it of items) for (const [c] of NUT) {
+    const v = it.n[c];
+    if (v && v[0] != null) t[c] = (t[c] || 0) + v[0] * it.g / 100;
+    else unk[c] = (unk[c] || 0) + 1;
+  }
+  return {t, unk, n: items.length};
+}
+const allItems = d => MEALS.flatMap(([k]) => dayOf(d).meals[k] || []);
+function goals() {
+  const p = C.profile;
+  if (!p) return null;
+  const w = +p.weight, h = +p.height, a = +p.age;
+  const bmr = 10 * w + 6.25 * h - 5 * a + (p.sex === "f" ? -161 : 5);
+  let kcal = Math.round(bmr * (+p.act || 1.55) * (1 + (+p.goal || 0)));
+  if (+p.kcal) kcal = +p.kcal;
+  const prot = Math.round(w * (+p.pkg || 2)), fat = Math.round(w * (+p.fkg || 0.9));
+  const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
+  return {kcal, prot, fat, carb, bmr: Math.round(bmr)};
+}
+const sexIdx = () => C.profile?.sex === "f" ? 1 : 0;
+
+/* ---------- interface : interrupteur Perfs | Calories ---------- */
+const sw = document.createElement("div");
+sw.className = "mswitch";
+sw.innerHTML = '<span class="mk"></span><button data-m="perf">Perfs</button><button data-m="cal">Calories</button>';
+document.body.append(sw);
+const root = document.createElement("div"); root.id = "cal"; root.className = "calx"; document.body.append(root);
+const cnav = document.createElement("div"); cnav.className = "calnav";
+cnav.innerHTML = '<button data-cv="jour">Journal</button><button data-cv="poids">Poids</button><button data-cv="obj">Objectifs</button>';
+document.body.append(cnav);
+function placeMk() {
+  const b = sw.querySelector(`[aria-pressed=true]`), mk = sw.querySelector(".mk");
+  if (!b) return;
+  mk.style.width = b.offsetWidth + "px";
+  mk.style.transform = `translateX(${b.offsetLeft - 4}px)`;
+}
+function setMode(m, anim) {
+  const apply = () => {
+    document.body.classList.toggle("calmode", m === "cal");
+    document.documentElement.classList.toggle("calhtml", m === "cal");
+    sw.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+    placeMk();
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.content = m === "cal" ? "#0b0b0d" : "#f2f1ed";
+    if (m === "cal") renderCal();
+    window.scrollTo(0, 0);
+  };
+  try { localStorage.setItem(MKEY, m) } catch { }
+  if (!anim || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  // voile circulaire qui part de l'interrupteur
+  const b = sw.querySelector(`[data-m="${m}"]`).getBoundingClientRect();
+  const x = b.left + b.width / 2, y = b.top + b.height / 2;
+  const veil = document.createElement("div");
+  veil.className = "calveil" + (m === "cal" ? "" : " lt");
+  document.body.append(veil);
+  const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const a = veil.animate([{clipPath: `circle(0px at ${x}px ${y}px)`}, {clipPath: `circle(${R}px at ${x}px ${y}px)`}], {duration: 420, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards"});
+  a.onfinish = () => {
+    apply();
+    veil.animate([{opacity: 1}, {opacity: 0}], {duration: 260, fill: "forwards"}).onfinish = () => veil.remove();
+  };
+}
+sw.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.getAttribute("aria-pressed") !== "true") setMode(b.dataset.m, true) });
+addEventListener("resize", placeMk);
+
+cnav.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  cview = b.dataset.cv; renderCal(); window.scrollTo(0, 0);
+});
+
+/* ---------- vues ---------- */
+function renderCal() {
+  cnav.querySelectorAll("button").forEach(b => b.setAttribute("aria-current", String(b.dataset.cv === cview)));
+  if (cview === "poids") return renderPoids();
+  if (cview === "obj") return renderObj();
+  renderJour();
+}
+const dLabel = d => {
+  const t = iso(new Date()), y = iso(Date.now() - 864e5);
+  const s = new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+  return d === t ? "Aujourd'hui" : d === y ? "Hier" : s.charAt(0).toUpperCase() + s.slice(1);
+};
+const bar = (v, max, col) => `<div class="k-bar"><i style="width:${max ? Math.min(100, 100 * v / max) : 0}%;background:${col}"></i></div>`;
+
+function renderJour() {
+  const g = goals(), items = allItems(day), T = totals(items), t = T.t;
+  const kc = t.kcal || 0;
+  let h = `<div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
+  if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button></div>`;
+  const left = g ? g.kcal - kc : null;
+  h += `<div class="k-cc"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small>
+    <div class="k-big${left != null && left < 0 ? " k-neg" : ""}">${fmt(g ? left : kc, "kcal")}</div>
+    <small class="k-mut">${fmt(kc, "kcal")} mangées${g ? " sur " + fmt(g.kcal, "kcal") + " kcal" : " kcal"}</small>
+    ${g ? bar(kc, g.kcal, "#8b74ff") : ""}
+    <div class="k-macros">${[["prot", "Protéines", "var(--c-p)"], ["carb", "Glucides", "var(--c-g)"], ["fat", "Lipides", "var(--c-l)"]].map(([c, l, col]) =>
+      `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
+  for (const [k, l] of MEALS) {
+    const its = dayOf(day).meals[k] || [], mt = totals(its).t;
+    h += `<div class="k-cc k-meal"><div class="k-row"><h3>${l}</h3><span class="k-sp"></span><span class="k-mut">${its.length ? fmt(mt.kcal || 0, "kcal") + " kcal" : ""}</span></div>`;
+    its.forEach((it, i) => {
+      h += `<div class="k-it" data-it="${k}:${i}"><div class="k-nm"><div>${esc(it.name)}</div><small>${fmt(it.g)} g · P ${fmt((it.n.prot?.[0] || 0) * it.g / 100)} · G ${fmt((it.n.carb?.[0] || 0) * it.g / 100)} · L ${fmt((it.n.fat?.[0] || 0) * it.g / 100)}</small></div><b>${fmt((it.n.kcal?.[0] || 0) * it.g / 100, "kcal")}</b></div>`;
+    });
+    h += `<button class="k-add" data-add="${k}">+ Ajouter</button></div>`;
+  }
+  // micronutriments
+  if (items.length) {
+    const si = sexIdx();
+    h += `<div class="k-cc"><h3>Micronutriments du jour</h3><p class="k-note">Barres : part du repère adulte ANSES${C.profile ? "" : " (homme par défaut)"}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
+    for (const [gk, gl] of GRPS) {
+      const codes = NUT.filter(n => n[3] === gk);
+      h += `<details${gk === "vit" || gk === "min" ? " open" : ""}><summary>${gl}</summary>`;
+      for (const [c, l, u] of codes) {
+        const v = t[c], ref = REF[c]?.[si], un = T.unk[c] || 0;
+        h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<span class="k-un">${un} aliment${un > 1 ? "s" : ""} sans valeur</span>` : ""}</div>`;
+      }
+      h += `</details>`;
+    }
+    h += `</div>`;
+  }
+  root.innerHTML = h;
+}
+
+function renderObj() {
+  const p = C.profile || {sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, kcal: ""};
+  const g = goals();
+  const seg = (name, opts, cur) => `<div class="k-seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
+  root.innerHTML = `<h2>Objectifs</h2><form class="k-cc" id="objf">
+    <label>Sexe</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex)}
+    <div class="k-grid2"><div><label>Âge</label><input name="age" type="number" inputmode="numeric" value="${esc(p.age)}"></div><div><label>Taille (cm)</label><input name="height" type="number" inputmode="numeric" value="${esc(p.height)}"></div></div>
+    <label>Poids (kg)</label><input name="weight" type="number" inputmode="decimal" step="0.1" value="${esc(p.weight)}">
+    <label>Activité (journée + sport)</label>${seg("act", [[1.2, "Sédentaire"], [1.375, "Léger"], [1.55, "Modéré"], [1.725, "Élevé"], [1.9, "Très élevé"]], p.act)}
+    <label>Objectif</label>${seg("goal", [[-0.2, "Sèche −20 %"], [-0.1, "Sèche −10 %"], [0, "Maintien"], [0.1, "Prise +10 %"]], p.goal)}
+    <div class="k-grid2"><div><label>Protéines (g par kg)</label><input name="pkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.pkg)}"></div><div><label>Lipides (g par kg)</label><input name="fkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.fkg)}"></div></div>
+    <label>Calories imposées (laisse vide pour le calcul auto)</label><input name="kcal" type="number" inputmode="numeric" value="${esc(p.kcal)}">
+    <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
+    ${g ? `<div class="k-cc"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>Métabolisme de base (Mifflin-St Jeor) : ${g.bmr} kcal</p><p class="k-note">C'est une estimation de départ. Ajuste selon l'évolution de ton poids sur 2 à 3 semaines.</p></div>` : ""}`;
+  const f = root.querySelector("#objf");
+  f.addEventListener("click", e => {
+    const b = e.target.closest(".k-seg button"); if (!b) return;
+    b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  });
+  f.addEventListener("submit", e => {
+    e.preventDefault();
+    const fd = new FormData(f), np = {};
+    for (const k of ["age", "height", "weight", "pkg", "fkg", "kcal"]) np[k] = fd.get(k);
+    f.querySelectorAll(".k-seg").forEach(s => np[s.dataset.seg] = s.querySelector("[aria-pressed=true]")?.dataset.v);
+    C.profile = np;
+    if (np.weight) C.weights[iso(new Date())] ||= +np.weight;
+    save(); cview = "jour"; renderCal(); window.scrollTo(0, 0);
+  });
+}
+
+function renderPoids() {
+  const ds = Object.keys(C.weights).sort();
+  const pts = ds.slice(-60).map(d => [d, C.weights[d]]);
+  let svg = "";
+  if (pts.length > 1) {
+    const ys = pts.map(p => p[1]), mn = Math.min(...ys) - 0.5, mx = Math.max(...ys) + 0.5;
+    const X = i => 10 + i * (300 / (pts.length - 1)), Y = v => 150 - (v - mn) / (mx - mn) * 130;
+    svg = `<svg class="k-chart" viewBox="0 0 320 160" preserveAspectRatio="none"><polyline fill="none" stroke="#8b74ff" stroke-width="3" stroke-linejoin="round" points="${pts.map((p, i) => X(i) + "," + Y(p[1])).join(" ")}"/>${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p[1])}" r="3.5" fill="#fff"/>`).join("")}</svg>
+      <div class="k-row k-mut" style="font-size:12px"><span>${pts[0][0].split("-").reverse().join("/")}</span><span class="k-sp"></span><span>${pts.at(-1)[0].split("-").reverse().join("/")}</span></div>`;
+  }
+  const last = pts.at(-1);
+  root.innerHTML = `<h2>Poids</h2><div class="k-cc"><form id="wf" class="k-row"><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="Poids du jour (kg)" value="${esc(C.weights[iso(new Date())] || "")}"><button class="k-btn k-ok">Noter</button></form>
+    ${last ? `<p class="k-mut" style="margin:10px 0 0">Dernière pesée : <b style="color:#fff">${last[1]} kg</b></p>` : ""}</div>
+    ${svg ? `<div class="k-cc">${svg}</div>` : `<p class="k-mut">Note ton poids quelques jours de suite pour voir la courbe.</p>`}
+    ${ds.length ? `<div class="k-cc">${ds.slice().reverse().slice(0, 30).map(d => `<div class="k-nut"><span>${dLabel(d)}</span><span class="k-v">${C.weights[d]} kg</span></div>`).join("")}</div>` : ""}`;
+  root.querySelector("#wf").addEventListener("submit", e => {
+    e.preventDefault(); const v = parseFloat(String(new FormData(e.target).get("w")).replace(",", "."));
+    if (v > 20 && v < 400) { C.weights[iso(new Date())] = v; if (C.profile) C.profile.weight = v; save(); renderPoids() }
+  });
+}
+
+root.addEventListener("click", e => {
+  const t = e.target;
+  const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
+  const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
+  const a = t.closest("[data-add]"); if (a) return openAdd(a.dataset.add);
+  const it = t.closest("[data-it]"); if (it) { const [k, i] = it.dataset.it.split(":"); return openQty(dayOf(day).meals[k][+i], k, +i) }
+});
+
+/* ---------- feuilles ---------- */
+function sheet(title, html, onmount) {
+  const s = document.createElement("div"); s.className = "csheet";
+  s.innerHTML = `<div class="pan calx"><div class="sh-hd"><h3>${title}</h3><button class="sh-x" aria-label="Fermer">×</button></div><div class="bd">${html}</div></div>`;
+  document.body.append(s);
+  requestAnimationFrame(() => s.classList.add("on"));
+  const close = () => { s.classList.remove("on"); setTimeout(() => s.remove(), 300) };
+  s.addEventListener("click", e => { if (e.target === s || e.target.closest(".sh-x")) close() });
+  onmount && onmount(s.querySelector(".bd"), close, s);
+  return close;
+}
+const srcTag = x => x.src === "sup" ? `<span class="k-tag k-sup">${x.type === "creme_de_riz" ? "Crème de riz" : "Complément"}</span>` : x.src === "off" ? `<span class="k-tag k-off">Produit</span>` : x.src === "perso" ? `<span class="k-tag">Perso</span>` : "";
+const resRow = x => `<div class="k-res" data-pick="${esc(x.id)}"><div class="k-it k-nm" style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${esc(x.name)}${srcTag(x)}</div><small class="k-mut">${esc(x.sub || "")}</small></div><span class="k-mut">${fmt(x.n.kcal?.[0], "kcal")} kcal</span></div>`;
+
+function openAdd(meal) {
+  sheet("Ajouter un aliment", `
+    <input id="q" type="search" placeholder="Rechercher : riz, poulet, whey, crème de riz…" autocomplete="off">
+    <div class="k-row" style="margin:10px 0"><button class="k-btn k-gh" id="bc" style="flex:1">Code-barres</button><button class="k-btn k-gh" id="pe" style="flex:1">Aliment perso</button></div>
+    <div id="rs"><p class="k-mut">Chargement de la base…</p></div>`, (bd, close) => {
+    const q = bd.querySelector("#q"), rs = bd.querySelector("#rs");
+    const pick = x => { close(); setTimeout(() => openQty({id: x.id, name: x.name, src: x.src, g: x.serving || (x.src === "sup" && x.type !== "creme_de_riz" ? 30 : 100), n: x.n}, meal, -1, x), 120) };
+    const showRecents = () => {
+      const rec = C.recents.map(r => r).slice(0, 15);
+      rs.innerHTML = rec.length ? `<small class="k-mut">Récents</small>` + rec.map(resRow).join("") : `<p class="k-mut">Tape le nom d'un aliment ou d'une marque.</p>`;
+    };
+    loadDB().then(() => { q.value ? run() : showRecents() }).catch(() => { rs.innerHTML = `<p class="k-mut">Impossible de charger la base d'aliments.</p>` });
+    let tm;
+    const run = () => {
+      if (!DB) return;
+      const r = search(q.value);
+      rs.innerHTML = q.value.trim() ? (r.length ? r.map(resRow).join("") : `<p class="k-mut">Rien trouvé. Essaie un autre mot, le code-barres ou un aliment perso.</p>`) : "";
+      if (!q.value.trim()) showRecents();
+    };
+    q.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(run, 120) });
+    rs.addEventListener("click", e => {
+      const p = e.target.closest("[data-pick]"); if (!p) return;
+      const id = p.dataset.pick;
+      const x = findFood(id) || C.recents.find(r => r.id === id);
+      if (x) pick(x);
+    });
+    bd.querySelector("#bc").addEventListener("click", () => { close(); setTimeout(() => openBarcode(meal), 120) });
+    bd.querySelector("#pe").addEventListener("click", () => { close(); setTimeout(() => openCustom(meal), 120) });
+    setTimeout(() => q.focus(), 300);
+  });
+}
+
+function itemPreview(n, g) {
+  const k = c => (n[c]?.[0] ?? null);
+  const f = c => k(c) == null ? "?" : fmt(k(c) * g / 100);
+  return `<div class="k-macros"><div><small>Calories</small><b>${k("kcal") == null ? "?" : fmt(k("kcal") * g / 100, "kcal")}</b></div><div><small>Protéines</small><b>${f("prot")} g</b></div><div><small>Glucides</small><b>${f("carb")} g</b></div><div><small>Lipides</small><b>${f("fat")} g</b></div></div>`;
+}
+
+function openQty(it, meal, idx, food) {
+  const edit = idx >= 0;
+  const serving = food?.serving || it.serving;
+  sheet(esc(it.name), `
+    <label>Quantité (g)</label><input id="g" type="number" inputmode="decimal" value="${it.g}">
+    <div class="k-seg" style="margin-top:8px">${[30, 50, 100, 150, 200, 250].map(v => `<button type="button" data-g="${v}">${v} g</button>`).join("")}${serving ? `<button type="button" data-g="${serving}">1 dose (${serving} g)</button>` : ""}</div>
+    <label>Repas</label><div class="k-seg" id="ml">${MEALS.map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join("")}</div>
+    <div id="pv" style="margin:6px 0 14px">${itemPreview(it.n, it.g)}</div>
+    <button class="k-btn k-ok k-full" id="ok">${edit ? "Enregistrer" : "Ajouter"}</button>
+    <div class="k-row" style="margin-top:10px"><button class="k-btn k-gh" id="fi" style="flex:1">Voir la fiche complète</button>${edit ? `<button class="k-btn k-red" id="del" style="flex:1">Retirer</button>` : ""}</div>`,
+  (bd, close) => {
+    const gi = bd.querySelector("#g"), pv = bd.querySelector("#pv");
+    let m = meal;
+    const upd = () => { pv.innerHTML = itemPreview(it.n, parseFloat(gi.value.replace(",", ".")) || 0) };
+    gi.addEventListener("input", upd);
+    bd.addEventListener("click", e => {
+      const b = e.target.closest("[data-g]"); if (b) { gi.value = b.dataset.g; upd() }
+      const mb = e.target.closest("[data-m]"); if (mb) { m = mb.dataset.m; bd.querySelectorAll("#ml button").forEach(x => x.setAttribute("aria-pressed", String(x === mb))) }
+    });
+    bd.querySelector("#ok").addEventListener("click", () => {
+      const g = parseFloat(gi.value.replace(",", "."));
+      if (!(g > 0)) return gi.focus();
+      const D = dayOf(day);
+      const rec = {id: it.id, name: it.name, src: it.src, g, n: it.n, serving: serving || null};
+      if (edit) D.meals[meal].splice(idx, 1);
+      D.meals[m].push(rec);
+      C.recents = [{id: it.id, name: it.name, sub: food?.sub || it.sub || "", src: it.src, n: it.n, serving: serving || null, type: food?.type}].concat(C.recents.filter(r => r.id !== it.id)).slice(0, 30);
+      save(); close(); renderJour();
+    });
+    bd.querySelector("#del")?.addEventListener("click", () => { dayOf(day).meals[meal].splice(idx, 1); save(); close(); renderJour() });
+    bd.querySelector("#fi").addEventListener("click", () => openFiche(food || findFood(it.id) || it));
+  });
+}
+
+function openFiche(x) {
+  const n = x.n, cnt = NUT.filter(([c]) => n[c]).length;
+  const row = ([c, l, u]) => {
+    const v = n[c];
+    if (!v) return "";
+    const q = v[1], val = q === "t" ? "traces" : q === "<" ? "< " + fmt(v[0], u) + " " + u : fmt(v[0], u) + " " + u;
+    return `<div class="k-nut"><span class="${q === "i" ? "k-imp" : ""}">${l}${q === "i" ? " ≈" : ""}</span><span class="k-v">${val}</span></div>`;
+  };
+  const sec = (title, codes) => { const r = codes.map(row).join(""); return r ? `<div class="k-cc"><h3 style="margin-bottom:6px">${title}</h3>${r}</div>` : "" };
+  const src = x.src === "ciq" ? "Table CIQUAL 2025 (ANSES)" + (x.imp ? ", complétée par " + Object.keys(x.imp).map(k => k === "bls" ? "BLS 4.0 (Allemagne)" : "USDA (États-Unis)").join(" et ") : "")
+    : x.src === "sup" ? "Étiquette du produit (Open Food Facts)" + (Object.values(n).some(v => v[1] === "i") ? " + profil type pour les valeurs absentes" : "")
+    : x.src === "off" ? "Étiquette du produit (Open Food Facts)" : "Saisi par toi";
+  const unknown = NUT.filter(([c]) => !n[c]).length;
+  sheet(esc(x.name), `<p class="k-mut" style="margin-top:0">Pour 100 g · ${cnt} valeurs connues, ${unknown} inconnues sur les ${NUT.length} suivies</p>
+    ${sec("Énergie et macros", NUT.filter(z => z[3] === "m"))}${sec("Vitamines", NUT.filter(z => z[3] === "vit"))}${sec("Minéraux", NUT.filter(z => z[3] === "min"))}${sec("Acides gras", NUT.filter(z => z[3] === "ag"))}${sec("Acides aminés", NUT.filter(z => z[3] === "aa"))}
+    <p class="k-note">Source : ${src}. <span class="k-imp">≈ violet</span> : valeur estimée à partir d'un aliment équivalent. Les nutriments absents de la liste sont inconnus.</p>`);
+}
+
+function offToN(nm) {
+  const M = {"energy-kcal_100g":["kcal",1],"proteins_100g":["prot",1],"carbohydrates_100g":["carb",1],"sugars_100g":["sugar",1],"fiber_100g":["fiber",1],"fat_100g":["fat",1],"saturated-fat_100g":["sfa",1],"monounsaturated-fat_100g":["mufa",1],"polyunsaturated-fat_100g":["pufa",1],"trans-fat_100g":["trans",1],"cholesterol_100g":["chol",1e3],"salt_100g":["salt",1],"sodium_100g":["na",1e3],"alcohol_100g":["alcohol",1],"omega-3-fat_100g":["omega3",1],"vitamin-a_100g":["vit_a",1e6],"vitamin-d_100g":["vit_d",1e6],"vitamin-e_100g":["vit_e",1e3],"vitamin-k_100g":["vit_k1",1e6],"vitamin-c_100g":["vit_c",1e3],"vitamin-b1_100g":["b1",1e3],"vitamin-b2_100g":["b2",1e3],"vitamin-pp_100g":["b3",1e3],"vitamin-b6_100g":["b6",1e3],"vitamin-b9_100g":["b9",1e6],"vitamin-b12_100g":["b12",1e6],"biotin_100g":["b7",1e6],"pantothenic-acid_100g":["b5",1e3],"calcium_100g":["ca",1e3],"iron_100g":["fe",1e3],"magnesium_100g":["mg",1e3],"phosphorus_100g":["p",1e3],"potassium_100g":["k",1e3],"zinc_100g":["zn",1e3],"copper_100g":["cu",1e3],"manganese_100g":["mn",1e3],"selenium_100g":["se",1e6],"iodine_100g":["i",1e6]};
+  const n = {};
+  for (const k in M) { const v = parseFloat(nm[k]); if (!isNaN(v) && v >= 0) n[M[k][0]] = [Math.round(v * M[k][1] * 1e4) / 1e4, "e"] }
+  return n;
+}
+function openBarcode(meal) {
+  sheet("Code-barres", `<p class="k-mut" style="margin-top:0">Tape les chiffres sous le code-barres. Le scan avec l'appareil photo arrivera plus tard.</p>
+    <input id="code" inputmode="numeric" placeholder="Ex. 3017620422003"><button class="k-btn k-acc k-full" id="go" style="margin-top:10px">Chercher</button><div id="out" style="margin-top:12px"></div>`, (bd, close) => {
+    const go = async () => {
+      const code = bd.querySelector("#code").value.replace(/\D/g, ""), out = bd.querySelector("#out");
+      if (code.length < 6) return;
+      out.innerHTML = `<p class="k-mut">Recherche…</p>`;
+      try {
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_fr,brands,nutriments,serving_quantity`);
+        const j = await r.json();
+        if (!j.product) { out.innerHTML = `<p class="k-mut">Produit introuvable dans Open Food Facts. Tu peux le créer en aliment perso.</p>`; return }
+        const p = j.product, n = offToN(p.nutriments || {});
+        if (n.na && !n.salt) n.salt = [r1(n.na[0] * 2.5 / 1000), "e"];
+        const x = {id: "off:" + code, name: p.product_name_fr || p.product_name || "Produit " + code, sub: p.brands || "", src: "off", n, serving: +p.serving_quantity || null};
+        if (!n.kcal) { out.innerHTML = `<p class="k-mut">Ce produit n'a pas de valeurs nutritionnelles dans Open Food Facts.</p>`; return }
+        close(); setTimeout(() => openQty({id: x.id, name: x.name, src: "off", g: x.serving || 100, n}, meal, -1, x), 120);
+      } catch { out.innerHTML = `<p class="k-mut">Pas de connexion à Open Food Facts.</p>` }
+    };
+    bd.querySelector("#go").addEventListener("click", go);
+    bd.querySelector("#code").addEventListener("keydown", e => { if (e.key === "Enter") go() });
+  });
+}
+function openCustom(meal) {
+  sheet("Aliment perso", `<p class="k-mut" style="margin-top:0">Recopie l'étiquette, valeurs pour 100 g.</p>
+    <label>Nom</label><input id="nm" placeholder="Ex. Granola maison">
+    <div class="k-grid2"><div><label>Calories (kcal)</label><input id="kcal" type="number" inputmode="decimal"></div><div><label>Protéines (g)</label><input id="prot" type="number" inputmode="decimal"></div>
+    <div><label>Glucides (g)</label><input id="carb" type="number" inputmode="decimal"></div><div><label>Lipides (g)</label><input id="fat" type="number" inputmode="decimal"></div>
+    <div><label>Fibres (g)</label><input id="fiber" type="number" inputmode="decimal"></div><div><label>Sel (g)</label><input id="salt" type="number" inputmode="decimal"></div></div>
+    <button class="k-btn k-ok k-full" id="ok" style="margin-top:14px">Créer et ajouter</button>`, (bd, close) => {
+    bd.querySelector("#ok").addEventListener("click", () => {
+      const name = bd.querySelector("#nm").value.trim(); if (!name) return bd.querySelector("#nm").focus();
+      const n = {};
+      for (const c of ["kcal", "prot", "carb", "fat", "fiber", "salt"]) { const v = parseFloat(bd.querySelector("#" + c).value.replace(",", ".")); if (!isNaN(v)) n[c] = [v, "e"] }
+      if (!n.kcal) return bd.querySelector("#kcal").focus();
+      const x = {id: "perso:" + Date.now().toString(36), name, sub: "Perso", src: "perso", n, k: norm(name)};
+      C.custom.push(x); save(); close();
+      setTimeout(() => openQty({id: x.id, name, src: "perso", g: 100, n}, meal, -1, x), 120);
+    });
+  });
+}
+
+/* ---------- démarrage ---------- */
+const start = localStorage.getItem(MKEY) === "cal" ? "cal" : "perf";
+setMode(start, false);
+requestAnimationFrame(placeMk);
+setTimeout(placeMk, 300);
+})();
