@@ -144,3 +144,17 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx .k-bigin label{font-size:14px;color:var(--c-ink)}
 .calx .k-bigin input{font:800 30px "Inter Tight",Inter,sans-serif;padding:16px;text-align:center}
 @media (prefers-reduced-motion:no-preference){.calx .k-pick button{animation:krise .3s cubic-bezier(.2,.9,.25,1) both}}
+.calx .k-chart{height:auto;margin-top:6px;overflow:visible}
+.calx .k-chart text{fill:#9a9aa6;font:600 10.5px Inter,sans-serif}
+.calx .k-star path{fill:#a48dff}
+.calx .k-cap{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:13.5px;color:var(--c-mut)}.calx .k-cap svg{width:16px;height:16px;fill:#a48dff;flex:none}.calx .k-cap b{color:var(--c-ink)}
+.calx .k-wbig{font:800 46px/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.05em}.calx .k-wbig span{font-size:18px;letter-spacing:0;color:var(--c-mut)}
+.calx .k-wdiff{text-align:right;font:800 22px "Inter Tight",Inter,sans-serif}.calx .k-wdiff small{display:block;font:600 12px Inter,sans-serif;color:var(--c-mut)}
+.calx .up{color:#c9bfff}.calx .dn{color:#7cc7ff}
+.calx .k-per button{flex:1;padding:8px 6px;font-size:13px}
+.calx .k-wrow{display:grid;grid-template-columns:1fr auto 56px auto;align-items:center;gap:10px;width:100%;padding:12px 2px;border:0;border-top:1px solid #ffffff1a;background:none;color:var(--c-ink);text-align:left;font:inherit}
+.calx .k-wrow b{font-size:16px}.calx .k-wrow small{text-align:right;font-weight:700;font-size:13px}.calx .k-wrow i{font-style:normal;font-size:12px;font-weight:700;color:var(--c-acc)}
+.calx .k-wed{grid-template-columns:1fr 92px auto auto}.calx .k-wed input{padding:9px 10px}.calx .k-wed .k-btn{padding:10px 12px}
+.calx .k-btn.k-del{background:#ff5d6c22;color:#ff7b88}
+@media (prefers-reduced-motion:no-preference){.calx .k-wl{stroke-dasharray:1;stroke-dashoffset:1;animation:kdraw 1s .15s cubic-bezier(.4,0,.2,1) forwards}.calx .k-star{animation:kpop .45s 1s both;transform-box:fill-box}}
+@keyframes kdraw{to{stroke-dashoffset:0}}@keyframes kpop{from{opacity:0}}

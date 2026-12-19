@@ -303,26 +303,69 @@ function renderObj() {
   });
 }
 
-function renderPoids() {
-  const ds = Object.keys(C.weights).sort();
-  const pts = ds.slice(-60).map(d => [d, C.weights[d]]);
-  let svg = "";
-  if (pts.length > 1) {
-    const ys = pts.map(p => p[1]), mn = Math.min(...ys) - 0.5, mx = Math.max(...ys) + 0.5;
-    const X = i => 10 + i * (300 / (pts.length - 1)), Y = v => 150 - (v - mn) / (mx - mn) * 130;
-    svg = `<svg class="k-chart" viewBox="0 0 320 160" preserveAspectRatio="none"><polyline fill="none" stroke="#8b74ff" stroke-width="3" stroke-linejoin="round" points="${pts.map((p, i) => X(i) + "," + Y(p[1])).join(" ")}"/>${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p[1])}" r="3.5" fill="#fff"/>`).join("")}</svg>
-      <div class="k-row k-mut" style="font-size:12px"><span>${pts[0][0].split("-").reverse().join("/")}</span><span class="k-sp"></span><span>${pts.at(-1)[0].split("-").reverse().join("/")}</span></div>`;
+let wper = 90, wedit = null;
+const kg = v => String(Math.round(v * 10) / 10).replace(".", ",");
+const dShort = d => { const [y, m, j] = d.split("-"); return `${j}/${m}`; };
+function wChart(pts) {
+  if (pts.length < 2) return "";
+  const W = 320, H = 190, L = 36, R = 14, T = 22, B = 26;
+  const ys = pts.map(p => p[1]);
+  let mn = Math.min(...ys), mx = Math.max(...ys); const pad = Math.max(0.4, (mx - mn) * 0.12); mn -= pad; mx += pad;
+  const t0 = +new Date(pts[0][0]), t1 = +new Date(pts.at(-1)[0]);
+  const X = d => L + (t1 === t0 ? 0.5 : (+new Date(d) - t0) / (t1 - t0)) * (W - L - R), Y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
+  const line = pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ");
+  const grid = [mx - pad, (mn + mx) / 2, mn + pad].map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#ffffff1a"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${kg(v)}</text>`).join("");
+  // étoile : point le plus bas en sèche, le plus haut en prise, rien en maintien
+  const g = C.profile?.mode === "calc" ? +C.profile.goal : 0;
+  let star = "", cap = "";
+  if (g) {
+    const pick = pts.reduce((b, p) => (g < 0 ? p[1] <= b[1] : p[1] >= b[1]) ? p : b);
+    const cx = X(pick[0]), cy = Y(pick[1]);
+    star = `<g class="k-star" transform="translate(${cx - 11} ${cy - 11}) scale(.22)"><path d="M50 0C53 42 58 47 100 50C58 53 53 58 50 100C47 58 42 53 0 50C42 47 47 42 50 0Z"/></g>`;
+    cap = `<p class="k-cap"><svg viewBox="0 0 100 100"><path d="M50 0C53 42 58 47 100 50C58 53 53 58 50 100C47 58 42 53 0 50C42 47 47 42 50 0Z"/></svg>${g < 0 ? "Plus bas de ta sèche" : "Plus haut de ta prise"} : <b>${kg(pick[1])} kg</b> le ${dShort(pick[0])}</p>`;
   }
-  const last = pts.at(-1);
-  root.innerHTML = `<div class="k-mhd"><small>Ta courbe</small><h1 class="k-mega sm">Poids<span>.</span></h1></div><div class="k-cc"><form id="wf" class="k-row"><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="Poids du jour (kg)" value="${esc(C.weights[iso(new Date())] || "")}"><button class="k-btn k-ok">Noter</button></form>
-    ${last ? `<p class="k-mut" style="margin:10px 0 0">Dernière pesée : <b style="color:#fff">${last[1]} kg</b></p>` : ""}</div>
-    ${svg ? `<div class="k-cc">${svg}</div>` : `<p class="k-mut">Note ton poids quelques jours de suite pour voir la courbe.</p>`}
-    ${ds.length ? `<div class="k-cc">${ds.slice().reverse().slice(0, 30).map(d => `<div class="k-nut"><span>${dLabel(d)}</span><span class="k-v">${C.weights[d]} kg</span></div>`).join("")}</div>` : ""}`;
+  const area = `${L},${H - B} ${line} ${X(pts.at(-1)[0]).toFixed(1)},${H - B}`;
+  return `<svg class="k-chart" viewBox="0 0 ${W} ${H}">${grid}
+    <polygon points="${area}" fill="url(#kwg)"/><defs><linearGradient id="kwg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#7a5cff" stop-opacity=".35"/><stop offset="1" stop-color="#7a5cff" stop-opacity="0"/></linearGradient></defs>
+    <polyline class="k-wl" pathLength="1" fill="none" stroke="#7a5cff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${line}"/>
+    ${pts.length <= 45 ? pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="#f2f1ed"/>`).join("") : ""}${star}
+    <text x="${L}" y="${H - 6}">${dShort(pts[0][0])}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${dShort(pts.at(-1)[0])}</text></svg>${cap}`;
+}
+function renderPoids() {
+  const ds = Object.keys(C.weights).sort(), today = iso(new Date());
+  const from = wper ? iso(new Date(Date.now() - wper * 864e5)) : "";
+  const pts = ds.filter(d => d >= from).map(d => [d, C.weights[d]]);
+  const last = ds.at(-1), first = pts[0];
+  const diff = last && first && pts.length > 1 ? C.weights[last] - first[1] : null;
+  const rows = ds.slice().reverse().map((d, i, arr) => {
+    const prev = arr[i + 1], dv = prev ? C.weights[d] - C.weights[prev] : null;
+    if (wedit === d) return `<form class="k-wrow k-wed" data-wd="${d}"><span>${dLabel(d)}</span><input name="v" type="number" inputmode="decimal" step="0.1" value="${C.weights[d]}"><button class="k-btn k-ok" type="submit">OK</button><button class="k-btn k-del" type="button" data-wdel="${d}">Suppr.</button></form>`;
+    return `<button class="k-wrow" data-wedit="${d}"><span>${dLabel(d)}</span><b>${kg(C.weights[d])} kg</b><small class="${dv > 0 ? "up" : dv < 0 ? "dn" : ""}">${dv == null ? "" : (dv > 0 ? "+" : dv < 0 ? "−" : "±") + kg(Math.abs(dv))}</small><i>Modifier</i></button>`;
+  }).join("");
+  root.innerHTML = `<div class="k-mhd"><small>Ta courbe</small><h1 class="k-mega sm">Poids<span>.</span></h1></div>
+    <div class="k-cc"><form id="wf"><div class="k-grid2"><div><label>Jour</label><input name="d" type="date" max="${today}" value="${today}"></div><div><label>Poids (kg)</label><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="ex. 78,4" value="${esc(C.weights[today] || "")}"></div></div>
+      <button class="k-btn k-ok k-full" style="margin-top:12px">Noter</button></form></div>
+    <div class="k-cc"><div class="k-row"><div><small class="k-mut">Dernière pesée</small><div class="k-wbig">${last ? kg(C.weights[last]) : "—"}<span> kg</span></div></div><span class="k-sp"></span>${diff != null ? `<div class="k-wdiff ${diff > 0 ? "up" : diff < 0 ? "dn" : ""}">${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${kg(Math.abs(diff))} kg<small>sur la période</small></div>` : ""}</div>
+      <div class="k-seg k-per" style="margin:12px 0 4px">${[[30, "1 mois"], [90, "3 mois"], [180, "6 mois"], [0, "Tout"]].map(([v, l]) => `<button type="button" data-wper="${v}" aria-pressed="${v === wper}">${l}</button>`).join("")}</div>
+      ${pts.length > 1 ? wChart(pts) : `<p class="k-mut" style="margin:14px 0 4px">Note ton poids au moins deux jours pour voir la courbe.</p>`}</div>
+    ${rows ? `<div class="k-cc"><h3 style="margin-bottom:6px">Historique</h3><p class="k-note" style="margin:0 0 6px">Touche une pesée pour la corriger ou la supprimer.</p>${rows}</div>` : ""}`;
+  const setW = (d, v) => { C.weights[d] = v; if (C.profile && d === Object.keys(C.weights).sort().at(-1)) C.profile.weight = v; save(); };
   root.querySelector("#wf").addEventListener("submit", e => {
-    e.preventDefault(); const v = parseFloat(String(new FormData(e.target).get("w")).replace(",", "."));
-    if (v > 20 && v < 400) { C.weights[iso(new Date())] = v; if (C.profile) C.profile.weight = v; save(); renderPoids() }
+    e.preventDefault(); const fd = new FormData(e.target), v = parseFloat(String(fd.get("w")).replace(",", ".")), d = fd.get("d") || today;
+    if (v > 20 && v < 400 && d <= today) { setW(d, v); renderPoids(); }
+  });
+  root.querySelectorAll(".k-wed").forEach(f => {
+    f.addEventListener("submit", e => { e.preventDefault(); const v = parseFloat(String(f.v.value).replace(",", ".")); if (v > 20 && v < 400) setW(f.dataset.wd, v); wedit = null; renderPoids(); });
+    setTimeout(() => f.v.focus(), 30);
   });
 }
+root.addEventListener("click", e => {
+  if (cview !== "poids") return;
+  const t = e.target;
+  const pr = t.closest("[data-wper]"); if (pr) { wper = +pr.dataset.wper; return renderPoids(); }
+  const ed = t.closest("[data-wedit]"); if (ed) { wedit = ed.dataset.wedit; return renderPoids(); }
+  const dl = t.closest("[data-wdel]"); if (dl) { delete C.weights[dl.dataset.wdel]; wedit = null; save(); return renderPoids(); }
+});
 
 root.addEventListener("click", e => {
   const t = e.target;
