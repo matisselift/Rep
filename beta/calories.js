@@ -199,51 +199,63 @@ function weekStrip(g) {
     const st = !g || !k ? "" : Math.abs(k - g.kcal) / g.kcal <= 0.05 ? " ok" : k > g.kcal ? " hi" : "";
     return `<button class="k-wd${d === day ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(g.kcal / max * 100)}%"></em>` : ""}</span><small>${"LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(k)) : "–"}</b></button>`;
   }).join("");
-  return `<div class="k-cc k-week"><div class="k-row"><h3>Semaine</h3><span class="k-sp"></span><span class="k-mut" style="font-size:13px">${dShort(ds[0])} – ${dShort(ds[6])}</span></div>
+  return `<div class="k-cc k-week"><div class="k-row"><h3>Semaine</h3><span class="k-sp"></span><span class="k-mut" style="font-size:13px">${dShort(ds[0])} – ${dShort(ds[6])}</span>${minBtn("week")}</div>
     <div class="k-wcols">${cols}</div>
     <div class="k-wtot"><div><small>Total</small><b>${fmt(tot, "kcal")}</b>${g ? `<span> / ${fmt(g.kcal * 7, "kcal")} kcal</span>` : " kcal"}</div>${done.length ? `<div style="text-align:right"><small>Moyenne / jour noté</small><b>${fmt(avg, "kcal")}</b>${g ? `<span class="${Math.abs(avg - g.kcal) / g.kcal <= 0.05 ? "k-okt" : ""}"> ${avg >= g.kcal ? "+" : "−"}${fmt(Math.abs(avg - g.kcal), "kcal")}</span>` : ""}</div>` : ""}</div>
     ${g ? bar(tot, g.kcal * 7, "#7a5cff") + `<p class="k-leg"><i style="background:#22c55e"></i>dans l'objectif (±5 %)<i style="background:#7a5cff"></i>en dessous<i style="background:#c9bfff"></i>au-dessus</p>` : ""}</div>`;
 }
+// cartes réductibles : « − » en haut à droite, la carte devient une petite tuile rangée en grille sous la date
+const isMin = id => !!C.ui?.min?.[id];
+const minBtn = id => `<button class="k-min" data-min="${id}" aria-label="Réduire">−</button>`;
 function renderJour() {
   const g = goals(), items = allItems(day), T = totals(items), t = T.t;
-  const kc = t.kcal || 0;
-  let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
+  const kc = t.kcal || 0, tiles = [];
+  const tile = (id, title, val, sub) => tiles.push(`<button class="k-tile" data-max="${id}"><span>${title}</span><b>${val}</b><small>${sub || ""}</small><i>+</i></button>`);
+  let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>@@TILES@@`;
   if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button></div>`;
   const left = g ? g.kcal - kc : null;
-  h += `<div class="k-cc"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small>
+  if (isMin("cal")) tile("cal", g ? "Restantes" : "Consommées", fmt(g ? left : kc, "kcal"), "kcal");
+  else h += `<div class="k-cc"><div class="k-row"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small><span class="k-sp"></span>${minBtn("cal")}</div>
     <div class="k-big${left != null && left < 0 ? " k-neg" : ""}">${fmt(g ? left : kc, "kcal")}</div>
     <small class="k-mut">${fmt(kc, "kcal")} mangées${g ? " sur " + fmt(g.kcal, "kcal") + " kcal" : " kcal"}</small>
     ${g ? bar(kc, g.kcal, "#8b74ff") : ""}
     <div class="k-macros">${[["prot", "Protéines", "var(--c-p)"], ["carb", "Glucides", "var(--c-g)"], ["fat", "Lipides", "var(--c-l)"]].map(([c, l, col]) =>
       `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
-  h += weekStrip(g);
+  if (isMin("week")) { const x = new Date(day + "T12:00"), mon = addD(day, -((x.getDay() + 6) % 7)); let tot = 0; for (let i = 0; i < 7; i++) tot += kcalOf(addD(mon, i)); tile("week", "Semaine", fmt(tot, "kcal"), g ? "/ " + fmt(g.kcal * 7, "kcal") + " kcal" : "kcal"); }
+  else h += weekStrip(g);
   const ml = mealsList(), D0 = dayOf(day);
   const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || "Ancien repas"]);
   for (const [k, l] of [...ml, ...orph]) {
     const its = dayOf(day).meals[k] || [], mt = totals(its).t;
-    h += `<div class="k-cc k-meal"><div class="k-row"><h3>${l}</h3><span class="k-sp"></span><span class="k-mut">${its.length ? fmt(mt.kcal || 0, "kcal") + " kcal" : ""}</span></div>`;
+    if (isMin("m_" + k)) { tile("m_" + k, esc(l), its.length ? fmt(mt.kcal || 0, "kcal") : "–", its.length ? `kcal · ${its.length} aliment${its.length > 1 ? "s" : ""}` : "vide"); continue; }
+    h += `<div class="k-cc k-meal"><div class="k-row"><h3>${esc(l)}</h3><span class="k-sp"></span><span class="k-mut">${its.length ? fmt(mt.kcal || 0, "kcal") + " kcal" : ""}</span>${minBtn("m_" + k)}</div>`;
     its.forEach((it, i) => {
       h += `<div class="k-it" data-it="${k}:${i}"><div class="k-nm"><div>${esc(it.name)}</div><small>${fmt(it.g)} g · P ${fmt((it.n.prot?.[0] || 0) * it.g / 100)} · G ${fmt((it.n.carb?.[0] || 0) * it.g / 100)} · L ${fmt((it.n.fat?.[0] || 0) * it.g / 100)}</small></div><b>${fmt((it.n.kcal?.[0] || 0) * it.g / 100, "kcal")}</b></div>`;
     });
-    h += its.length ? `<div class="k-row" style="gap:8px"><button class="k-add" data-add="${k}" style="flex:1">+ Ajouter</button><button class="k-add k-savem" data-savem="${k}">Enregistrer le repas</button></div></div>` : `<button class="k-add" data-add="${k}">+ Ajouter</button></div>`;
+    h += its.length ? `<div class="k-row" style="gap:8px"><button class="k-add" data-add="${k}" style="flex:1">+ Ajouter</button><button class="k-add k-savem" data-savem="${k}">Enregistrer</button></div></div>` : `<button class="k-add" data-add="${k}">+ Ajouter</button></div>`;
   }
   h += `<button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Modifier mes repas (${ml.length})</button>`;
   // micronutriments
   if (items.length) {
     const si = sexIdx();
-    h += `<div class="k-cc"><h3>Micronutriments du jour</h3><p class="k-note">Barres : part de ${C.profile?.micro && Object.keys(C.profile.micro).length ? "tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "repère adulte ANSES" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
-    for (const [gk, gl] of GRPS) {
-      const codes = NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]));
-      h += `<details${gk === "vit" || gk === "min" ? " open" : ""}><summary>${gl}</summary>`;
-      for (const [c, l, u] of codes) {
-        const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
-        h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<span class="k-un">${un} aliment${un > 1 ? "s" : ""} sans valeur</span>` : ""}</div>`;
+    if (isMin("micro")) {
+      const refs = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && refOf(n[0], si));
+      tile("micro", "Micros", `${refs.filter(n => (t[n[0]] || 0) >= refOf(n[0], si)).length}/${refs.length}`, "repères atteints");
+    } else {
+      h += `<div class="k-cc"><div class="k-row"><h3>Micronutriments du jour</h3><span class="k-sp"></span>${minBtn("micro")}</div><p class="k-note">Barres : part de ${C.profile?.micro && Object.keys(C.profile.micro).length ? "tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "repère adulte ANSES" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
+      for (const [gk, gl] of GRPS) {
+        const codes = NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]));
+        h += `<details${gk === "vit" || gk === "min" ? " open" : ""}><summary>${gl}</summary>`;
+        for (const [c, l, u] of codes) {
+          const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
+          h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<span class="k-un">${un} aliment${un > 1 ? "s" : ""} sans valeur</span>` : ""}</div>`;
+        }
+        h += `</details>`;
       }
-      h += `</details>`;
+      h += `</div>`;
     }
-    h += `</div>`;
   }
-  root.innerHTML = h;
+  root.innerHTML = h.replace("@@TILES@@", tiles.length ? `<div class="k-tiles">${tiles.join("")}</div>` : "");
 }
 
 // équations mises en avant, avec à qui elles conviennent
@@ -419,6 +431,8 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  const mn = t.closest("[data-min]"), mx = t.closest("[data-max]");
+  if (mn || mx) { C.ui ||= {}; C.ui.min ||= {}; if (mn) C.ui.min[mn.dataset.min] = 1; else delete C.ui.min[mx.dataset.max]; save(); return renderJour(); }
   const sm = t.closest("[data-savem]"); if (sm) return openSaveMeal(sm.dataset.savem);
   const gd = t.closest("[data-goday]"); if (gd) { day = gd.dataset.goday; return renderJour(); }
   const a = t.closest("[data-add]"); if (a) return openAdd(a.dataset.add);
