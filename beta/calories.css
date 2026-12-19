@@ -98,3 +98,35 @@ body.calmode .calnav{display:flex}
 .calx .k-acts button b{font-size:15px}.calx .k-acts button span{font-size:12.5px;opacity:.7}
 .calx .k-acts button[aria-pressed=true]{background:var(--c-acc);border-color:var(--c-acc);color:#fff}
 .calx select{appearance:none;-webkit-appearance:none}
+.calx .k-tabs button{flex:1}
+.calx .k-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.calx .k-more{margin-top:6px}.calx .k-more summary{cursor:pointer;padding:10px 2px;font-weight:700;color:var(--c-acc)}
+.calx .k-more .k-acts,.calx .k-more>button{margin-top:6px}
+.calx .k-acts .k-more{display:flex;flex-direction:column;gap:6px}
+.calx .k-mi{display:flex;align-items:center;gap:10px;margin-top:6px}.calx .k-mi span{flex:1;font-size:14px}.calx .k-mi small{opacity:.6}.calx .k-mi input{width:110px;padding:9px 12px}
+.calx .k-err{color:#ff6b6b;font-weight:600;margin:12px 0 0}
+
+/* ===== même DA que les perfs, couleurs inversées (19/12) ===== */
+.calx{--c-bg:#0d0e10;--c-card:#000;--c-line:#f2f1ed;--c-acc:#7a5cff}
+body.calmode,body.calmode html{background:#0d0e10}
+.calx h1,.calx h2,.calx h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:800;letter-spacing:-.035em}
+.calx .k-mhd{padding:6px 2px 0}
+.calx .k-mhd small{display:block;color:var(--c-mut);font-size:14px;font-weight:600;margin-bottom:2px}
+.calx .k-mega{font:800 clamp(68px,22vw,92px)/.84 "Inter Tight",Inter,sans-serif;letter-spacing:-.07em;margin:0 0 14px;color:var(--c-ink)}
+.calx .k-mega.sm{font-size:clamp(46px,14.5vw,64px);line-height:.95;letter-spacing:-.055em}
+.calx .k-mega span{color:var(--c-acc)}
+.calx .k-cc{background:#000;border:1.4px solid #f2f1ed;border-radius:20px;box-shadow:none}
+.calx .k-cc h3{font-size:22px;line-height:1.02;letter-spacing:-.035em}
+.calx .k-big{letter-spacing:-.06em}
+.calx input,.calx select,.calx .k-seg button,.calx .k-acts button,.calx .k-dnav button{background:#16171a;border:1.4px solid #ffffff2e}
+.calx .k-seg button[aria-pressed=true],.calx .k-acts button[aria-pressed=true]{background:var(--c-acc);border-color:var(--c-acc)}
+.calnav{background:#f2f1ed}
+.calnav button{color:#6b6c7b}
+.calnav button[aria-current=true]{background:#000;color:#fff}
+@media (prefers-reduced-motion:no-preference){
+.calx .k-mhd,.calx .k-cc,.calx .k-dnav{animation:krise .5s cubic-bezier(.2,.9,.25,1) both}
+.calx .k-dnav{animation-delay:.04s}
+.calx .k-cc:nth-of-type(2){animation-delay:.06s}.calx .k-cc:nth-of-type(3){animation-delay:.1s}.calx .k-cc:nth-of-type(4){animation-delay:.14s}.calx .k-cc:nth-of-type(n+5){animation-delay:.18s}
+.calx button{transition:transform .16s,background .25s,border-color .25s}.calx button:active{transform:scale(.96)}
+}
+@keyframes krise{from{opacity:0;transform:translateY(16px)}}

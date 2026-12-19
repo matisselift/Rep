@@ -103,17 +103,19 @@ const EQS = [
 function goals() {
   const p = C.profile;
   if (!p) return null;
+  if (p.mode === "manu") return {kcal: +p.mk, prot: +p.mp, carb: +p.mc, fat: +p.mf, manual: true};
   const w = +p.weight, h = +p.height, a = +p.age, bf = +p.bf;
   const L = bf > 2 && bf < 70 ? w * (1 - bf / 100) : null;
   let eq = EQS.find(e => e[0] === p.eq) || EQS[0], note = "";
   if (eq[3] && !L) { note = "Masse grasse manquante : calcul fait avec Mifflin-St Jeor."; eq = EQS[0]; }
   const bmr = eq[2](w, h, a, p.sex !== "f", L);
-  let kcal = Math.round(bmr * (+p.act || 1.55) * (1 + (+p.goal || 0)));
-  if (+p.kcal) kcal = +p.kcal;
+  const kcal = Math.round(bmr * (+p.act || 1.55) * (1 + (+p.goal || 0)));
   const prot = Math.round(w * (+p.pkg || 2)), fat = Math.round(w * (+p.fkg || 0.9));
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
   return {kcal, prot, fat, carb, bmr: Math.round(bmr), eqName: eq[1], note, L: L && Math.round(L * 10) / 10};
 }
+// repère d'un micronutriment : celui saisi par l'utilisateur, sinon le repère ANSES
+const refOf = (c, si) => +C.profile?.micro?.[c] || REF[c]?.[si];
 const sexIdx = () => C.profile?.sex === "f" ? 1 : 0;
 
 /* ---------- interface : interrupteur Perfs | Calories ---------- */
@@ -182,7 +184,7 @@ const bar = (v, max, col) => `<div class="k-bar"><i style="width:${max ? Math.mi
 function renderJour() {
   const g = goals(), items = allItems(day), T = totals(items), t = T.t;
   const kc = t.kcal || 0;
-  let h = `<div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
+  let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
   if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button></div>`;
   const left = g ? g.kcal - kc : null;
   h += `<div class="k-cc"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small>
@@ -202,12 +204,12 @@ function renderJour() {
   // micronutriments
   if (items.length) {
     const si = sexIdx();
-    h += `<div class="k-cc"><h3>Micronutriments du jour</h3><p class="k-note">Barres : part du repère adulte ANSES${C.profile ? "" : " (homme par défaut)"}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
+    h += `<div class="k-cc"><h3>Micronutriments du jour</h3><p class="k-note">Barres : part de ${C.profile?.micro && Object.keys(C.profile.micro).length ? "tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "repère adulte ANSES" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
     for (const [gk, gl] of GRPS) {
       const codes = NUT.filter(n => n[3] === gk);
       h += `<details${gk === "vit" || gk === "min" ? " open" : ""}><summary>${gl}</summary>`;
       for (const [c, l, u] of codes) {
-        const v = t[c], ref = REF[c]?.[si], un = T.unk[c] || 0;
+        const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
         h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${ref}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${un ? `<span class="k-un">${un} aliment${un > 1 ? "s" : ""} sans valeur</span>` : ""}</div>`;
       }
       h += `</details>`;
@@ -217,34 +219,78 @@ function renderJour() {
   root.innerHTML = h;
 }
 
+// équations mises en avant, avec à qui elles conviennent
+const EQMAIN = [
+  ["mifflin", "La plus fiable pour la plupart des gens. Prends-la si tu ne connais pas ta masse grasse."],
+  ["tinl", "Faite sur des pratiquants de muscu. La plus adaptée si tu es musclé et que tu connais ta masse grasse."],
+  ["cun80", "La référence classique pour les sportifs. Demande ta masse grasse."],
+  ["haafw", "Faite sur des sportifs, sans masse grasse. Bien si tu t'entraînes beaucoup sans connaître ton taux."],
+];
 function renderObj() {
-  const p = C.profile || {sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, kcal: "", eq: "mifflin", bf: ""};
-  const g = goals();
+  const p = Object.assign({mode: "calc", sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, eq: "mifflin", bf: "", mk: "", mp: "", mc: "", mf: "", micro: {}}, C.profile || {});
+  p.micro ||= {};
+  const g = goals(), si = p.sex === "f" ? 1 : 0;
   const seg = (name, opts, cur) => `<div class="k-seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
-  root.innerHTML = `<h2>Objectifs</h2><form class="k-cc" id="objf">
-    <label>Sexe</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex)}
-    <div class="k-grid2"><div><label>Âge</label><input name="age" type="number" inputmode="numeric" value="${esc(p.age)}"></div><div><label>Taille (cm)</label><input name="height" type="number" inputmode="numeric" value="${esc(p.height)}"></div></div>
-    <label>Poids (kg)</label><input name="weight" type="number" inputmode="decimal" step="0.1" value="${esc(p.weight)}">
-    <label>Masse grasse (%, facultatif)</label><input name="bf" type="number" inputmode="decimal" step="0.5" placeholder="Pour les équations « masse maigre »" value="${esc(p.bf || "")}">
-    <label>Équation du métabolisme de base</label><select name="eq">${EQS.map(e => `<option value="${e[0]}"${e[0] === (p.eq || "mifflin") ? " selected" : ""}>${e[1]}</option>`).join("")}</select>
-    <label>Activité</label><div class="k-acts" data-seg="act">${[[1.2, "Sédentaire", "pas ou peu d'exercice"], [1.375, "Légèrement actif", "sport 1 à 3 fois par semaine"], [1.55, "Modérément actif", "sport 3 à 5 fois par semaine"], [1.725, "Très actif", "sport soutenu 6 à 7 fois par semaine"], [1.9, "Intensément actif", "entraînement intense et métier physique"]].map(([v, l, d]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(p.act)}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>
-    <label>Objectif</label>${seg("goal", [[-0.2, "Sèche −20 %"], [-0.1, "Sèche −10 %"], [0, "Maintien"], [0.1, "Prise +10 %"]], p.goal)}
-    <div class="k-grid2"><div><label>Protéines (g par kg)</label><input name="pkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.pkg)}"></div><div><label>Lipides (g par kg)</label><input name="fkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.fkg)}"></div></div>
-    <label>Calories imposées (laisse vide pour le calcul auto)</label><input name="kcal" type="number" inputmode="numeric" value="${esc(p.kcal)}">
+  const eqName = id => EQS.find(e => e[0] === id)[1].replace(/, masse maigre$/, " (masse maigre)");
+  const eqBtn = (id, desc) => `<button type="button" data-v="${id}" aria-pressed="${id === p.eq}"><b>${eqName(id)}</b>${desc ? `<span>${desc}</span>` : ""}</button>`;
+  const others = EQS.filter(e => !EQMAIN.some(m => m[0] === e[0]));
+  const microIn = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && REF[n[0]]).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input name="mi_${c}" type="number" inputmode="decimal" step="any" placeholder="${REF[c][si]}" value="${esc(p.micro[c] || "")}"></div>`).join("");
+  root.innerHTML = `<div class="k-mhd"><small>Ton besoin du jour</small><h1 class="k-mega sm">Objectifs<span>.</span></h1></div><form class="k-cc" id="objf" novalidate>
+    ${seg("mode", [["calc", "Calculer mon besoin"], ["manu", "Je saisis mes besoins"]], p.mode).replace('class="k-seg"', 'class="k-seg k-tabs"')}
+    <div data-part="calc"${p.mode === "calc" ? "" : " hidden"}>
+      <label>Sexe</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex)}
+      <div class="k-grid2"><div><label>Âge</label><input name="age" type="number" inputmode="numeric" value="${esc(p.age)}"></div><div><label>Taille (cm)</label><input name="height" type="number" inputmode="numeric" value="${esc(p.height)}"></div></div>
+      <label>Poids (kg)</label><input name="weight" type="number" inputmode="decimal" step="0.1" value="${esc(p.weight)}">
+      <label>Équation du métabolisme de base</label>
+      <p class="k-note" style="margin:0 0 8px">Toutes se trompent d'environ 10 % selon les gens. Prends celle qui te ressemble, puis ajuste avec ta balance.</p>
+      <div class="k-acts" data-seg="eq">${EQMAIN.map(([id, d]) => eqBtn(id, d)).join("")}
+        <details class="k-more"${others.some(e => e[0] === p.eq) ? " open" : ""}><summary>Autres équations</summary>${others.map(e => eqBtn(e[0], "")).join("")}</details></div>
+      <div data-part="bf"${EQS.find(e => e[0] === p.eq)?.[3] ? "" : " hidden"}><label>Masse grasse (%)</label><input name="bf" type="number" inputmode="decimal" step="0.5" value="${esc(p.bf || "")}" placeholder="ex. 14"><p class="k-note" style="margin:6px 0 0">Idéalement mesurée (DEXA, pince bien utilisée). Un chiffre au hasard fausse le résultat.</p></div>
+      <label>Activité</label><div class="k-acts" data-seg="act">${[[1.2, "Sédentaire", "pas ou peu d'exercice"], [1.375, "Légèrement actif", "sport 1 à 3 fois par semaine"], [1.55, "Modérément actif", "sport 3 à 5 fois par semaine"], [1.725, "Très actif", "sport soutenu 6 à 7 fois par semaine"], [1.9, "Intensément actif", "entraînement intense et métier physique"]].map(([v, l, d]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(p.act)}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>
+      <label>Objectif</label>${seg("goal", [[-0.2, "Sèche −20 %"], [-0.1, "Sèche −10 %"], [0, "Maintien"], [0.1, "Prise +10 %"]], p.goal)}
+      <div class="k-grid2"><div><label>Protéines (g par kg)</label><input name="pkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.pkg)}"></div><div><label>Lipides (g par kg)</label><input name="fkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.fkg)}"></div></div>
+    </div>
+    <div data-part="manu"${p.mode === "manu" ? "" : " hidden"}>
+      <label>Calories par jour (kcal)</label><input name="mk" type="number" inputmode="numeric" value="${esc(p.mk)}" placeholder="obligatoire">
+      <div class="k-grid3"><div><label>Protéines (g)</label><input name="mp" type="number" inputmode="decimal" value="${esc(p.mp)}" placeholder="obligatoire"></div><div><label>Glucides (g)</label><input name="mc" type="number" inputmode="decimal" value="${esc(p.mc)}" placeholder="obligatoire"></div><div><label>Lipides (g)</label><input name="mf" type="number" inputmode="decimal" value="${esc(p.mf)}" placeholder="obligatoire"></div></div>
+      <p class="k-note" id="mchk" style="margin:8px 0 0"></p>
+      <label>Sexe (pour les repères micros)</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex).replace('data-seg="sex"', 'data-seg="sex2"')}
+      <details class="k-more"${Object.keys(p.micro).length ? " open" : ""}><summary>Micronutriments (facultatif)</summary><p class="k-note">Laisse vide pour garder le repère ANSES (en gris).</p>${microIn}</details>
+    </div>
+    <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
-    ${g ? `<div class="k-cc"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${g.L} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">C'est une estimation de départ. Ajuste selon l'évolution de ton poids sur 2 à 3 semaines.</p></div>` : ""}`;
+    ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">C'est une estimation de départ. Ajuste selon l'évolution de ton poids sur 2 à 3 semaines.</p></div>` : ""}`;
   const f = root.querySelector("#objf");
+  const part = n => f.querySelector(`[data-part=${n}]`);
+  const val = n => f.querySelector(`[name=${n}]`).value;
+  const mchk = () => {
+    const k = +val("mk"), m = 4 * +val("mp") + 4 * +val("mc") + 9 * +val("mf");
+    f.querySelector("#mchk").textContent = m ? `Tes macros font ${Math.round(m)} kcal${k && Math.abs(m - k) / k > 0.05 ? ` (écart de ${Math.round(m - k)} kcal avec tes calories)` : ""}.` : "";
+  };
+  mchk(); f.addEventListener("input", mchk);
   f.addEventListener("click", e => {
-    const b = e.target.closest(".k-seg button,.k-acts button"); if (!b) return;
-    b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    const b = e.target.closest("[data-seg] button"); if (!b) return;
+    const box = b.closest("[data-seg]");
+    box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    if (box.dataset.seg === "mode") { part("calc").hidden = b.dataset.v !== "calc"; part("manu").hidden = b.dataset.v !== "manu"; const r = root.querySelector("#ores"); if (r) r.hidden = b.dataset.v !== "calc"; }
+    if (box.dataset.seg === "eq") part("bf").hidden = !EQS.find(x => x[0] === b.dataset.v)[3];
   });
   f.addEventListener("submit", e => {
     e.preventDefault();
-    const fd = new FormData(f), np = {};
-    for (const k of ["age", "height", "weight", "pkg", "fkg", "kcal", "bf", "eq"]) np[k] = fd.get(k);
-    f.querySelectorAll("[data-seg]").forEach(s => np[s.dataset.seg] = s.querySelector("[aria-pressed=true]")?.dataset.v);
+    const pick = n => f.querySelector(`[data-seg=${n}] [aria-pressed=true]`)?.dataset.v;
+    const np = {mode: pick("mode"), micro: {}};
+    for (const k of ["age", "height", "weight", "pkg", "fkg", "bf", "mk", "mp", "mc", "mf"]) np[k] = val(k);
+    for (const k of ["act", "goal", "eq"]) np[k] = pick(k);
+    np.sex = pick(np.mode === "manu" ? "sex2" : "sex");
+    f.querySelectorAll("[name^=mi_]").forEach(i => { if (+i.value > 0) np.micro[i.name.slice(3)] = +i.value; });
+    let err = "";
+    if (np.mode === "manu") { if (!(+np.mk > 0 && +np.mp > 0 && +np.mc >= 0 && np.mc !== "" && +np.mf > 0)) err = "Renseigne tes calories et tes trois macros."; }
+    else if (!(+np.age > 0 && +np.height > 0 && +np.weight > 0)) err = "Renseigne ton âge, ta taille et ton poids.";
+    else if (EQS.find(x => x[0] === np.eq)[3] && !(+np.bf > 2 && +np.bf < 70)) err = "Cette équation a besoin de ta masse grasse.";
+    const eb = f.querySelector("#oerr"); eb.hidden = !err; eb.textContent = err;
+    if (err) return;
     C.profile = np;
-    if (np.weight) C.weights[iso(new Date())] ||= +np.weight;
+    if (np.mode === "calc" && np.weight) C.weights[iso(new Date())] ||= +np.weight;
     save(); cview = "jour"; renderCal(); window.scrollTo(0, 0);
   });
 }
@@ -260,7 +306,7 @@ function renderPoids() {
       <div class="k-row k-mut" style="font-size:12px"><span>${pts[0][0].split("-").reverse().join("/")}</span><span class="k-sp"></span><span>${pts.at(-1)[0].split("-").reverse().join("/")}</span></div>`;
   }
   const last = pts.at(-1);
-  root.innerHTML = `<h2>Poids</h2><div class="k-cc"><form id="wf" class="k-row"><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="Poids du jour (kg)" value="${esc(C.weights[iso(new Date())] || "")}"><button class="k-btn k-ok">Noter</button></form>
+  root.innerHTML = `<div class="k-mhd"><small>Ta courbe</small><h1 class="k-mega sm">Poids<span>.</span></h1></div><div class="k-cc"><form id="wf" class="k-row"><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="Poids du jour (kg)" value="${esc(C.weights[iso(new Date())] || "")}"><button class="k-btn k-ok">Noter</button></form>
     ${last ? `<p class="k-mut" style="margin:10px 0 0">Dernière pesée : <b style="color:#fff">${last[1]} kg</b></p>` : ""}</div>
     ${svg ? `<div class="k-cc">${svg}</div>` : `<p class="k-mut">Note ton poids quelques jours de suite pour voir la courbe.</p>`}
     ${ds.length ? `<div class="k-cc">${ds.slice().reverse().slice(0, 30).map(d => `<div class="k-nut"><span>${dLabel(d)}</span><span class="k-v">${C.weights[d]} kg</span></div>`).join("")}</div>` : ""}`;
