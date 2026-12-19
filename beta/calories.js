@@ -232,7 +232,7 @@ function renderObj() {
   p.micro ||= {};
   const g = goals(), si = p.sex === "f" ? 1 : 0;
   const seg = (name, opts, cur) => `<div class="k-seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
-  const eqName = id => EQS.find(e => e[0] === id)[1].replace(/, masse maigre$/, " (masse maigre)");
+  const eqName = id => EQS.find(e => e[0] === id)[1].replace(/, masse maigre$/, " · masse maigre");
   const eqBtn = (id, desc) => `<button type="button" data-v="${id}" aria-pressed="${id === p.eq}"><b>${eqName(id)}</b>${desc ? `<span>${desc}</span>` : ""}</button>`;
   const others = EQS.filter(e => !EQMAIN.some(m => m[0] === e[0]));
   const microIn = GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input name="mi_${c}" type="number" inputmode="decimal" step="any" placeholder="${REF[c]?.[si] ?? "—"}" value="${esc(p.micro[c] || "")}"></div>`).join("")).join("");
@@ -242,14 +242,14 @@ function renderObj() {
       <label>Sexe</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex)}
       <div class="k-grid2"><div><label>Âge</label><input name="age" type="number" inputmode="numeric" value="${esc(p.age)}"></div><div><label>Taille (cm)</label><input name="height" type="number" inputmode="numeric" value="${esc(p.height)}"></div></div>
       <label>Poids (kg)</label><input name="weight" type="number" inputmode="decimal" step="0.1" value="${esc(p.weight)}">
-      <label>Équation du métabolisme de base</label>
-      <p class="k-note" style="margin:0 0 8px">Toutes se trompent d'environ 10 % selon les gens. Prends celle qui te ressemble, puis ajuste avec ta balance.</p>
-      <div class="k-acts" data-seg="eq">${EQMAIN.map(([id, d]) => eqBtn(id, d)).join("")}
+      <label class="k-step">Métabolisme de base</label>
+      <p class="k-note k-hint" style="margin:0 0 8px">Toutes se trompent d'environ 10 % selon les gens. Prends celle qui te ressemble, puis ajuste avec ta balance.</p>
+      <div class="k-acts k-pick" data-seg="eq"${C.profile?.mode === "calc" ? " data-done" : ""}>${EQMAIN.map(([id, d]) => eqBtn(id, d)).join("")}
         <details class="k-more"${others.some(e => e[0] === p.eq) ? " open" : ""}><summary>Autres équations</summary>${others.map(e => eqBtn(e[0], "")).join("")}</details></div>
       <div data-part="bf"${EQS.find(e => e[0] === p.eq)?.[3] ? "" : " hidden"}><label>Masse grasse (%)</label><input name="bf" type="number" inputmode="decimal" step="0.5" value="${esc(p.bf || "")}" placeholder="ex. 14"><p class="k-note" style="margin:6px 0 0">Idéalement mesurée (DEXA, pince bien utilisée). Un chiffre au hasard fausse le résultat.</p></div>
-      <label>Activité</label><div class="k-acts" data-seg="act">${[[1.2, "Sédentaire", "pas ou peu d'exercice"], [1.375, "Légèrement actif", "sport 1 à 3 fois par semaine"], [1.55, "Modérément actif", "sport 3 à 5 fois par semaine"], [1.725, "Très actif", "sport soutenu 6 à 7 fois par semaine"], [1.9, "Intensément actif", "entraînement intense et métier physique"]].map(([v, l, d]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(p.act)}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>
-      <label>Objectif</label>${seg("goal", [[-0.2, "Sèche −20 %"], [-0.1, "Sèche −10 %"], [0, "Maintien"], [0.1, "Prise +10 %"]], p.goal)}
-      <div class="k-grid2"><div><label>Protéines (g par kg)</label><input name="pkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.pkg)}"></div><div><label>Lipides (g par kg)</label><input name="fkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.fkg)}"></div></div>
+      <label class="k-step" id="st-act">Activité</label><div class="k-acts k-pick" data-seg="act"${C.profile?.mode === "calc" ? " data-done" : ""}>${[[1.2, "Sédentaire", "pas ou peu d'exercice"], [1.375, "Légèrement actif", "sport 1 à 3 fois par semaine"], [1.55, "Modérément actif", "sport 3 à 5 fois par semaine"], [1.725, "Très actif", "sport soutenu 6 à 7 fois par semaine"], [1.9, "Intensément actif", "entraînement intense et métier physique"]].map(([v, l, d]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(p.act)}"><b>${l}</b><span>${d}</span></button>`).join("")}</div>
+      <label class="k-step" id="st-goal">Objectif</label>${seg("goal", [[-0.2, "Sèche −20 %"], [-0.1, "Sèche −10 %"], [0, "Maintien"], [0.1, "Prise +10 %"]], p.goal)}
+      <div class="k-grid2 k-bigin"><div><label>Protéines (g par kg)</label><input name="pkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.pkg)}"></div><div><label>Lipides (g par kg)</label><input name="fkg" type="number" inputmode="decimal" step="0.1" value="${esc(p.fkg)}"></div></div>
     </div>
     <div data-part="manu"${p.mode === "manu" ? "" : " hidden"}>
       <label>Calories par jour (kcal)</label><input name="mk" type="number" inputmode="numeric" value="${esc(p.mk)}" placeholder="obligatoire">
@@ -272,6 +272,13 @@ function renderObj() {
   f.addEventListener("click", e => {
     const b = e.target.closest("[data-seg] button"); if (!b) return;
     const box = b.closest("[data-seg]");
+    if (box.classList.contains("k-pick")) {
+      // choix fait : les autres options se replient ; un tap sur le choix les rouvre
+      if (box.hasAttribute("data-done") && b.getAttribute("aria-pressed") === "true") { box.removeAttribute("data-done"); return; }
+      box.setAttribute("data-done", "");
+      const nx = box.dataset.seg === "eq" && EQS.find(x => x[0] === b.dataset.v)[3] ? part("bf") : root.querySelector(box.dataset.seg === "eq" ? "#st-act" : "#st-goal");
+      setTimeout(() => { nx.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); if (nx === part("bf")) nx.querySelector("input").focus({preventScroll: true}); }, 60);
+    }
     box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     if (box.dataset.seg === "mode") { part("calc").hidden = b.dataset.v !== "calc"; part("manu").hidden = b.dataset.v !== "manu"; const r = root.querySelector("#ores"); if (r) r.hidden = b.dataset.v !== "calc"; }
     if (box.dataset.seg === "eq") part("bf").hidden = !EQS.find(x => x[0] === b.dataset.v)[3];
