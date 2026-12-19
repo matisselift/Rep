@@ -14,7 +14,8 @@ const NUT = [["kcal","Énergie","kcal","m"],["prot","Protéines","g","m"],["carb
 ["ca","Calcium","mg","min"],["fe","Fer","mg","min"],["mg","Magnésium","mg","min"],["p","Phosphore","mg","min"],["k","Potassium","mg","min"],["na","Sodium","mg","min"],["zn","Zinc","mg","min"],["cu","Cuivre","mg","min"],["mn","Manganèse","mg","min"],["se","Sélénium","µg","min"],["i","Iode","µg","min"],
 ["leu","Leucine","g","aa"],["ile","Isoleucine","g","aa"],["val","Valine","g","aa"],["lys","Lysine","g","aa"],["met","Méthionine","g","aa"],["phe","Phénylalanine","g","aa"],["thr","Thréonine","g","aa"],["trp","Tryptophane","g","aa"],["his","Histidine","g","aa"]];
 const NM = Object.fromEntries(NUT.map(n => [n[0], n]));
-const GRPS = [["vit", "Vitamines"], ["min", "Minéraux"], ["ag", "Acides gras"], ["aa", "Acides aminés essentiels"]];
+const MAIN = ["kcal", "prot", "carb", "fat", "water", "alcohol"];
+const GRPS = [["m", "Sucres, fibres, graisses, sel"], ["vit", "Vitamines"], ["min", "Minéraux"], ["ag", "Acides gras"], ["aa", "Acides aminés essentiels"]];
 // Repères adultes (homme / femme) inspirés des références nutritionnelles ANSES. À valider avant une version publique.
 const REF = {fiber:[30,30],vit_a:[750,650],vit_d:[15,15],vit_e:[10.5,9.9],vit_k1:[79,79],vit_c:[110,110],b1:[1.5,1.2],b2:[1.6,1.5],b3:[17,14],b5:[5.8,4.7],b6:[1.8,1.5],b7:[40,40],b9:[330,330],b12:[4,4],ca:[950,950],fe:[11,16],mg:[420,360],p:[700,700],k:[3500,3500],zn:[11,8.9],cu:[1.9,1.5],mn:[2.8,2.5],se:[70,70],i:[150,150]};
 const QL = {a:"mesurée",c:"calculée par la source",t:"traces","<":"sous la limite de détection",z:"zéro naturel",i:"estimée d'un aliment équivalent",e:"étiquette du produit"};
@@ -206,7 +207,7 @@ function renderJour() {
     const si = sexIdx();
     h += `<div class="k-cc"><h3>Micronutriments du jour</h3><p class="k-note">Barres : part de ${C.profile?.micro && Object.keys(C.profile.micro).length ? "tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "repère adulte ANSES" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
     for (const [gk, gl] of GRPS) {
-      const codes = NUT.filter(n => n[3] === gk);
+      const codes = NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]));
       h += `<details${gk === "vit" || gk === "min" ? " open" : ""}><summary>${gl}</summary>`;
       for (const [c, l, u] of codes) {
         const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
@@ -234,7 +235,7 @@ function renderObj() {
   const eqName = id => EQS.find(e => e[0] === id)[1].replace(/, masse maigre$/, " (masse maigre)");
   const eqBtn = (id, desc) => `<button type="button" data-v="${id}" aria-pressed="${id === p.eq}"><b>${eqName(id)}</b>${desc ? `<span>${desc}</span>` : ""}</button>`;
   const others = EQS.filter(e => !EQMAIN.some(m => m[0] === e[0]));
-  const microIn = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && REF[n[0]]).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input name="mi_${c}" type="number" inputmode="decimal" step="any" placeholder="${REF[c][si]}" value="${esc(p.micro[c] || "")}"></div>`).join("");
+  const microIn = GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input name="mi_${c}" type="number" inputmode="decimal" step="any" placeholder="${REF[c]?.[si] ?? "—"}" value="${esc(p.micro[c] || "")}"></div>`).join("")).join("");
   root.innerHTML = `<div class="k-mhd"><small>Ton besoin du jour</small><h1 class="k-mega sm">Objectifs<span>.</span></h1></div><form class="k-cc" id="objf" novalidate>
     ${seg("mode", [["calc", "Calculer mon besoin"], ["manu", "Je saisis mes besoins"]], p.mode).replace('class="k-seg"', 'class="k-seg k-tabs"')}
     <div data-part="calc"${p.mode === "calc" ? "" : " hidden"}>
@@ -255,7 +256,7 @@ function renderObj() {
       <div class="k-grid3"><div><label>Protéines (g)</label><input name="mp" type="number" inputmode="decimal" value="${esc(p.mp)}" placeholder="obligatoire"></div><div><label>Glucides (g)</label><input name="mc" type="number" inputmode="decimal" value="${esc(p.mc)}" placeholder="obligatoire"></div><div><label>Lipides (g)</label><input name="mf" type="number" inputmode="decimal" value="${esc(p.mf)}" placeholder="obligatoire"></div></div>
       <p class="k-note" id="mchk" style="margin:8px 0 0"></p>
       <label>Sexe (pour les repères micros)</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex).replace('data-seg="sex"', 'data-seg="sex2"')}
-      <details class="k-more"${Object.keys(p.micro).length ? " open" : ""}><summary>Micronutriments (facultatif)</summary><p class="k-note">Laisse vide pour garder le repère ANSES (en gris).</p>${microIn}</details>
+      <details class="k-more"${Object.keys(p.micro).length ? " open" : ""}><summary>Micronutriments (facultatif)</summary><p class="k-note">Remplis seulement ceux que tu suis. Vide = repère ANSES (en gris) quand il existe.</p>${microIn}</details>
     </div>
     <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
