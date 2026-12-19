@@ -303,7 +303,22 @@ function renderObj() {
   });
 }
 
-let wper = 90, wedit = null;
+let wper = 90, wedit = null, wday = null, wcal = null; // wcal = mois affiché (YYYY-MM) ou null si fermé
+const addD = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + n); return iso(x); };
+function wCalendar(today) {
+  const [y, m] = wcal.split("-").map(Number), first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
+  const lead = (first.getDay() + 6) % 7, mo = first.toLocaleDateString("fr-FR", {month: "long", year: "numeric"});
+  const prevM = iso(new Date(y, m - 2, 15)).slice(0, 7), nextM = iso(new Date(y, m, 15)).slice(0, 7);
+  let cells = "";
+  for (let i = 0; i < lead; i++) cells += "<span></span>";
+  for (let j = 1; j <= n; j++) {
+    const d = `${wcal}-${String(j).padStart(2, "0")}`, fut = d > today;
+    cells += `<button type="button" data-wpick="${d}"${fut ? " disabled" : ""} class="${d === wday ? "on" : ""}${d === today ? " td" : ""}${C.weights[d] ? " has" : ""}">${j}</button>`;
+  }
+  return `<div class="k-calp"><div class="k-calh"><button type="button" class="k-ar" data-wmon="${prevM}" aria-label="Mois précédent">‹</button><b>${mo.charAt(0).toUpperCase() + mo.slice(1)}</b><button type="button" class="k-ar" data-wmon="${nextM}"${nextM > today.slice(0, 7) ? " disabled" : ""} aria-label="Mois suivant">›</button></div>
+    <div class="k-calg">${["L", "M", "M", "J", "V", "S", "D"].map(x => `<i>${x}</i>`).join("")}${cells}</div>
+    <p class="k-note" style="margin:8px 0 0"><span class="k-dot"></span> jour déjà pesé</p></div>`;
+}
 const kg = v => String(Math.round(v * 10) / 10).replace(".", ",");
 const dShort = d => { const [y, m, j] = d.split("-"); return `${j}/${m}`; };
 function wChart(pts) {
@@ -333,6 +348,7 @@ function wChart(pts) {
 }
 function renderPoids() {
   const ds = Object.keys(C.weights).sort(), today = iso(new Date());
+  if (!wday || wday > today) wday = today;
   const from = wper ? iso(new Date(Date.now() - wper * 864e5)) : "";
   const pts = ds.filter(d => d >= from).map(d => [d, C.weights[d]]);
   const last = ds.at(-1), first = pts[0];
@@ -343,7 +359,10 @@ function renderPoids() {
     return `<button class="k-wrow" data-wedit="${d}"><span>${dLabel(d)}</span><b>${kg(C.weights[d])} kg</b><small class="${dv > 0 ? "up" : dv < 0 ? "dn" : ""}">${dv == null ? "" : (dv > 0 ? "+" : dv < 0 ? "−" : "±") + kg(Math.abs(dv))}</small><i>Modifier</i></button>`;
   }).join("");
   root.innerHTML = `<div class="k-mhd"><small>Ta courbe</small><h1 class="k-mega sm">Poids<span>.</span></h1></div>
-    <div class="k-cc"><form id="wf"><div class="k-grid2"><div><label>Jour</label><input name="d" type="date" max="${today}" value="${today}"></div><div><label>Poids (kg)</label><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="ex. 78,4" value="${esc(C.weights[today] || "")}"></div></div>
+    <div class="k-cc"><form id="wf">
+      <div class="k-dstep"><button type="button" class="k-ar" data-wstep="-1" aria-label="Jour précédent">‹</button><button type="button" class="k-dlab" data-wcal><b>${dLabel(wday)}</b><small>${wday === today ? new Date().toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) : C.weights[wday] ? "déjà pesé : " + kg(C.weights[wday]) + " kg" : "Toucher pour le calendrier"}</small></button><button type="button" class="k-ar" data-wstep="1"${wday >= today ? " disabled" : ""} aria-label="Jour suivant">›</button></div>
+      ${wcal ? wCalendar(today) : ""}
+      <label>Poids (kg)</label><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="ex. 78,4" value="${esc(C.weights[wday] || "")}">
       <button class="k-btn k-ok k-full" style="margin-top:12px">Noter</button></form></div>
     <div class="k-cc"><div class="k-row"><div><small class="k-mut">Dernière pesée</small><div class="k-wbig">${last ? kg(C.weights[last]) : "—"}<span> kg</span></div></div><span class="k-sp"></span>${diff != null ? `<div class="k-wdiff ${diff > 0 ? "up" : diff < 0 ? "dn" : ""}">${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${kg(Math.abs(diff))} kg<small>sur la période</small></div>` : ""}</div>
       <div class="k-seg k-per" style="margin:12px 0 4px">${[[30, "1 mois"], [90, "3 mois"], [180, "6 mois"], [0, "Tout"]].map(([v, l]) => `<button type="button" data-wper="${v}" aria-pressed="${v === wper}">${l}</button>`).join("")}</div>
@@ -351,7 +370,7 @@ function renderPoids() {
     ${rows ? `<div class="k-cc"><h3 style="margin-bottom:6px">Historique</h3><p class="k-note" style="margin:0 0 6px">Touche une pesée pour la corriger ou la supprimer.</p>${rows}</div>` : ""}`;
   const setW = (d, v) => { C.weights[d] = v; if (C.profile && d === Object.keys(C.weights).sort().at(-1)) C.profile.weight = v; save(); };
   root.querySelector("#wf").addEventListener("submit", e => {
-    e.preventDefault(); const fd = new FormData(e.target), v = parseFloat(String(fd.get("w")).replace(",", ".")), d = fd.get("d") || today;
+    e.preventDefault(); const fd = new FormData(e.target), v = parseFloat(String(fd.get("w")).replace(",", ".")), d = wday;
     if (v > 20 && v < 400 && d <= today) { setW(d, v); renderPoids(); }
   });
   root.querySelectorAll(".k-wed").forEach(f => {
@@ -362,6 +381,10 @@ function renderPoids() {
 root.addEventListener("click", e => {
   if (cview !== "poids") return;
   const t = e.target;
+  const st = t.closest("[data-wstep]"); if (st) { wday = addD(wday, +st.dataset.wstep); if (wcal) wcal = wday.slice(0, 7); return renderPoids(); }
+  if (t.closest("[data-wcal]")) { wcal = wcal ? null : wday.slice(0, 7); return renderPoids(); }
+  const mo = t.closest("[data-wmon]"); if (mo) { wcal = mo.dataset.wmon; return renderPoids(); }
+  const pk = t.closest("[data-wpick]"); if (pk) { wday = pk.dataset.wpick; wcal = null; renderPoids(); return root.querySelector("#wf [name=w]")?.focus(); }
   const pr = t.closest("[data-wper]"); if (pr) { wper = +pr.dataset.wper; return renderPoids(); }
   const ed = t.closest("[data-wedit]"); if (ed) { wedit = ed.dataset.wedit; return renderPoids(); }
   const dl = t.closest("[data-wdel]"); if (dl) { delete C.weights[dl.dataset.wdel]; wedit = null; save(); return renderPoids(); }
