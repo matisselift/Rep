@@ -244,3 +244,20 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx .k-scan p{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font-weight:700;font-size:14px;color:#fff;text-shadow:0 1px 6px #000}
 @media (prefers-reduced-motion:no-preference){.calx .k-scanf i{animation:kscan 1.6s ease-in-out infinite}}
 @keyframes kscan{50%{border-color:#b9a8ff}}
+/* eau */
+.calx .k-water .k-wic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:#38bdf826;color:#38bdf8;flex:none}
+.calx .k-wl{font:800 26px/1.1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em}.calx .k-wl span{font-size:14px;font-weight:600;color:var(--c-mut);letter-spacing:0}
+.calx .k-wbt{min-width:52px;height:44px;padding:0 10px;border-radius:14px;border:0;background:#38bdf8;color:#04202e;font:800 15px "Inter Tight",Inter,sans-serif;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.calx .k-wbt small{font-size:10px;font-weight:700;opacity:.75}
+.calx .k-wbt.k-wm{min-width:40px;background:#38bdf826;color:#7dd3fc;font-size:20px}.calx .k-wbt:disabled{opacity:.35}
+.calx .k-water .k-bar{margin-top:12px}
+/* jour entraînement / repos */
+.calx .k-trp{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:10px 14px;border-radius:16px;border:1px solid var(--c-line);background:var(--c-card);color:#a5b4fc;text-align:left;font:inherit}
+.calx .k-trp.on{border-color:#22c55e66;background:#22c55e14;color:#4ade80}
+.calx .k-trp span{flex:1;display:flex;flex-direction:column}.calx .k-trp b{color:var(--c-ink);font-size:15px}.calx .k-trp small{color:var(--c-mut);font-size:12.5px}
+.calx .k-trp i{font-style:normal;font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px;background:#ffffff12;color:var(--c-ink)}
+/* aliment perso : micros */
+.calx .k-micb{width:100%;margin-top:12px;padding:11px 14px;font-size:14px}
+.calx .k-ext{margin-top:16px}
+.calx .k-mt .k-bar{margin-top:4px}
+.calx .k-wbts{display:flex;gap:8px;margin-top:12px}.calx .k-wbts .k-wbt{flex:1;flex-direction:row;gap:3px;align-items:baseline;padding-top:13px}.calx .k-wbts .k-wbt.k-wm{flex:0 0 52px;align-items:center;padding-top:0}
