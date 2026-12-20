@@ -20,7 +20,7 @@ const MAIN = ["kcal", "prot", "carb", "fat", "water", "alcohol"];
 const GRPS = [["m", "Sucres, fibres, graisses, sel"], ["vit", "Vitamines"], ["min", "Minéraux"], ["ag", "Acides gras"], ["aa", "Acides aminés essentiels"]];
 // Repères adultes (homme / femme) inspirés des références nutritionnelles ANSES. À valider avant une version publique.
 const REF = {fiber:[30,30],vit_a:[750,650],vit_d:[15,15],vit_e:[10.5,9.9],vit_k1:[79,79],vit_c:[110,110],b1:[1.5,1.2],b2:[1.6,1.5],b3:[17,14],b5:[5.8,4.7],b6:[1.8,1.5],b7:[40,40],b9:[330,330],b12:[4,4],ca:[950,950],fe:[11,16],mg:[420,360],p:[700,700],k:[3500,3500],zn:[11,8.9],cu:[1.9,1.5],mn:[2.8,2.5],se:[70,70],i:[150,150]};
-const QL = {a:"mesurée",c:"calculée par la source",t:"traces","<":"sous la limite de détection",z:"zéro naturel",i:"estimée d'un aliment équivalent",e:"étiquette du produit"};
+const QL = {a:"mesurée",c:"calculée par la source",t:"traces","<":"sous la limite de détection",z:"zéro naturel",i:"estimée d'un aliment équivalent",e:"étiquette du produit",im:"importée d'une autre appli"};
 
 /* ---------- état ---------- */
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } };
@@ -108,7 +108,13 @@ const EQS = [
 // jour d'entraînement : séance notée ce jour-là, sinon (aujourd'hui et après) le programme ; l'utilisateur peut forcer
 function trainAuto(d) {
   try { const a = JSON.parse(localStorage.getItem("gymlog.v1") || "{}"); if (Object.values(a).some(x => x && x.date === d)) return "séance notée"; } catch { }
-  try { if (d >= iso(new Date()) && typeof pFor === "function" && pFor(d)) return "programme"; } catch { }
+  try {
+    const P = JSON.parse(localStorage.getItem("gymlog.plan") || "null");
+    if (d >= iso(new Date()) && P && Array.isArray(P.days) && P.days.length && P.start) {
+      const L = P.days.length, n = Math.round((new Date(d + "T12:00") - new Date(P.start + "T12:00")) / 864e5);
+      if (P.days[((n % L) + L) % L]) return "programme";
+    }
+  } catch { }
   return "";
 }
 const isTrain = d => { const o = C.days[d]?.tr; return o === true || o === false ? o : !!trainAuto(d); };
@@ -279,9 +285,9 @@ function renderJour() {
   const g = goals(day), items = allItems(day), T = totals(items), t = T.t;
   const kc = t.kcal || 0;
   let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
-  if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button></div>`;
+  if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button><button class="k-btn k-soft k-full" data-import style="margin-top:8px">Tu viens d'une autre appli ? Importer tes données</button></div>`;
   if (g && trOn()) {
-    const tr = g.train, o = C.days[day]?.tr, why = o === true || o === false ? "choisi par toi" : trainAuto(day) || "aucune séance";
+    const tr = g.train, o = C.days[day]?.tr, why = o === true || o === false ? "choisi par toi" : trainAuto(day) || "pas de séance prévue";
     h += `<button class="k-trp${tr ? " on" : ""}" data-tr>${tr ? dumb : moon}<span><b>${tr ? "Jour d'entraînement" : "Jour de repos"}</b><small>${why}${g.adj ? ` · ${g.adj > 0 ? "+" : "−"}${Math.abs(g.adj)} kcal` : ""}</small></span><i>Changer</i></button>`;
   }
   const left = g ? g.kcal - kc : null;
@@ -293,7 +299,7 @@ function renderJour() {
       `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
   // repas en lignes fines ; un tap déplie les aliments
   const ml = mealsList(), D0 = dayOf(day);
-  const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || "Ancien repas"]);
+  const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || (k === "imp" ? "Importé" : "Ancien repas")]);
   h += `<div class="k-cc k-meals">`;
   for (const [k, l] of [...ml, ...orph]) {
     const its = D0.meals[k] || [], mt = totals(its).t, op = its.length && mopen[k];
@@ -366,6 +372,7 @@ function renderObj() {
     <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
     <button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Mes repas : ${mealsList().length} par jour, renommer ou en ajouter</button>
+    <button class="k-btn k-soft k-full k-impb" data-import style="margin:0 0 12px">${upI} Importer mes données d'une autre appli</button>
     ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>${g.real ? `Base : ta maintenance réelle, ${fmt(g.real, "kcal")} kcal (onglet Suivi)<br>` : ""}${trOn() ? `Entraînement ${C.profile.trp ? "+" + C.profile.trp : "±0"} kcal · repos ${C.profile.trm ? "−" + C.profile.trm : "±0"} kcal<br>` : ""}Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">${g.real ? "Calculée avec ton journal et ta balance." : "C'est une estimation de départ. Après 2 à 3 semaines de journal et de pesées, l'onglet Suivi calcule ta vraie maintenance."}</p></div>` : ""}`;
   const f = root.querySelector("#objf");
   const part = n => f.querySelector(`[data-part=${n}]`);
@@ -519,6 +526,7 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  if (t.closest("[data-import]")) return openImport("cal");
   if (t.closest("[data-micros]")) return openMicros();
   const mo = t.closest("[data-mo]"); if (mo) { mopen[mo.dataset.mo] = !mopen[mo.dataset.mo]; return renderJour(); }
   const wk = t.closest("[data-wk]"); if (wk) { wkref = addD(wkref || iso(new Date()), +wk.dataset.wk); return renderPoids(); }
@@ -834,6 +842,134 @@ function openCustom(meal) {
     });
   });
 }
+
+/* ---------- import depuis une autre appli (captures → IA de l'utilisateur → texte collé ici) ---------- */
+const upI = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg>`;
+const impPrompt = () => `Tu vas m'aider à transférer mes anciennes données dans l'appli Rep. Je t'envoie des captures d'écran de mon ancienne appli (nutrition comme FatSecret ou MyFitnessPal, et/ou musculation comme Hevy ou Strong).
+
+Recopie UNIQUEMENT ce qui est visible sur les captures. N'invente rien, n'estime rien : si une valeur n'est pas visible, ne mets pas le champ.
+Réponds avec un seul bloc JSON, sans aucun texte autour, au format suivant :
+
+{"rep_import":1,"source":"nom de l'appli",
+"calories":[{"date":"AAAA-MM-JJ","meal":"petit-dejeuner|dejeuner|diner|collation","name":"aliment","grams":150,"kcal":250,"prot":20,"carb":30,"fat":5,"fiber":2,"sugar":3,"salt":0.5}],
+"weights":[{"date":"AAAA-MM-JJ","kg":78.4}],
+"sessions":[{"date":"AAAA-MM-JJ","title":"Push","minutes":65,"exercises":[{"name":"Développé couché","sets":[{"kg":80,"reps":8}]}]}]}
+
+Règles :
+- Une ligne "calories" par aliment visible. Si seuls les totaux du jour sont visibles, une ligne par jour avec "name":"Total du jour" et sans "meal".
+- kcal, prot, carb, fat, fiber, sugar, salt = valeurs de la portion mangée (pas pour 100 g). "grams" seulement si la quantité est affichée en grammes.
+- Énergie en kJ : divise par 4,184. Poids en lb : multiplie par 0,4536.
+- "minutes" seulement si la durée de la séance est affichée.
+- Séries au poids du corps : "kg":0. Échauffements compris s'ils sont affichés.
+- Si l'année n'est pas visible, prends la plus probable (nous sommes en ${new Date().getFullYear()}, aucune date dans le futur).
+- Laisse vides les listes dont tu n'as pas les données.`;
+const MEALMAP = [[/petit|break|matin/i, "pdj"], [/d[ée]j|lunch|midi/i, "dej"], [/d[îi]ner|dinner|souper|soir/i, "din"], [/colla|snack|go[ûu]ter|encas/i, "col"]];
+const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + "T12:00")) && d <= iso(new Date()) && d >= "2000-01-01";
+const num = v => { const x = typeof v === "string" ? parseFloat(v.replace(",", ".")) : +v; return isFinite(x) && x >= 0 ? x : null; };
+function impParse(txt) {
+  let t = String(txt || "").replace(/```(json)?/gi, "");
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b < a) throw new Error("Je ne trouve pas de données dans ce texte. Colle toute la réponse de l'IA.");
+  let j; try { j = JSON.parse(t.slice(a, b + 1)); } catch { throw new Error("La réponse est coupée ou mal formée. Demande à l'IA de renvoyer le bloc JSON en entier."); }
+  const out = {source: String(j.source || "ancienne appli").slice(0, 40), cal: [], w: [], s: [], bad: 0};
+  for (const e of Array.isArray(j.calories) ? j.calories : []) {
+    const kc = num(e?.kcal); if (!e || !okDate(e.date) || kc == null) { out.bad++; continue; }
+    const meal = MEALMAP.find(([r]) => r.test(e.meal || ""))?.[1] || "imp";
+    const n = {kcal: kc}; for (const c of ["prot", "carb", "fat", "fiber", "sugar", "salt"]) { const v = num(e[c]); if (v != null) n[c] = v; }
+    out.cal.push({date: e.date, meal, name: String(e.name || "Total du jour").slice(0, 80), grams: num(e.grams) || null, n});
+  }
+  for (const e of Array.isArray(j.weights) ? j.weights : []) { const k = num(e?.kg); if (e && okDate(e.date) && k > 20 && k < 400) out.w.push({date: e.date, kg: Math.round(k * 10) / 10}); else out.bad++; }
+  for (const e of Array.isArray(j.sessions) ? j.sessions : []) {
+    if (!e || !okDate(e.date) || !Array.isArray(e.exercises)) { out.bad++; continue; }
+    const ex = e.exercises.filter(x => x && x.name).map(x => ({name: String(x.name).slice(0, 60), sets: (Array.isArray(x.sets) ? x.sets : []).map(z => ({w: num(z?.kg) ?? "", r: num(z?.reps) ?? ""})).filter(z => z.r !== "" || z.w !== "")})).filter(x => x.sets.length);
+    if (ex.length) out.s.push({date: e.date, title: String(e.title || "Séance").slice(0, 40), min: num(e.minutes) || 0, ex}); else out.bad++;
+  }
+  if (!out.cal.length && !out.w.length && !out.s.length) throw new Error("Aucune donnée utilisable : vérifie que les dates sont bien au format AAAA-MM-JJ.");
+  return out;
+}
+function impMerge(d) {
+  const r = {cal: 0, w: 0, s: 0, skip: 0}, src = d.source;
+  for (const e of d.cal) {
+    const D = dayOf(e.date), L = (D.meals[e.meal] ||= []);
+    const g = e.grams || 100, n = {};
+    for (const [c, v] of Object.entries(e.n)) n[c] = [Math.round(v * (e.grams ? 100 / e.grams : 1) * 100) / 100, "im"];
+    const key = norm(e.name) + "|" + e.n.kcal;
+    if (Object.values(D.meals).flat().some(it => it.src === "import" && it._k === key)) { r.skip++; continue; }
+    L.push({id: "imp:" + key, name: e.name, sub: "Importé de " + src, src: "import", _k: key, g, n}); r.cal++;
+  }
+  for (const e of d.w) { if (C.weights[e.date] == null) { C.weights[e.date] = e.kg; r.w++; } else r.skip++; }
+  save();
+  if (d.s.length) {
+    let all = {}; try { all = JSON.parse(localStorage.getItem("gymlog.v1") || "{}"); } catch { }
+    const has = new Set(Object.values(all).map(x => x && x.date + "|" + norm(String(x.title || ""))));
+    for (const e of d.s) {
+      if (has.has(e.date + "|" + norm(e.title))) { r.skip++; continue; }
+      const id = "imp" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t0 = new Date(e.date + "T18:00").getTime();
+      const x = {id, v: 1, title: e.title, date: e.date, startedAt: e.min ? t0 : null, endedAt: t0 + e.min * 60e3, note: "Importé de " + src, exercises: e.ex.map((z, i) => ({id: "e" + id + i, name: z.name, rir: false, sets: z.sets.map(q => ({w: q.w, r: q.r, q: "", done: true}))}))};
+      all[id] = x; has.add(e.date + "|" + norm(e.title)); r.s++;
+    }
+    try { localStorage.setItem("gymlog.v1", JSON.stringify(all)); } catch { }
+  }
+  return r;
+}
+function openImport(kind) {
+  const perf = kind === "perf";
+  sheet("Importer d'une autre appli", `<p class="k-mut" style="margin-top:0">${perf ? "Tes anciennes séances (Hevy, Strong…), et aussi ton journal et tes pesées" : "Ton ancien journal (FatSecret, MyFitnessPal…), tes pesées, et aussi tes séances"} : récupère tout en quelques captures.</p>
+    <ol class="k-steps"><li><b>Fais des captures</b> de ton ancienne appli : journal, pesées, séances.</li>
+    <li><b>Copie le texte</b> ci-dessous et envoie-le avec tes captures à ChatGPT, Claude ou Gemini.</li>
+    <li><b>Colle sa réponse</b> ici. Tu vérifies l'aperçu avant que quoi que ce soit soit ajouté.</li></ol>
+    <button class="k-btn k-ok k-full" id="icp">Copier le texte pour l'IA</button>
+    <details class="k-more"><summary>Voir le texte</summary><textarea class="k-ta" id="ipr" readonly rows="8">${esc(impPrompt())}</textarea></details>
+    <label>Réponse de l'IA</label><textarea class="k-ta" id="ita" rows="5" placeholder="Colle ici le bloc qui commence par {&quot;rep_import&quot;"></textarea>
+    <p class="k-err" id="ier" hidden></p>
+    <button class="k-btn k-acc k-full" id="ipv" style="margin-top:10px">Voir l'aperçu</button>
+    <div id="ires"></div>`, (bd, close) => {
+    if (perf) bd.closest(".pan").classList.add("k-lite");
+    const er = bd.querySelector("#ier"), res = bd.querySelector("#ires");
+    bd.querySelector("#icp").addEventListener("click", async e => {
+      const b = e.currentTarget, txt = impPrompt();
+      try { await navigator.clipboard.writeText(txt); b.textContent = "Copié. Envoie-le avec tes captures"; }
+      catch { const ta = bd.querySelector("#ipr"); bd.querySelector("details").open = true; ta.focus(); ta.select(); b.textContent = "Sélectionné : copie-le"; }
+    });
+    let data = null;
+    bd.querySelector("#ipv").addEventListener("click", () => {
+      er.hidden = true; res.innerHTML = "";
+      try { data = impParse(bd.querySelector("#ita").value); } catch (x) { er.textContent = x.message; er.hidden = false; return; }
+      const days = new Set(data.cal.map(e => e.date)), kc = {};
+      data.cal.forEach(e => kc[e.date] = (kc[e.date] || 0) + e.n.kcal);
+      const sets = data.s.reduce((a, x) => a + x.ex.reduce((b, y) => b + y.sets.length, 0), 0);
+      const rng = arr => { const v = arr.slice().sort(); return v.length ? (v[0] === v.at(-1) ? dShort(v[0]) : `du ${dShort(v[0])} au ${dShort(v.at(-1))}`) : ""; };
+      res.innerHTML = `<div class="k-cc k-ipv"><h3>Aperçu · ${esc(data.source)}</h3>
+        ${data.cal.length ? `<div class="k-ipr"><b>${days.size} jour${days.size > 1 ? "s" : ""} de journal</b><span>${data.cal.length} ligne${data.cal.length > 1 ? "s" : ""}, ${rng([...days])}</span></div>${[...days].sort().slice(-4).map(d => `<div class="k-ipl"><span>${dLabel(d)}</span><b>${fmt(kc[d], "kcal")} kcal</b></div>`).join("")}` : ""}
+        ${data.w.length ? `<div class="k-ipr"><b>${data.w.length} pesée${data.w.length > 1 ? "s" : ""}</b><span>${rng(data.w.map(x => x.date))}</span></div>` : ""}
+        ${data.s.length ? `<div class="k-ipr"><b>${data.s.length} séance${data.s.length > 1 ? "s" : ""}, ${sets} séries</b><span>${rng(data.s.map(x => x.date))}</span></div>${data.s.slice(-3).map(x => `<div class="k-ipl"><span>${dShort(x.date)} · ${esc(x.title)}</span><b>${x.ex.length} exo${x.ex.length > 1 ? "s" : ""}</b></div>`).join("")}` : ""}
+        ${data.bad ? `<p class="k-note" style="color:#fbbf24">${data.bad} ligne${data.bad > 1 ? "s" : ""} ignorée${data.bad > 1 ? "s" : ""} (date ou valeur manquante).</p>` : ""}
+        <p class="k-note">Rien n'est remplacé : ce qui existe déjà dans Rep est gardé, les doublons sont sautés. Les micronutriments de ces aliments resteront inconnus.</p>
+        <button class="k-btn k-ok k-full" id="igo">Importer</button></div>`;
+      res.querySelector("#igo").addEventListener("click", () => {
+        const r = impMerge(data); close();
+        const msg = [r.cal && `${r.cal} aliment${r.cal > 1 ? "s" : ""}`, r.w && `${r.w} pesée${r.w > 1 ? "s" : ""}`, r.s && `${r.s} séance${r.s > 1 ? "s" : ""}`].filter(Boolean).join(", ") || "rien de nouveau";
+        const tt = `Importé : ${msg}${r.skip ? ` (${r.skip} déjà là)` : ""}`;
+        // les séances des Perfs sont chargées au démarrage : on recharge la page pour les afficher
+        if (r.s) { try { sessionStorage.setItem("rep.imptoast", tt); } catch { } return setTimeout(() => location.reload(), 250); }
+        try { renderCal(); } catch { }
+        impToast(tt);
+      });
+      res.scrollIntoView({behavior: "smooth", block: "start"});
+    });
+  });
+}
+function impToast(t) {
+  const d = document.createElement("div"); d.className = "k-toast"; d.textContent = t; document.body.append(d);
+  requestAnimationFrame(() => d.classList.add("on")); setTimeout(() => { d.classList.remove("on"); setTimeout(() => d.remove(), 400); }, 3200);
+}
+try { const tt = sessionStorage.getItem("rep.imptoast"); if (tt) { sessionStorage.removeItem("rep.imptoast"); setTimeout(() => impToast(tt), 900); } } catch { }
+// côté Perfs : un bouton à côté de Exporter / Importer
+new MutationObserver(() => {
+  const b = document.getElementById("bki");
+  if (b && !document.getElementById("bkai")) { const x = document.createElement("button"); x.id = "bkai"; x.className = "bk2 bkai"; x.innerHTML = upI + " Depuis une autre appli"; b.after(x); }
+}).observe(document.body, {childList: true, subtree: true});
+document.addEventListener("click", e => { if (e.target.closest("#bkai")) { e.stopPropagation(); openImport("perf"); } }, true);
 
 /* ---------- démarrage ---------- */
 const start = localStorage.getItem(MKEY) === "cal" ? "cal" : "perf";
