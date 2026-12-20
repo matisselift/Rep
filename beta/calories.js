@@ -105,7 +105,22 @@ const EQS = [
   ["haafl", "ten Haaf & Weijs (2014), masse maigre", (w, h, a, m, L) => L && 0.239 * (95.272 * L + 2026.161), 1],
   ["tinl", "Tinsley (2019), masse maigre", (w, h, a, m, L) => L && 25.9 * L + 284, 1],
 ];
-function goals() {
+// jour d'entraînement : séance notée ce jour-là, sinon (aujourd'hui et après) le programme ; l'utilisateur peut forcer
+function trainAuto(d) {
+  try { const a = JSON.parse(localStorage.getItem("gymlog.v1") || "{}"); if (Object.values(a).some(x => x && x.date === d)) return "séance notée"; } catch { }
+  try { if (d >= iso(new Date()) && typeof pFor === "function" && pFor(d)) return "programme"; } catch { }
+  return "";
+}
+const isTrain = d => { const o = C.days[d]?.tr; return o === true || o === false ? o : !!trainAuto(d); };
+const trOn = () => !!(C.profile?.tr && (+C.profile.trp || +C.profile.trm));
+function goals(d) {
+  const g = goalsBase();
+  if (!g || !d || !trOn()) return g;
+  const t = isTrain(d), adj = t ? +C.profile.trp || 0 : -(+C.profile.trm || 0);
+  if (!adj) return Object.assign(g, {train: t, adj: 0});
+  return Object.assign(g, {kcal: g.kcal + adj, carb: Math.max(0, Math.round(g.carb + adj / 4)), train: t, adj});
+}
+function goalsBase() {
   const p = C.profile;
   if (!p) return null;
   if (p.mode === "manu") return {kcal: +p.mk, prot: +p.mp, carb: +p.mc, fat: +p.mf, manual: true};
@@ -114,11 +129,32 @@ function goals() {
   let eq = EQS.find(e => e[0] === p.eq) || EQS[0], note = "";
   if (eq[3] && !L) { note = "Masse grasse manquante : calcul fait avec Mifflin-St Jeor."; eq = EQS[0]; }
   const bmr = eq[2](w, h, a, p.sex !== "f", L);
-  const kcal = Math.round(bmr * (+p.act || 1.55) * (1 + (+p.goal || 0)));
+  const form = Math.round(bmr * (+p.act || 1.55)), real = p.useTdee && +p.tdee > 800 ? +p.tdee : 0;
+  const kcal = Math.round((real || form) * (1 + (+p.goal || 0)));
   const prot = Math.round(w * (+p.pkg || 2)), fat = Math.round(w * (+p.fkg || 0.9));
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
-  return {kcal, prot, fat, carb, bmr: Math.round(bmr), eqName: eq[1], note, L: L && Math.round(L * 10) / 10};
+  return {kcal, prot, fat, carb, bmr: Math.round(bmr), form, real, eqName: eq[1], note, L: L && Math.round(L * 10) / 10};
 }
+// maintenance réelle : apport moyen des jours notés − variation de poids (droite de tendance) × 7700 kcal/kg, sur 28 jours
+function realTdee() {
+  const today = iso(new Date()), from = addD(today, -28), N = 28;
+  const days = Array.from({length: N}, (_, i) => addD(from, i)).filter(d => d < today);
+  const logged = days.filter(d => kcalOf(d) > 0);
+  const ws = Object.keys(C.weights).filter(d => d >= from && d <= today).sort();
+  const span = ws.length > 1 ? (new Date(ws.at(-1)) - new Date(ws[0])) / 864e5 : 0;
+  const need = {days: Math.max(0, 10 - logged.length), span: Math.max(0, 14 - span), w: Math.max(0, 4 - ws.length)};
+  if (need.days || need.span || need.w) return {ok: false, need, logged: logged.length, nw: ws.length};
+  const xs = ws.map(d => (new Date(d) - new Date(ws[0])) / 864e5), ys = ws.map(d => +C.weights[d]);
+  const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+  const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  const avg = logged.reduce((a, d) => a + kcalOf(d), 0) / logged.length;
+  return {ok: true, tdee: Math.round((avg - slope * 7700) / 10) * 10, avg: Math.round(avg), slope, wk: slope * 7, logged: logged.length, nw: ws.length};
+}
+// eau : boissons notées (ml) ; repère EFSA = 2,5 L (homme) / 2 L (femme) d'eau totale, dont ~80 % par les boissons
+const waterGoal = () => +C.profile?.wgoal > 0 ? Math.round(+C.profile.wgoal * 1000) : (C.profile?.sex === "f" ? 1600 : 2000);
+const drop = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2.5c-.3 0-.6.2-.8.4C9 5.6 5 10.7 5 14.5a7 7 0 0 0 14 0c0-3.8-4-8.9-6.2-11.6-.2-.2-.5-.4-.8-.4z"/></svg>`;
+const dumb = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>`;
+const moon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>`;
 // repère d'un micronutriment : celui saisi par l'utilisateur, sinon le repère ANSES
 const refOf = (c, si) => +C.profile?.micro?.[c] || REF[c]?.[si];
 const sexIdx = () => C.profile?.sex === "f" ? 1 : 0;
@@ -194,18 +230,20 @@ let wkref = null;
 function weekStrip(g, ref = day, nav = false) {
   const x = new Date(ref + "T12:00"), mon = addD(ref, -((x.getDay() + 6) % 7)), today = iso(new Date());
   const ds = Array.from({length: 7}, (_, i) => addD(mon, i)), ks = ds.map(kcalOf);
-  const tot = ks.reduce((a, b) => a + b, 0), max = Math.max(g ? g.kcal * 1.15 : 0, ...ks, 1);
+  const gk = ds.map(d => g ? goals(d).kcal : 0), gsum = gk.reduce((a, b) => a + b, 0);
+  const tot = ks.reduce((a, b) => a + b, 0), max = Math.max(g ? Math.max(...gk) * 1.15 : 0, ...ks, 1);
   const past = ds.filter(d => d <= today), done = past.filter(d => kcalOf(d) > 0);
   const avg = done.length ? done.reduce((a, d) => a + kcalOf(d), 0) / done.length : 0;
+  const gavg = done.length && g ? done.reduce((a, d) => a + goals(d).kcal, 0) / done.length : g?.kcal;
   const cols = ds.map((d, i) => {
     const k = ks[i], hgt = Math.round(k / max * 100), fut = d > today;
-    const st = !g || !k ? "" : Math.abs(k - g.kcal) / g.kcal <= 0.05 ? " ok" : k > g.kcal ? " hi" : "";
-    return `<button class="k-wd${d === (nav ? today : day) ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(g.kcal / max * 100)}%"></em>` : ""}</span><small>${"LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(k)) : "–"}</b></button>`;
+    const st = !g || !k ? "" : Math.abs(k - gk[i]) / gk[i] <= 0.05 ? " ok" : k > gk[i] ? " hi" : "";
+    return `<button class="k-wd${d === (nav ? today : day) ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(gk[i] / max * 100)}%"></em>` : ""}</span><small>${"LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(k)) : "–"}</b></button>`;
   }).join("");
   return `<div class="k-cc k-week"><div class="k-row"><h3>Semaine</h3><span class="k-sp"></span>${nav ? `<button class="k-ar k-arsm" data-wk="-7" aria-label="Semaine précédente">‹</button>` : ""}<span class="k-mut" style="font-size:13px;margin:0 6px">${dShort(ds[0])} – ${dShort(ds[6])}</span>${nav ? `<button class="k-ar k-arsm" data-wk="7"${ds[6] >= today ? " disabled" : ""} aria-label="Semaine suivante">›</button>` : ""}</div>
     <div class="k-wcols">${cols}</div>
-    <div class="k-wtot"><div><small>Total</small><b>${fmt(tot, "kcal")}</b>${g ? `<span> / ${fmt(g.kcal * 7, "kcal")} kcal</span>` : " kcal"}</div>${done.length ? `<div style="text-align:right"><small>Moyenne / jour noté</small><b>${fmt(avg, "kcal")}</b>${g ? `<span class="${Math.abs(avg - g.kcal) / g.kcal <= 0.05 ? "k-okt" : ""}"> ${avg >= g.kcal ? "+" : "−"}${fmt(Math.abs(avg - g.kcal), "kcal")}</span>` : ""}</div>` : ""}</div>
-    ${g ? bar(tot, g.kcal * 7, "#7a5cff") + `<p class="k-leg"><i style="background:#22c55e"></i>dans l'objectif (±5 %)<i style="background:#7a5cff"></i>en dessous<i style="background:#c9bfff"></i>au-dessus</p>` : ""}</div>`;
+    <div class="k-wtot"><div><small>Total</small><b>${fmt(tot, "kcal")}</b>${g ? `<span> / ${fmt(gsum, "kcal")} kcal</span>` : " kcal"}</div>${done.length ? `<div style="text-align:right"><small>Moyenne / jour noté</small><b>${fmt(avg, "kcal")}</b>${g ? `<span class="${Math.abs(avg - gavg) / gavg <= 0.05 ? "k-okt" : ""}"> ${avg >= gavg ? "+" : "−"}${fmt(Math.abs(avg - gavg), "kcal")}</span>` : ""}</div>` : ""}</div>
+    ${g ? bar(tot, gsum, "#7a5cff") + `<p class="k-leg"><i style="background:#22c55e"></i>dans l'objectif (±5 %)<i style="background:#7a5cff"></i>en dessous<i style="background:#c9bfff"></i>au-dessus</p>` : ""}</div>`;
 }
 // cartes réductibles : « − » en haut à droite, la carte devient une petite tuile rangée en grille sous la date
 let uopen = null;
@@ -237,10 +275,14 @@ function openMicros() {
   });
 }
 function renderJour() {
-  const g = goals(), items = allItems(day), T = totals(items), t = T.t;
+  const g = goals(day), items = allItems(day), T = totals(items), t = T.t;
   const kc = t.kcal || 0;
   let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
   if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button></div>`;
+  if (g && trOn()) {
+    const tr = g.train, o = C.days[day]?.tr, why = o === true || o === false ? "choisi par toi" : trainAuto(day) || "aucune séance";
+    h += `<button class="k-trp${tr ? " on" : ""}" data-tr>${tr ? dumb : moon}<span><b>${tr ? "Jour d'entraînement" : "Jour de repos"}</b><small>${why}${g.adj ? ` · ${g.adj > 0 ? "+" : "−"}${Math.abs(g.adj)} kcal` : ""}</small></span><i>Changer</i></button>`;
+  }
   const left = g ? g.kcal - kc : null;
   h += `<div class="k-cc"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small>
     <div class="k-big${left != null && left < 0 ? " k-neg" : ""}">${fmt(g ? left : kc, "kcal")}</div>
@@ -264,6 +306,10 @@ function renderJour() {
     }
   }
   h += `</div>`;
+  {
+    const wml = dayOf(day).water || 0, wg = waterGoal(), fw = Math.round(t.water || 0);
+    h += `<div class="k-cc k-water"><div class="k-row"><span class="k-wic">${drop}</span><div><small class="k-mut">Eau bue</small><div class="k-wl">${(wml / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})}<span> / ${(wg / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})} L</span></div></div></div><div class="k-wbts"><button class="k-wbt k-wm" data-wa="-250" aria-label="Retirer 250 ml"${wml ? "" : " disabled"}>−</button><button class="k-wbt" data-wa="250">+250<small>ml</small></button><button class="k-wbt" data-wa="500">+500<small>ml</small></button><button class="k-wbt" data-wa="750">+750<small>ml</small></button></div>${bar(wml, wg, "#38bdf8")}<p class="k-note" style="margin:8px 0 0">${C.profile?.wgoal ? "Ton objectif (Objectifs)." : "Repère EFSA pour les boissons, modifiable dans Objectifs."}${fw >= 50 ? ` Les aliments notés apportent en plus environ ${(Math.round(fw / 50) * 50).toLocaleString("fr-FR")} ml.` : ""}</p></div>`;
+  }
   if (items.length) {
     const si = sexIdx(), refs = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && refOf(n[0], si));
     const ok = refs.filter(n => (t[n[0]] || 0) >= refOf(n[0], si)).length, unk = refs.filter(n => T.unk[n[0]]).length;
@@ -310,10 +356,16 @@ function renderObj() {
       <label>Sexe (pour les repères micros)</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex).replace('data-seg="sex"', 'data-seg="sex2"')}
       <details class="k-more"${Object.keys(p.micro).length ? " open" : ""}><summary>Micronutriments (facultatif)</summary><p class="k-note">Remplis seulement ceux que tu suis. Vide = repère ANSES (en gris) quand il existe.</p>${microIn}</details>
     </div>
+    <details class="k-more k-ext"${p.tr || p.wgoal ? " open" : ""}><summary>Jours d'entraînement et eau</summary>
+      <label>Objectif différent les jours d'entraînement</label>${seg("tr", [["", "Non, le même"], ["1", "Oui"]], p.tr ? "1" : "")}
+      <div data-part="tr"${p.tr ? "" : " hidden"}><div class="k-grid2"><div><label>Entraînement (+ kcal)</label><input name="trp" type="number" inputmode="numeric" value="${esc(p.trp || "")}" placeholder="0"></div><div><label>Repos (− kcal)</label><input name="trm" type="number" inputmode="numeric" value="${esc(p.trm || "")}" placeholder="0"></div></div>
+      <p class="k-note" style="margin:6px 0 0">À toi de choisir les écarts. Ils sont ajoutés ou retirés sur les glucides. Jour d'entraînement = séance notée dans Perfs, ou prévue au programme ; tu peux changer chaque jour dans le journal.</p></div>
+      <label>Eau à boire par jour (L)</label><input name="wgoal" type="number" inputmode="decimal" step="0.1" value="${esc(p.wgoal || "")}" placeholder="${p.sex === "f" ? "1,6" : "2"} (repère EFSA)">
+    </details>
     <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
     <button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Mes repas : ${mealsList().length} par jour, renommer ou en ajouter</button>
-    ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">C'est une estimation de départ. Ajuste selon l'évolution de ton poids sur 2 à 3 semaines.</p></div>` : ""}`;
+    ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>${g.real ? `Base : ta maintenance réelle, ${fmt(g.real, "kcal")} kcal (onglet Suivi)<br>` : ""}${trOn() ? `Entraînement ${C.profile.trp ? "+" + C.profile.trp : "±0"} kcal · repos ${C.profile.trm ? "−" + C.profile.trm : "±0"} kcal<br>` : ""}Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">${g.real ? "Calculée avec ton journal et ta balance." : "C'est une estimation de départ. Après 2 à 3 semaines de journal et de pesées, l'onglet Suivi calcule ta vraie maintenance."}</p></div>` : ""}`;
   const f = root.querySelector("#objf");
   const part = n => f.querySelector(`[data-part=${n}]`);
   const val = n => f.querySelector(`[name=${n}]`).value;
@@ -334,6 +386,7 @@ function renderObj() {
     }
     box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     if (box.dataset.seg === "mode") { part("calc").hidden = b.dataset.v !== "calc"; part("manu").hidden = b.dataset.v !== "manu"; const r = root.querySelector("#ores"); if (r) r.hidden = b.dataset.v !== "calc"; }
+    if (box.dataset.seg === "tr") part("tr").hidden = !b.dataset.v;
     if (box.dataset.seg === "eq") part("bf").hidden = !EQS.find(x => x[0] === b.dataset.v)[3];
   });
   f.addEventListener("submit", e => {
@@ -341,6 +394,9 @@ function renderObj() {
     const pick = n => f.querySelector(`[data-seg=${n}] [aria-pressed=true]`)?.dataset.v;
     const np = {mode: pick("mode"), micro: {}};
     for (const k of ["age", "height", "weight", "pkg", "fkg", "bf", "mk", "mp", "mc", "mf"]) np[k] = val(k);
+    np.tr = !!pick("tr"); np.trp = Math.abs(+val("trp") || 0); np.trm = Math.abs(+val("trm") || 0);
+    np.wgoal = +String(val("wgoal")).replace(",", ".") > 0 ? +String(val("wgoal")).replace(",", ".") : "";
+    if (C.profile?.tdee) { np.tdee = C.profile.tdee; np.useTdee = C.profile.useTdee; }
     for (const k of ["act", "goal", "eq"]) np[k] = pick(k);
     np.sex = pick(np.mode === "manu" ? "sex2" : "sex");
     f.querySelectorAll("[name^=mi_]").forEach(i => { if (+i.value > 0) np.micro[i.name.slice(3)] = +i.value; });
@@ -397,6 +453,19 @@ function wChart(pts) {
     ${pts.length <= 45 ? pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="#f2f1ed"/>`).join("") : ""}${star}
     <text x="${L}" y="${H - 6}">${dShort(pts[0][0])}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${dShort(pts.at(-1)[0])}</text></svg>${cap}`;
 }
+function maintCard() {
+  const r = realTdee(), g = goalsBase();
+  if (!r.ok) {
+    const n = r.need, miss = [n.days && `${n.days} jour${n.days > 1 ? "s" : ""} de journal en plus`, (n.span || n.w) && `des pesées sur au moins 2 semaines (${r.nw} en 4 semaines, il en faut 4)`].filter(Boolean).join(" et ");
+    return `<div class="k-cc k-mt"><h3>Ta maintenance réelle</h3><p class="k-mut" style="margin:4px 0 10px">Calculée avec ce que tu manges et l'évolution de ton poids, plus fiable qu'une formule. Il manque ${miss}.</p>${bar(Math.min(r.logged, 10), 10, "#7a5cff")}<p class="k-note" style="margin:6px 0 0">${r.logged}/10 jours notés sur les 4 dernières semaines.</p></div>`;
+  }
+  const calc = g && !g.manual, using = calc && g.real;
+  const wk = r.wk, wtxt = Math.abs(wk) < 0.05 ? "poids stable" : `${wk > 0 ? "+" : "−"}${kg(Math.abs(wk))} kg par semaine`;
+  return `<div class="k-cc k-mt"><small class="k-mut">Ta maintenance réelle</small><div class="k-wbig">${fmt(r.tdee, "kcal")}<span> kcal/jour</span></div>
+    <p class="k-mut" style="margin:6px 0 0">Tu as mangé en moyenne ${fmt(r.avg, "kcal")} kcal (${r.logged} jours notés) avec ${wtxt} sur 4 semaines.${calc ? ` La formule donnait ${fmt(g.form, "kcal")} kcal (${r.tdee >= g.form ? "+" : "−"}${fmt(Math.abs(r.tdee - g.form), "kcal")}).` : ""}</p>
+    ${calc ? (using ? `<p class="k-okt" style="margin:10px 0 0;font-weight:700">Tes objectifs partent de ta maintenance réelle (${fmt(g.real, "kcal")} kcal).</p>${Math.abs(g.real - r.tdee) >= 30 ? `<button class="k-btn k-acc k-full" data-usetdee="1" data-v="${r.tdee}" style="margin-top:10px">Mettre à jour : ${fmt(r.tdee, "kcal")} kcal</button>` : ""}<button class="k-btn k-soft k-full" data-usetdee="0" style="margin-top:8px">Revenir à la formule</button>` : `<button class="k-btn k-acc k-full" data-usetdee="1" data-v="${r.tdee}" style="margin-top:12px">Partir de ${fmt(r.tdee, "kcal")} kcal pour mes objectifs</button>`) : ""}
+    <p class="k-note" style="margin:8px 0 0">Les jours non notés et l'eau retenue faussent le chiffre : plus tu notes, plus il est juste.</p></div>`;
+}
 function renderPoids() {
   const ds = Object.keys(C.weights).sort(), today = iso(new Date());
   if (!wday || wday > today) wday = today;
@@ -418,8 +487,9 @@ function renderPoids() {
     <div class="k-cc"><div class="k-row"><div><small class="k-mut">Dernière pesée</small><div class="k-wbig">${last ? kg(C.weights[last]) : "—"}<span> kg</span></div></div><span class="k-sp"></span>${diff != null ? `<div class="k-wdiff ${diff > 0 ? "up" : diff < 0 ? "dn" : ""}">${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${kg(Math.abs(diff))} kg<small>sur la période</small></div>` : ""}</div>
       <div class="k-seg k-per" style="margin:12px 0 4px">${[[30, "1 mois"], [90, "3 mois"], [180, "6 mois"], [0, "Tout"]].map(([v, l]) => `<button type="button" data-wper="${v}" aria-pressed="${v === wper}">${l}</button>`).join("")}</div>
       ${pts.length > 1 ? wChart(pts) : `<p class="k-mut" style="margin:14px 0 4px">Note ton poids au moins deux jours pour voir la courbe.</p>`}</div>
-    ${weekStrip(goals(), wkref || today, true)}
-    ${rows ? `<div class="k-cc"><h3 style="margin-bottom:6px">Historique des pesées</h3><p class="k-note" style="margin:0 0 6px">Touche une pesée pour la corriger ou la supprimer.</p>${rows}</div>` : ""}`;
+    ${rows ? `<div class="k-cc"><h3 style="margin-bottom:6px">Historique des pesées</h3><p class="k-note" style="margin:0 0 6px">Touche une pesée pour la corriger ou la supprimer.</p>${rows}</div>` : ""}
+    ${maintCard()}
+    ${weekStrip(goals(), wkref || today, true)}`;
   const setW = (d, v) => { C.weights[d] = v; if (C.profile && d === Object.keys(C.weights).sort().at(-1)) C.profile.weight = v; save(); };
   root.querySelector("#wf").addEventListener("submit", e => {
     e.preventDefault(); const fd = new FormData(e.target), v = parseFloat(String(fd.get("w")).replace(",", ".")), d = wday;
@@ -432,6 +502,7 @@ function renderPoids() {
 }
 root.addEventListener("click", e => {
   if (cview !== "poids") return;
+  const ut = e.target.closest("[data-usetdee]"); if (ut && C.profile) { C.profile.useTdee = ut.dataset.usetdee === "1"; if (C.profile.useTdee) C.profile.tdee = +ut.dataset.v; save(); return renderPoids(); }
   const t = e.target;
   const st = t.closest("[data-wstep]"); if (st) { wday = addD(wday, +st.dataset.wstep); if (wcal) wcal = wday.slice(0, 7); return renderPoids(); }
   if (t.closest("[data-wcal]")) { wcal = wcal ? null : wday.slice(0, 7); return renderPoids(); }
@@ -455,6 +526,8 @@ root.addEventListener("click", e => {
   const mn = t.closest("[data-min]"), mx = t.closest("[data-max]");
   if (mn || mx) { C.ui ||= {}; C.ui.min ||= {}; if (mn) C.ui.min[mn.dataset.min] = 1; else delete C.ui.min[mx.dataset.max]; save(); return renderJour(); }
   const sm = t.closest("[data-savem]"); if (sm) return openSaveMeal(sm.dataset.savem);
+  const wa = t.closest("[data-wa]"); if (wa) { const D = dayOf(day); D.water = Math.max(0, (D.water || 0) + +wa.dataset.wa); if (!D.water) delete D.water; save(); return renderJour(); }
+  if (t.closest("[data-tr]")) { const D = dayOf(day), nv = !isTrain(day); if (nv === !!trainAuto(day)) delete D.tr; else D.tr = nv; save(); return renderJour(); }
   const gd = t.closest("[data-goday]"); if (gd) { day = gd.dataset.goday; cview = "jour"; renderCal(); return window.scrollTo(0, 0); }
   const a = t.closest("[data-add]"); if (a) return openAdd(a.dataset.add);
   const it = t.closest("[data-it]"); if (it) { const [k, i] = it.dataset.it.split(":"); return openQty(dayOf(day).meals[k][+i], k, +i) }
@@ -726,11 +799,15 @@ function openCustom(meal) {
     <div class="k-grid2"><div><label>Calories (kcal)</label><input id="kcal" type="number" inputmode="decimal"></div><div><label>Protéines (g)</label><input id="prot" type="number" inputmode="decimal"></div>
     <div><label>Glucides (g)</label><input id="carb" type="number" inputmode="decimal"></div><div><label>Lipides (g)</label><input id="fat" type="number" inputmode="decimal"></div>
     <div><label>Fibres (g)</label><input id="fiber" type="number" inputmode="decimal"></div><div><label>Sel (g)</label><input id="salt" type="number" inputmode="decimal"></div></div>
+    <button type="button" class="k-btn k-soft k-micb" id="addmi">+ Ajouter des micronutriments</button>
+    <div id="mibox" hidden><p class="k-note" style="margin:4px 0 0">Facultatif, pour 100 g. Laisse vide ce qui n'est pas sur l'étiquette : la valeur restera inconnue.</p>${GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]) && !["fiber", "salt"].includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input data-mi="${c}" type="number" inputmode="decimal" step="any"></div>`).join("")).join("")}</div>
     <button class="k-btn k-ok k-full" id="ok" style="margin-top:14px">Créer et ajouter</button>`, (bd, close) => {
+    bd.querySelector("#addmi").addEventListener("click", e => { const b = bd.querySelector("#mibox"); b.hidden = !b.hidden; e.currentTarget.textContent = b.hidden ? "+ Ajouter des micronutriments" : "− Masquer les micronutriments"; });
     bd.querySelector("#ok").addEventListener("click", () => {
       const name = bd.querySelector("#nm").value.trim(); if (!name) return bd.querySelector("#nm").focus();
       const n = {};
       for (const c of ["kcal", "prot", "carb", "fat", "fiber", "salt"]) { const v = parseFloat(bd.querySelector("#" + c).value.replace(",", ".")); if (!isNaN(v)) n[c] = [v, "e"] }
+      bd.querySelectorAll("[data-mi]").forEach(i => { const v = parseFloat(i.value.replace(",", ".")); if (!isNaN(v) && v >= 0) n[i.dataset.mi] = [v, "e"]; });
       if (!n.kcal) return bd.querySelector("#kcal").focus();
       const x = {id: "perso:" + Date.now().toString(36), name, sub: "Perso", src: "perso", n, k: norm(name)};
       C.custom.push(x); save(); close();
