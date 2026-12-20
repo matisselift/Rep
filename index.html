@@ -1056,7 +1056,7 @@ function xgData(n){const out=[];for(const s of [...S.values()].sort((a,b)=>(a.da
 function exChart(n){xgName=n;xgM=0;xgSel=-1;dlg.classList.add("sheet");drawXg(true);if(!dlg.open)dlg.showModal();dlg.onclose=()=>dlg.classList.remove("sheet")}
 function drawXg(first){
   const d=xgData(xgName),body=d.length&&d.every(x=>!x.max);
-  const M=body?[{k:"reps",l:"Reps max",u:v=>Math.round(v)+" reps",du:v=>Math.round(v)+" rep"+(Math.abs(Math.round(v))>1?"s":"")},{k:"vol",l:"Reps totales",u:v=>Math.round(v)+" reps",du:v=>Math.round(v)+" reps"}]
+  const M=body?[{k:"reps",l:"Reps max",u:v=>fmt(v)+" reps",du:v=>fmt(v)+" rep"+(Math.abs(v)>1?"s":"")},{k:"vol",l:"Reps totales",u:v=>fmt(v)+" reps",du:v=>fmt(v)+" reps"}]
     :[{k:"max",l:"Charge max",u:v=>fmt(v)+" kg",du:v=>fmt(v)+" kg"},{k:"rm",l:"1RM estimé",u:v=>fmt(v)+" kg",du:v=>fmt(v)+" kg"},{k:"vol",l:"Volume",u:v=>fmt(Math.round(v))+" kg",du:v=>fmt(Math.round(v))+" kg"}];
   if(xgM>=M.length)xgM=0;const m=M[xgM],vals=d.map(x=>x[m.k]);
   const tabs=`<div class="ckch xch2">${M.map((x,i)=>`<button data-xm="${i}" class="${i===xgM?"on":""}">${x.l}</button>`).join("")}</div>`;
@@ -1075,7 +1075,7 @@ function drawXg(first){
       <line class="xcur" x1="${X(sel)}" x2="${X(sel)}" y1="${t-6}" y2="${H-b}" stroke="#ffffff55" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
       <text x="${l}" y="${H-6}" class="xax">${dl(d[0].date)}</text><text x="${W-r}" y="${H-6}" text-anchor="end" class="xax">${dl(d[d.length-1].date)}</text></svg>`;
     const dots=d.map((x,i)=>`<button class="xdot${i===sel?" on":""}${i===bi?" best":""}" data-xi="${i}" style="left:${X(i)/W*100}%;top:${Y(vals[i])/H*100}%;--i:${i}" aria-label="${dl(x.date)}">${i===bi&&d.length>1?"<em><span class='rstar'><svg viewBox='0 0 100 100'><path d='M50 0C53 42 58 47 100 50C58 53 53 58 50 100C47 58 42 53 0 50C42 47 47 42 50 0Z'/></svg></span></em>":""}</button>`).join("");
-    const bxt=x=>num(x.bx.w)?fmt(num(x.bx.w))+" kg × "+num(x.bx.r):num(x.bx.r)+" reps";
+    const bxt=x=>num(x.bx.w)?fmt(num(x.bx.w))+" kg × "+fmt(num(x.bx.r)):fmt(num(x.bx.r))+" reps";
     const hist=d.slice().reverse().slice(0,8).map((x,j)=>{const i=d.length-1-j,p=i>0?vals[i]-vals[i-1]:0;return`<button class="xrow${i===sel?" on":""}" data-xi="${i}" style="--i:${j}"><span class="xd">${dl(x.date)}${x.live?" · en cours":""}</span><span class="xb">${bxt(x)}<small>${x.n} série${x.n>1?"s":""}</small></span><span class="xv">${m.u(vals[i])}${i>0&&Math.abs(p)>1e-9?`<small class="${p>0?"up":"dn"}">${p>0?"▲":"▼"} ${m.du(Math.abs(p))}</small>`:""}</span></button>`}).join("");
     const dt=sel===d.length-1?"dernière séance":JL[sd.getDay()].toLowerCase()+" "+sd.getDate()+" "+MO[sd.getMonth()];
     body2=`<div class="ckc xbig"><div class="ckh"><span>${dt}</span>${d.length>1?`<span class="tg xdl ${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${m.du(Math.abs(diff))}</span>`:""}</div>
@@ -1084,7 +1084,7 @@ function drawXg(first){
       <div class="ckc dk xchc"><div class="ckh"><span>la courbe</span><span>${d.length} séance${d.length>1?"s":""}</span></div>${tabs}
       <div class="xch">${svg}<div class="xdots">${dots}</div></div>
       ${d.length<2?`<p style="margin:6px 0 0;text-align:center;font-size:13px;color:#a3a3ae">Encore une séance et la courbe se trace.</p>`:""}</div>
-      <div class="xst"><div class="v"><b>${m.u(best)}</b><span>record</span></div><div><b>${d.length}</b><span>séance${d.length>1?"s":""}</span></div><div class="k"><b>${body?Math.round(Math.max(...d.map(x=>x.vol)))+" reps":fmt(Math.max(...d.map(x=>x.max)))+" kg"}</b><span>${body?"en 1 séance":"plus lourd"}</span></div></div>
+      <div class="xst"><div class="v"><b>${m.u(best)}</b><span>record</span></div><div><b>${d.length}</b><span>séance${d.length>1?"s":""}</span></div><div class="k"><b>${body?fmt(Math.max(...d.map(x=>x.vol)))+" reps":fmt(Math.max(...d.map(x=>x.max)))+" kg"}</b><span>${body?"en 1 séance":"plus lourd"}</span></div></div>
       <p class="xlb">historique</p><div class="xhist">${hist}</div>`;
   }
   dc.innerHTML=`<div class="dlg xg${first?" xin":""}"><h2 class="ckt xtt">${esc(xgName)}</h2><p class="xsub">ton évolution sur ce mouvement</p>${body2}<button class="ckb k xok" id="xok">C'est bon</button></div>`;
@@ -1156,7 +1156,7 @@ function todayHtml(){
   if(doneT)return`<div class="tdy" style="--tg:linear-gradient(135deg,#34d399,#10b981)"><div class="k">${esc(kk)}<em>Fait ✓</em></div><h2>${esc(t)} bouclée</h2><p class="sub">${nSets(doneT)} séries · ${fmt(vol(doneT))} kg soulevés. Bien joué !</p>${nxt}<div class="hrow"><button class="hb1" id="new">Séance libre</button></div></div>`;
   const ex=planEx(t),l=lastByTitle(t);
   const li=ex.slice(0,6).map(n=>{const x=lastFor(n);const b=x?doneSets(x.e).reduce((m,s)=>!m||rm(num(s.w),num(s.r))>rm(num(m.w),num(m.r))?s:m,null):null;
-    return`<li>${esc(n)}<span class="${x?"":"nw"}">${x&&b?(num(b.w)?fmt(num(b.w))+" kg × "+num(b.r):num(b.r)+" reps"):"Nouveau"}</span></li>`}).join("");
+    return`<li>${esc(n)}<span class="${x?"":"nw"}">${x&&b?(num(b.w)?fmt(num(b.w))+" kg × "+fmt(num(b.r)):fmt(num(b.r))+" reps"):"Nouveau"}</span></li>`}).join("");
   const sub=ex.length?`${ex.length} exercice${ex.length>1?"s":""}${l?" · dernière fois "+esc(dateLbl(l).w+". "+dateLbl(l).j+" "+dateLbl(l).m):""}`:"Pas encore d'exercices : tu les ajoutes pendant la séance, ou dans ton programme.";
   return`<div class="tdy" style="--tg:${tgFor(t)}"><div class="k">${esc(kk)}<em>Aujourd'hui</em></div><h2>${esc(t)}</h2><p class="sub">${sub}</p>${li?`<ul>${li}${ex.length>6?`<li style="justify-content:center;color:var(--mut)">+ ${ex.length-6} autre${ex.length-6>1?"s":""}</li>`:""}</ul>`:""}
     <button class="big" data-plan="${esc(t)}">${PLAY_I}Lancer ${esc(t)}</button><div class="hrow"><button class="hb1" id="new">Autre séance</button><button class="hb2" data-planopen="1">Mon programme</button></div></div>`;
@@ -1289,7 +1289,7 @@ function renderHome(){
     :t&&!doneT?`<button class="big" data-plan="${esc(t)}">${PLAY_I}<span>Lancer ${esc(t)}<small>${lt?"avec les valeurs de "+esc(JL[pd(lt.date).getDay()].toLowerCase())+" dernier":"première fois, à toi de jouer"}</small></span></button>`
     :`<button class="big" id="new">${PLAY_I}<span>Commencer une séance${po?"<small>séance libre</small>":""}</span></button>`;
   const r=lastRecord();
-  const rec=r?`<button class="hrec" data-exg="${esc(r.name)}"><span class="hst">${STAR_S}</span><span><h3>${esc(r.k)}</h3><span class="tg">${esc(r.name)}</span></span><span class="hv"><b>${fmt(r.w)}</b><small>kg × ${r.r} · ${pd(r.date).getDate()} ${MO[pd(r.date).getMonth()]}</small></span></button>`
+  const rec=r?`<button class="hrec" data-exg="${esc(r.name)}"><span class="hst">${STAR_S}</span><span><h3>${esc(r.k)}</h3><span class="tg">${esc(r.name)}</span></span><span class="hv"><b>${fmt(r.w)}</b><small>kg × ${fmt(r.r)} · ${pd(r.date).getDate()} ${MO[pd(r.date).getMonth()]}</small></span></button>`
     :`<div class="hrec ghost"><span class="hst">${STAR_S}</span><span><h3>Ton premier record</h3><span class="mini">Valide une série : l'appli repère tes records toute seule.</span></span></div>`;
   app.innerHTML=`${megaHead("semaine")}
   <div class="hgrid">${fresh?emptyCards():hCards()}</div>
@@ -1393,17 +1393,17 @@ function renderProg(){
   const names=Object.keys(m).sort((a,b)=>m[b].length-m[a].length);
   app.innerHTML=`${megaHead("Progrès",1)}${mgCard()}<p class="mut" style="margin:14px 0 12px">Ton record sur chaque exercice. Touche une carte pour voir la courbe.</p>`+
   (names.length?names.map(n=>{
-    const h0=m[n],cur0=h0[h0.length-1],h=h0.filter(x=>x.body===cur0.body),last=h.slice(-8),top=Math.max(...h.map(x=>x.rm)),maxW=Math.max(...h.map(x=>x.max)),cur=h[h.length-1],B=cur.body,u=v=>B?Math.round(v)+" reps":fmt(v)+" kg";
+    const h0=m[n],cur0=h0[h0.length-1],h=h0.filter(x=>x.body===cur0.body),last=h.slice(-8),top=Math.max(...h.map(x=>x.rm)),maxW=Math.max(...h.map(x=>x.max)),cur=h[h.length-1],B=cur.body,u=v=>B?fmt(v)+" reps":fmt(v)+" kg";
     const g=h.length>1?(B?h[h.length-1].rm-h[0].rm:h[h.length-1].max-h[0].max):0;
-    return`<button class="pgc" data-exg="${esc(n)}"><div class="pgh"><span><h3>${esc(n)}</h3><span class="tg">${h.length} séance${h.length>1?"s":""}</span>${g>0?`<span class="tg gg">+${B?Math.round(g)+" reps":fmt(g)+" kg"}</span>`:""}</span><span class="hv"><b>${B?Math.round(top):fmt(maxW)}</b><small>${B?"reps · record":"kg · record"}</small></span></div>
+    return`<button class="pgc" data-exg="${esc(n)}"><div class="pgh"><span><h3>${esc(n)}</h3><span class="tg">${h.length} séance${h.length>1?"s":""}</span>${g>0?`<span class="tg gg">+${B?fmt(g)+" reps":fmt(g)+" kg"}</span>`:""}</span><span class="hv"><b>${B?fmt(top):fmt(maxW)}</b><small>${B?"reps · record":"kg · record"}</small></span></div>
       <div class="bars">${last.map(x=>{const d=pd(x.date);return`<div><span class="mut">${d.getDate()} ${MO[d.getMonth()]}</span><i class="${x.rm===top?"top":""}" style="width:${top?Math.max(4,x.rm/top*100):4}%"></i><span>${x.rm===top?`<span class='rstar'><svg viewBox='0 0 100 100'><path d='M50 0C53 42 58 47 100 50C58 53 53 58 50 100C47 58 42 53 0 50C42 47 47 42 50 0Z'/></svg></span> `:""}${u(x.rm)}</span></div>`}).join("")}</div>
-      <p class="mini" style="margin:10px 0 0">${B?"Meilleure série en reps":"Charge max estimée sur 1 rep"} · dernière : ${B?cur.r+" reps":fmt(cur.w)+" kg × "+cur.r}</p></button>`}).join(""):`<div class="empty">Termine quelques séries et ta progression par exercice s'affichera ici.</div>`);
+      <p class="mini" style="margin:10px 0 0">${B?"Meilleure série en reps":"Charge max estimée sur 1 rep"} · dernière : ${B?fmt(cur.r)+" reps":fmt(cur.w)+" kg × "+fmt(cur.r)}</p></button>`}).join(""):`<div class="empty">Termine quelques séries et ta progression par exercice s'affichera ici.</div>`);
 }
 function rowHtml(s,e,i,x,ph){
   const bw=ph&&!num(ph.w)&&num(ph.r),wv=bw&&!num(x.w)&&!/pdc/i.test(String(x.w))?"":x.w;
   return`<div class="row${x.done?" done":""}${e.rir?" rir":""}" data-e="${esc(e.id)}" data-i="${i}"><span class="n">${i+1}</span>
    <label class="fld w${bw?" bw":""}"><input inputmode="decimal" data-f="w" value="${esc(wv)}" placeholder="${bw?"PDC":esc(ph?.w??"")}" aria-label="Poids série ${i+1}"><u>kg</u></label>
-   <label class="fld r"><input inputmode="numeric" data-f="r" value="${esc(x.r)}" placeholder="${esc(ph?.r??"")}" aria-label="Répétitions série ${i+1}"><u>reps</u></label>
+   <label class="fld r"><input inputmode="decimal" data-f="r" value="${esc(x.r)}" placeholder="${esc(ph?.r??"")}" aria-label="Répétitions série ${i+1}"><u>reps</u></label>
    ${e.rir?`<label class="fld q"><input inputmode="numeric" data-f="q" class="q" value="${esc(x.q??"")}" placeholder="${esc(ph?.q??"")}" aria-label="Reps en réserve série ${i+1}"><u>RIR</u></label>`:""}
    <button class="ck" data-ck aria-label="Série terminée" aria-pressed="${!!x.done}">${CK}</button></div>`;
 }
