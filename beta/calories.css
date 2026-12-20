@@ -303,3 +303,25 @@ body.calmode,body.calmode html{background:#0d0e10}
 .k-pop.lt .k-pops span{color:#222}.k-pop.lt .k-pops b{background:#ece7ff;color:#4b2fe0}.k-pop.lt .k-pops i{background:#0000001f}
 .k-pop.lt .k-popl{background:#f2f1ed;color:#111}.k-pop.lt .k-popn{color:#77767e!important}
 @media (prefers-reduced-motion:reduce){.k-pop,.k-popc{transition:none}}
+/* saisie rapide : recherche + micro, favoris, mesures, copier, voix */
+.calx .k-qrow{display:flex;gap:8px}.calx .k-qrow input{flex:1}
+.calx .k-mic{flex:none;width:50px;border-radius:14px;border:0;background:var(--c-acc);color:#fff;display:grid;place-items:center}
+.calx .k-quick{display:block;width:100%;margin-top:14px;padding:12px;border-radius:14px;border:1px dashed #7a5cff66;background:none;color:#b9a8ff;font:700 14px Inter,sans-serif}
+.calx .k-favh{display:flex;align-items:center;gap:6px;color:#fbbf24}.calx .k-fst{color:#fbbf24;margin-right:5px;vertical-align:-3px}
+.calx .k-favb{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 14px;border-radius:12px;border:0;background:#fbbf241f;color:#fcd34d;font:700 14px Inter,sans-serif}
+.calx .k-favb.on{background:#fbbf24;color:#2a1d00}
+.calx .k-units button{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}.calx .k-units small{font-size:11px;font-weight:600;opacity:.7}
+.calx .k-qtyw{display:flex;align-items:center;gap:10px}.calx .k-qtyw input{flex:1}.calx .k-qtyw span{font-weight:700;white-space:nowrap}
+.calx .k-hier{flex:none;padding:8px 11px;border-radius:11px;border:0;background:#7a5cff26;color:#c4b5fd;font:700 13px Inter,sans-serif}
+.calx .k-mlact{gap:8px}.calx .k-mlact .k-add{flex:1}
+.calx .k-add.k-copym{background:#7a5cff26;color:#c4b5fd}
+.calx .k-copyd{margin:-4px 0 14px}
+.calx .k-bigmic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:64px;margin:4px 0 12px;border-radius:20px;border:0;background:var(--c-acc);color:#fff;font:800 17px Inter,sans-serif}
+.calx .k-bigmic.on{background:#ef4444;animation:kpulse 1.2s ease-in-out infinite}
+@keyframes kpulse{50%{transform:scale(.97);opacity:.85}}
+@media (prefers-reduced-motion:reduce){.calx .k-bigmic.on{animation:none}}
+.calx .k-vlist{margin-top:14px;padding:6px 14px}.calx .k-vl{padding:10px 0;border-top:1px solid var(--c-line)}.calx .k-vl:first-child{border-top:0}
+.calx .k-vlh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.calx .k-vlh small{flex:1}
+.calx .k-vx{width:30px;height:30px;border-radius:10px;border:0;background:#ff5d6c22;color:#ff8a95;font-size:18px}
+.calx select{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid var(--c-line);background:#0f0f12;color:var(--c-ink);font:15px Inter,sans-serif}
+.calx .k-guess{font-style:normal;color:#fbbf24}
