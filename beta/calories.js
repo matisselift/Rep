@@ -999,7 +999,7 @@ function openVoice(meal, listen) {
       rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = true;
       const base = vt.value ? vt.value.replace(/\s*$/, ", ") : "";
       rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; vt.value = base + t.trim(); };
-      rec.onerror = () => { stop(); if (!bd.querySelector(".k-verr")) mc.insertAdjacentHTML("afterend", `<p class="k-note k-verr">Micro indisponible ici. Utilise le micro du clavier.</p>`); };
+      rec.onerror = ev => { stop(); bd.querySelector(".k-verr")?.remove(); mc.insertAdjacentHTML("afterend", `<p class="k-note k-verr">${ev?.error === "not-allowed" ? "Micro bloqué : autorise-le dans ton navigateur, ou utilise le clavier." : "Utilise le clavier."}</p>`); vt.focus(); };
       rec.onend = () => { if (rec) { stop(); if (vt.value.trim()) analyse(); } };
       try { rec.start(); mc.classList.add("on"); mc.querySelector("span").textContent = "J'écoute… touche pour finir"; } catch { stop(); }
     };
@@ -1020,7 +1020,7 @@ function openVoice(meal, listen) {
       lines = parseMeal(vt.value).map(p => { const L = {raw: p.raw, food: p.food, p, opts: resolveLine(p), sel: 0}; if (L.opts.length) setFood(L, 0); return L; });
       draw();
     };
-    bd.querySelector("#an").addEventListener("click", () => { stop(); analyse(); });
+    bd.querySelector("#an").addEventListener("click", () => { stop(); if (!vt.value.trim()) { vr.innerHTML = `<p class="k-note">Écris d'abord ce que tu as mangé.</p>`; return vt.focus(); } analyse(); });
     vr.addEventListener("change", e => {
       const sv = e.target.closest("[data-vs]"); if (sv) { setFood(lines[+sv.dataset.vs], +sv.value); draw(); }
       const gv = e.target.closest("[data-vg]"); if (gv) { const L = lines[+gv.dataset.vg]; L.g = num(gv.value) || 0; L.u = null; L.guess = false; draw(); }
