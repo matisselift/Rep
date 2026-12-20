@@ -151,7 +151,8 @@ function realTdee() {
   return {ok: true, tdee: Math.round((avg - slope * 7700) / 10) * 10, avg: Math.round(avg), slope, wk: slope * 7, logged: logged.length, nw: ws.length};
 }
 // eau : boissons notées (ml) ; repère EFSA = 2,5 L (homme) / 2 L (femme) d'eau totale, dont ~80 % par les boissons
-const waterGoal = () => +C.profile?.wgoal > 0 ? Math.round(+C.profile.wgoal * 1000) : (C.profile?.sex === "f" ? 1600 : 2000);
+const wSet = () => +(C.profile ? C.profile.wgoal : C.wgoal) > 0;
+const waterGoal = () => wSet() ? Math.round(+(C.profile ? C.profile.wgoal : C.wgoal) * 1000) : (C.profile?.sex === "f" ? 1600 : 2000);
 const drop = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2.5c-.3 0-.6.2-.8.4C9 5.6 5 10.7 5 14.5a7 7 0 0 0 14 0c0-3.8-4-8.9-6.2-11.6-.2-.2-.5-.4-.8-.4z"/></svg>`;
 const dumb = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>`;
 const moon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>`;
@@ -308,7 +309,7 @@ function renderJour() {
   h += `</div>`;
   {
     const wml = dayOf(day).water || 0, wg = waterGoal(), fw = Math.round(t.water || 0);
-    h += `<div class="k-cc k-water"><div class="k-row"><span class="k-wic">${drop}</span><div><small class="k-mut">Eau bue</small><div class="k-wl">${(wml / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})}<span> / ${(wg / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})} L</span></div></div></div><div class="k-wbts"><button class="k-wbt k-wm" data-wa="-250" aria-label="Retirer 250 ml"${wml ? "" : " disabled"}>−</button><button class="k-wbt" data-wa="250">+250<small>ml</small></button><button class="k-wbt" data-wa="500">+500<small>ml</small></button><button class="k-wbt" data-wa="750">+750<small>ml</small></button></div>${bar(wml, wg, "#38bdf8")}<p class="k-note" style="margin:8px 0 0">${C.profile?.wgoal ? "Ton objectif (Objectifs)." : "Repère EFSA pour les boissons, modifiable dans Objectifs."}${fw >= 50 ? ` Les aliments notés apportent en plus environ ${(Math.round(fw / 50) * 50).toLocaleString("fr-FR")} ml.` : ""}</p></div>`;
+    h += `<div class="k-cc k-water"><div class="k-row"><span class="k-wic">${drop}</span><div><small class="k-mut">Eau bue</small><div class="k-wl">${(wml / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})}<span> / ${(wg / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})} L</span></div></div><span class="k-sp"></span><button class="k-wset" data-wgoal>Objectif</button></div><div class="k-wbts"><button class="k-wbt k-wm" data-wa="-250" aria-label="Retirer 250 ml"${wml ? "" : " disabled"}>−</button><button class="k-wbt" data-wa="250">+250<small>ml</small></button><button class="k-wbt" data-wa="500">+500<small>ml</small></button><button class="k-wbt" data-wa="750">+750<small>ml</small></button></div>${bar(wml, wg, "#38bdf8")}<p class="k-note" style="margin:8px 0 0">${wSet() ? "Ton objectif." : "Repère EFSA pour les boissons. Touche « Objectif » pour mettre le tien."}${fw >= 50 ? ` Les aliments notés apportent en plus environ ${(Math.round(fw / 50) * 50).toLocaleString("fr-FR")} ml.` : ""}</p></div>`;
   }
   if (items.length) {
     const si = sexIdx(), refs = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && refOf(n[0], si));
@@ -326,7 +327,7 @@ const EQMAIN = [
   ["haafw", "Faite sur des sportifs, sans masse grasse. Bien si tu t'entraînes beaucoup sans connaître ton taux."],
 ];
 function renderObj() {
-  const p = Object.assign({mode: "calc", sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, eq: "mifflin", bf: "", mk: "", mp: "", mc: "", mf: "", micro: {}}, C.profile || {});
+  const p = Object.assign({mode: "calc", sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, eq: "mifflin", bf: "", mk: "", mp: "", mc: "", mf: "", micro: {}, wgoal: C.wgoal || ""}, C.profile || {});
   p.micro ||= {};
   const g = goals(), si = p.sex === "f" ? 1 : 0;
   const seg = (name, opts, cur) => `<div class="k-seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
@@ -526,6 +527,7 @@ root.addEventListener("click", e => {
   const mn = t.closest("[data-min]"), mx = t.closest("[data-max]");
   if (mn || mx) { C.ui ||= {}; C.ui.min ||= {}; if (mn) C.ui.min[mn.dataset.min] = 1; else delete C.ui.min[mx.dataset.max]; save(); return renderJour(); }
   const sm = t.closest("[data-savem]"); if (sm) return openSaveMeal(sm.dataset.savem);
+  if (t.closest("[data-wgoal]")) return openWaterGoal();
   const wa = t.closest("[data-wa]"); if (wa) { const D = dayOf(day); D.water = Math.max(0, (D.water || 0) + +wa.dataset.wa); if (!D.water) delete D.water; save(); return renderJour(); }
   if (t.closest("[data-tr]")) { const D = dayOf(day), nv = !isTrain(day); if (nv === !!trainAuto(day)) delete D.tr; else D.tr = nv; save(); return renderJour(); }
   const gd = t.closest("[data-goday]"); if (gd) { day = gd.dataset.goday; cview = "jour"; renderCal(); return window.scrollTo(0, 0); }
@@ -791,6 +793,23 @@ function openBarcode(meal) {
     })();
     bd.querySelector("#go").addEventListener("click", () => go());
     bd.querySelector("#code").addEventListener("keydown", e => { if (e.key === "Enter") go() });
+  });
+}
+function openWaterGoal() {
+  let v = waterGoal();
+  const L = x => (x / 1000).toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  sheet("Objectif d'eau", `<p class="k-mut" style="margin-top:0">Ce que tu veux boire par jour. Repère EFSA : ${C.profile?.sex === "f" ? "1,6" : "2"} L de boissons.</p>
+    <div class="k-wstep"><button type="button" class="k-wbt k-wm" data-ws="-250" aria-label="Moins 250 ml">−</button><div><b id="wv">${L(v)}</b><span>L par jour</span></div><button type="button" class="k-wbt k-wm" data-ws="250" aria-label="Plus 250 ml">+</button></div>
+    <label>Ou tape une valeur (L)</label><input id="wi" type="number" inputmode="decimal" step="0.05" value="${v / 1000}">
+    <button class="k-btn k-ok k-full" id="ok" style="margin-top:14px">Enregistrer</button>
+    ${wSet() ? `<button class="k-btn k-gh k-full" id="wr" style="margin-top:8px">Revenir au repère EFSA</button>` : ""}`, (bd, close) => {
+    const wv = bd.querySelector("#wv"), wi = bd.querySelector("#wi");
+    const set = x => { v = Math.min(8000, Math.max(250, Math.round(x / 50) * 50)); wv.textContent = L(v); };
+    bd.querySelectorAll("[data-ws]").forEach(b => b.addEventListener("click", () => { set(v + +b.dataset.ws); wi.value = v / 1000; }));
+    wi.addEventListener("input", () => { const x = parseFloat(wi.value.replace(",", ".")); if (x > 0) set(x * 1000); });
+    const done = w => { if (C.profile) C.profile.wgoal = w; else C.wgoal = w; save(); close(); renderJour(); };
+    bd.querySelector("#ok").addEventListener("click", () => done(v / 1000));
+    bd.querySelector("#wr")?.addEventListener("click", () => done(""));
   });
 }
 function openCustom(meal) {
