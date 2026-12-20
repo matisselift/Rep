@@ -191,6 +191,7 @@ function setMode(m, anim) {
     if (tc) tc.content = m === "cal" ? "#0b0b0d" : "#f2f1ed";
     if (m === "cal") renderCal();
     window.scrollTo(0, 0);
+    setTimeout(() => impPop(m), 900);
   };
   try { localStorage.setItem(MKEY, m) } catch { }
   if (!anim || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
@@ -964,6 +965,28 @@ function impToast(t) {
   requestAnimationFrame(() => d.classList.add("on")); setTimeout(() => { d.classList.remove("on"); setTimeout(() => d.remove(), 400); }, 3200);
 }
 try { const tt = sessionStorage.getItem("rep.imptoast"); if (tt) { sessionStorage.removeItem("rep.imptoast"); setTimeout(() => impToast(tt), 900); } } catch { }
+// gros pop-up à la 1re ouverture de chaque mode (clé nouvelle = réaffiché une fois pour tout le monde)
+function impPop(m) {
+  const K = "rep.imppop." + m;
+  try { if (localStorage.getItem(K)) return; } catch { return; }
+  if ((localStorage.getItem(MKEY) || "perf") !== m || document.querySelector(".csheet, .k-pop, dialog[open]")) return;
+  try { localStorage.setItem(K, "1"); } catch { }
+  const perf = m === "perf", o = document.createElement("div");
+  o.className = "k-pop" + (perf ? " lt" : "");
+  o.innerHTML = `<div class="k-popc" role="dialog" aria-modal="true" aria-labelledby="kpt">
+    <span class="k-popi"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg></span>
+    <small class="k-popt">Nouveau</small>
+    <h2 id="kpt">Tu viens d'une<br>autre appli<span>?</span></h2>
+    <p>${perf ? "Ramène tes anciennes séances (Hevy, Strong, notes…) en quelques captures d'écran. Rien à retaper." : "Ramène ton journal FatSecret ou MyFitnessPal et tes pesées en quelques captures d'écran. Rien à retaper."}</p>
+    <div class="k-pops"><span><b>1</b>Tes captures</span><i></i><span><b>2</b>Ton IA</span><i></i><span><b>3</b>Tu valides</span></div>
+    <button class="k-popb" data-pgo>Importer mes données</button>
+    <button class="k-popl" data-pno>Plus tard</button>
+    <p class="k-popn">Toujours possible ensuite depuis ${perf ? "l'Historique" : "Objectifs"}.</p></div>`;
+  document.body.append(o);
+  requestAnimationFrame(() => o.classList.add("on"));
+  const close = go => { o.classList.remove("on"); setTimeout(() => o.remove(), 300); if (go) setTimeout(() => openImport(m), 150); };
+  o.addEventListener("click", e => { if (e.target.closest("[data-pgo]")) close(true); else if (e.target.closest("[data-pno]") || e.target === o) close(false); });
+}
 // côté Perfs : un bouton à côté de Exporter / Importer
 new MutationObserver(() => {
   const b = document.getElementById("bki");
