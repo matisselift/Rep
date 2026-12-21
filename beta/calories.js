@@ -922,8 +922,8 @@ function openSplit() {
   const pc = x => Math.round(x * 10) / 10, pcs = x => pc(x).toLocaleString("fr-FR");
   const draw = () => {
     const sh = {prot: shares("prot"), fat: shares("fat")}, tot = c => Object.values(sh[c]).reduce((a, b) => a + b, 0);
-    return `<p class="k-mut" style="margin-top:0">Quelle part de tes protéines et lipides du jour tu prévois à chaque repas. Ex. un pré-entraînement presque que glucides : mets-le bas. Les repas que tu ne touches pas se partagent le reste.</p>
-      ${mealsList().map(([k, l]) => `<div class="k-cc k-spl"><b>${esc(l)}</b>${NU.map(([c, n, col]) => `<div class="k-splr"><span style="color:${col}">${n}</span><button type="button" class="k-wbt" data-sp="${k}:${c}:-5" aria-label="Moins">−</button><em>${pcs(sh[c][k])} %${g ? `<i>${Math.round(g[c] * sh[c][k] / 100)} g</i>` : ""}</em><button type="button" class="k-wbt" data-sp="${k}:${c}:5" aria-label="Plus">+</button></div>`).join("")}</div>`).join("")}
+    return `<p class="k-mut" style="margin-top:0">Quelle part de tes protéines et lipides du jour tu prévois à chaque repas. Ex. un pré-entraînement presque que glucides : mets-le bas. Touche un chiffre pour le taper au %. Les repas que tu ne touches pas se partagent le reste.</p>
+      ${mealsList().map(([k, l]) => `<div class="k-cc k-spl"><b>${esc(l)}</b>${NU.map(([c, n, col]) => `<div class="k-splr"><span style="color:${col}">${n}</span><button type="button" class="k-wbt" data-sp="${k}:${c}:-5" aria-label="Moins">−</button><em><span class="k-spi"><input type="number" inputmode="numeric" min="0" max="100" data-spv="${k}:${c}" value="${pc(sh[c][k])}" aria-label="${n} en %"> %</span>${g ? `<i>${Math.round(g[c] * sh[c][k] / 100)} g</i>` : ""}</em><button type="button" class="k-wbt" data-sp="${k}:${c}:5" aria-label="Plus">+</button></div>`).join("")}</div>`).join("")}
       ${NU.map(([c, n]) => { const t = pc(tot(c)); return t !== 100 ? `<p class="k-warn">${n} : ${pcs(t)} % au total, ${t > 100 ? "tu dépasses ton objectif du jour" : "il manque " + pcs(100 - t) + " %"}.</p>` : ""; }).join("")}
       <button type="button" class="k-btn k-soft k-full" data-speq style="margin-top:6px">Répartir également</button>`;
   };
@@ -937,6 +937,14 @@ function openSplit() {
         C.split ||= {}; C.split[k] ||= {};
         C.split[k][c] = Math.min(100, Math.max(0, Math.round((cur + +d) / 5) * 5));
       }
+      save(); bd.innerHTML = draw(); renderJour();
+    });
+    // valeur tapée à la main (au %, pas seulement par 5)
+    bd.addEventListener("change", e => {
+      const x = e.target.closest("[data-spv]"); if (!x) return;
+      const [k, c] = x.dataset.spv.split(":"), v = parseFloat(String(x.value).replace(",", "."));
+      if (isNaN(v)) return;
+      C.split ||= {}; C.split[k] ||= {}; C.split[k][c] = Math.min(100, Math.max(0, Math.round(v)));
       save(); bd.innerHTML = draw(); renderJour();
     });
   });
