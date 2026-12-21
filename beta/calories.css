@@ -325,3 +325,21 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx .k-vx{width:30px;height:30px;border-radius:10px;border:0;background:#ff5d6c22;color:#ff8a95;font-size:18px}
 .calx select{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid var(--c-line);background:#0f0f12;color:var(--c-ink);font:15px Inter,sans-serif}
 .calx .k-guess{font-style:normal;color:#fbbf24}
+/* réglages */
+.calx .k-setb{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:12px;border:0;background:var(--c-acc);color:#fff;font:700 13px Inter,sans-serif}
+.calx .k-presets{gap:8px;margin:0 0 4px}.calx .k-presets .k-btn{flex:1;padding:11px}
+.calx .k-setl{padding:4px 14px}
+.calx .k-sw{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--c-line);cursor:pointer}.calx .k-sw:first-child{border-top:0}
+.calx .k-sw span{flex:1;display:flex;flex-direction:column}.calx .k-sw b{font-size:15px}.calx .k-sw small{font-size:12.5px;color:var(--c-mut)}
+.calx .k-sw input{position:absolute;opacity:0;width:1px;height:1px}
+.calx .k-sw i{flex:none;position:relative;width:50px;height:30px;border-radius:30px;background:#ffffff26;transition:background .2s}
+.calx .k-sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.calx .k-sw input:checked+i{background:#22c55e}.calx .k-sw input:checked+i::after{transform:translateX(20px)}
+.calx .k-sw input:focus-visible+i{outline:2px solid var(--c-acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.calx .k-sw i,.calx .k-sw i::after{transition:none}}
+/* répartition par repas */
+.calx .k-rpm{display:flex;gap:12px;margin-top:6px}.calx .k-rpm>span{flex:1;min-width:0}
+.calx .k-rpm em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--c-ink)}.calx .k-rpm em i{font-style:normal;font-weight:500;color:var(--c-mut)}
+.calx .k-rpm .k-bar{height:5px;margin-top:3px}
+.calx .k-mhd>.k-row{position:relative;z-index:3}
+.calx label.k-sw{color:var(--c-ink);margin:0;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none}.calx .k-sw small{color:var(--c-mut)}
