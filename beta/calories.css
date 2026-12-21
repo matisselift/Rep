@@ -350,3 +350,6 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx .k-warn{color:#facc15;font-size:13px;margin:8px 0 0}
 .calx .k-splr .k-wbt{background:#8b74ff;color:#fff;min-width:38px;padding:0}
 .calx .k-spl,.calx .k-spl *{animation:none!important}
+.calx .k-spi{display:inline-flex;align-items:baseline;gap:2px;font-weight:800}
+.calx .k-spi input{width:54px;padding:4px 2px;margin:0;text-align:right;font:800 17px "Inter Tight",Inter,sans-serif;background:transparent;border:0;border-bottom:1.5px dashed #8b74ff;border-radius:0;color:var(--c-ink);-moz-appearance:textfield}
+.calx .k-spi input::-webkit-outer-spin-button,.calx .k-spi input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
