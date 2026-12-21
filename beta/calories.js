@@ -175,10 +175,12 @@ const setBtn = `<button class="k-setb" data-settings>${gear}<span>Réglages</spa
 function openSettings() {
   const draw = () => `<p class="k-mut" style="margin-top:0">Coupe ce qui ne te sert pas pour un suivi plus simple. Tes données sont gardées, tu peux tout réactiver.</p>
     <div class="k-row k-presets"><button type="button" class="k-btn k-soft" data-preset="simple">Mode simple</button><button type="button" class="k-btn k-soft" data-preset="all">Tout activer</button></div>
-    ${OPTS.map(([g, L]) => `<p class="k-mg">${g}</p><div class="k-cc k-setl">${L.map(([k, l, d]) => `<label class="k-sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${on(k) ? " checked" : ""}><i></i></label>`).join("")}</div>`).join("")}`;
+    ${OPTS.map(([g, L]) => `<p class="k-mg">${g}</p><div class="k-cc k-setl">${L.map(([k, l, d]) => `<label class="k-sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${on(k) ? " checked" : ""}><i></i></label>`).join("")}</div>`).join("")}
+    <p class="k-mg">Un bug ? Une idée ?</p><button type="button" class="k-btn k-acc k-full" data-fb>Nous écrire</button>`;
   sheet("Réglages", draw(), bd => {
     bd.addEventListener("change", e => { const x = e.target.closest("[data-opt]"); if (!x) return; C.set ||= {}; if (x.checked) delete C.set[x.dataset.opt]; else C.set[x.dataset.opt] = false; save(); renderCal(); });
     bd.addEventListener("click", e => {
+      if (e.target.closest("[data-fb]")) return window.repFeedback?.("cal");
       const pr = e.target.closest("[data-preset]"); if (!pr) return;
       C.set = {}; if (pr.dataset.preset === "simple") for (const [, L] of OPTS) for (const [k] of L) if (!["hier", "mesures"].includes(k)) C.set[k] = false;
       save(); bd.innerHTML = draw(); renderCal();
