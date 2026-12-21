@@ -921,16 +921,6 @@ body.reording{overscroll-behavior:none}
 .bk div{display:flex;gap:8px;margin-top:12px}.bk button{flex:1;height:44px;border-radius:14px;border:0;color:#fff;font-weight:800;font-size:14px;transition:transform .16s}
 .bk button:active{transform:scale(.95)}.bk1{background:#dcf3e7!important;color:#0b6b45!important}.bk2{background:#ece7ff!important;color:#4b2fe0!important}
 
-.bk .fbo{background:var(--acc)!important;color:#fff!important}
-.fbw{position:fixed;inset:0;z-index:10000;background:#0008;display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}.fbw.in{opacity:1}
-.fbp{width:100%;max-width:520px;background:#fff;color:#111114;border-radius:26px 26px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .22s cubic-bezier(.2,.8,.2,1);font-family:Inter,sans-serif}.fbw.in .fbp{transform:none}
-.fbp h3{margin:0;font:800 30px/1 "Inter Tight",Inter,sans-serif;letter-spacing:-.03em}.fbm{color:#6b6c7b;font-size:14px;margin:6px 0 12px}.fbs{font-size:12px;margin:8px 0 0}
-.fbk{display:flex;gap:6px;margin-bottom:10px}.fbk button{transition:none;flex:1;height:40px;border-radius:12px;border:1.4px solid #1111141c;background:#f6f5f1;color:#111114;font-weight:700;font-size:14px}.fbk button.on{background:#6a4cff;border-color:#6a4cff;color:#fff}
-.fbp textarea,.fbp input{display:block;width:100%;box-sizing:border-box;border-radius:14px;border:1.4px solid #1111142e;background:#fff;color:inherit;font:16px Inter,sans-serif;padding:12px;margin-top:8px;resize:vertical}
-.fbe{color:#e11d48;font-size:13px;font-weight:600;margin:8px 0 0}.fbb{display:flex;gap:8px;margin-top:14px}.fbb button{flex:1;height:50px;border-radius:16px;border:0;font-weight:800;font-size:15px}.fb0{background:#f1f0ec;color:#111114}.fb1{background:#6a4cff;color:#fff}.fb1:disabled{opacity:.6}
-.fbok{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#16a36a;color:#fff;margin-bottom:12px}
-.fbd .fbp{background:#111114;color:#f4f3ef;border:1.4px solid #f4f3ef33;border-bottom:0}.fbd .fbm{color:#a1a1ad}.fbd .fbk button{background:#1c1c21;border-color:#ffffff22;color:#f4f3ef}.fbd .fbk button.on{background:#8b74ff;border-color:#8b74ff}.fbd .fbp textarea,.fbd .fbp input{background:#1c1c21;border-color:#ffffff2a}.fbd .fb0{background:#24242a;color:#f4f3ef}.fbd .fb1{background:#8b74ff}
-@media (prefers-reduced-motion:reduce){.fbw,.fbp{transition:none}}
 .stt span{display:block}.stsw{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-weight:700;font-size:14px;cursor:pointer}
 .stsw span{margin:0!important;color:var(--k)!important;font-size:14px!important}
 .stsw input{position:absolute;opacity:0;pointer-events:none}.stsw i{width:48px;height:28px;border-radius:999px;background:#d3d1ca;position:relative;transition:background .2s;flex:none}
@@ -1131,38 +1121,6 @@ function repStat(kind,sets){if(!stOn()||location.protocol!=="https:")return;
   try{fetch(ST_U,{method:"POST",keepalive:true,headers:{apikey:ST_K,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({device:stDev(),kind,sets:kind==="done"?Math.min(200,Math.max(0,sets|0)):null,v:"web1"})}).catch(()=>{})}catch{}}
 function stOpen(){const d=today();if(localStorage.getItem("rep.statday")===d)return;localStorage.setItem("rep.statday",d);repStat("open")}
 if(window.__PWA){window.repStat=repStat;stOpen();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")stOpen()})}
-/* ---------- nous écrire (bug, idée) : Supabase rep-stats, table rep_feedback, insertion seule ---------- */
-function repFeedback(app){
-  if(document.getElementById("fbw"))return;
-  const w=document.createElement("div");w.id="fbw";w.className="fbw"+(app==="cal"?" fbd":"");
-  let kind="bug";
-  w.innerHTML=`<div class="fbp" role="dialog" aria-modal="true" aria-labelledby="fbt"><h3 id="fbt">Nous écrire</h3><p class="fbm">Un bug, une idée, un truc qui manque : on lit tout.</p>
-    <div class="fbk">${[["bug","Un bug"],["idee","Une idée"],["autre","Autre"]].map(([k,l])=>`<button type="button" data-fbk="${k}"${k===kind?' class="on"':""}>${l}</button>`).join("")}</div>
-    <textarea id="fbx" maxlength="2000" rows="5" placeholder="Raconte ce qui s'est passé (quel écran, ce que tu as fait…)"></textarea>
-    <input id="fbc" maxlength="200" placeholder="Pour te répondre : insta, mail… (facultatif)">
-    <p class="fbm fbs">On reçoit aussi le type d'appareil et la version de l'appli, rien d'autre.</p>
-    <p class="fbe" id="fbe" hidden></p>
-    <div class="fbb"><button type="button" class="fb0" data-fbx>Annuler</button><button type="button" class="fb1" id="fbgo">Envoyer</button></div></div>`;
-  document.body.append(w);requestAnimationFrame(()=>w.classList.add("in"));
-  const x=w.querySelector("#fbx"),err=w.querySelector("#fbe"),go=w.querySelector("#fbgo");
-  const close=()=>{w.classList.remove("in");setTimeout(()=>w.remove(),220)};
-  x.addEventListener("input",()=>{err.hidden=true});
-  w.addEventListener("click",async e=>{
-    if(e.target===w||e.target.closest("[data-fbx]"))return close();
-    const k=e.target.closest("[data-fbk]");if(k){kind=k.dataset.fbk;w.querySelectorAll("[data-fbk]").forEach(b=>b.classList.toggle("on",b===k));if(kind==="idee")x.placeholder="Ton idée pour améliorer Rep";else if(kind==="bug")x.placeholder="Raconte ce qui s'est passé (quel écran, ce que tu as fait…)";else x.placeholder="Ton message";return}
-    if(e.target.closest("#fbgo")){
-      const msg=x.value.trim();if(msg.length<3){err.textContent="Écris quelques mots avant d'envoyer.";err.hidden=false;return x.focus()}
-      go.disabled=true;go.textContent="Envoi…";
-      const info=[location.pathname.includes("/beta/")?"beta":"web1",innerWidth+"x"+innerHeight,navigator.userAgent].join(" | ").slice(0,300);
-      try{const r=await fetch("https://ljsdtvtktspkyufoteeu.supabase.co/rest/v1/rep_feedback",{method:"POST",headers:{apikey:"sb_publishable_5ZN56r13Myss4weSrihJLQ_E559JQw6","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({device:stDev(),app:app==="cal"?"cal":"perf",kind,msg,contact:w.querySelector("#fbc").value.trim()||null,info})});
-        if(!r.ok)throw 0;
-        w.querySelector(".fbp").innerHTML=`<div class="fbok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Merci, c'est reçu</h3><p class="fbm">${w.querySelector("#fbc")?.value?"On te répond dès que possible.":"Ton message nous aide à améliorer Rep."}</p><div class="fbb"><button type="button" class="fb1" data-fbx>Fermer</button></div>`;
-      }catch{go.disabled=false;go.textContent="Envoyer";err.textContent="Pas envoyé : vérifie ta connexion et réessaie.";err.hidden=false}
-    }
-  });
-}
-window.repFeedback=repFeedback;
-document.addEventListener("click",e=>{if(e.target.closest("#fbo"))repFeedback("perf")});
 /* ---------- programme (semaine ou cycle) ---------- */
 const PK="gymlog.plan",MON0="2024-01-01";
 const JL=["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],WL=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
@@ -1324,6 +1282,16 @@ function calTap(t){let on=false;try{on=localStorage.getItem("rep.calint")==="1"}
   try{window.repStat&&repStat("cal")}catch{}
   const tmp=document.createElement("div");tmp.innerHTML=calCard();t.replaceWith(tmp.firstElementChild);
   toast(CHK_T,"Merci, c'est noté","Ça m'aide à savoir si je dois la sortir vite.")}
+function allDone(s){let n=0;for(const e of s.exercises)for(const x of e.sets){if(!x.done)return false;n++}return n>0}
+function lastSetAt(s){let t=0;for(const e of s.exercises)for(const x of e.sets)if(x.done&&+x.t>t)t=+x.t;return t}
+function finishSess(s,at){if(s.pausedAt){s.startedAt+=Date.now()-s.pausedAt;s.pausedAt=null}s.endedAt=Date.now();try{window.repStat&&repStat("done",nSets(s))}catch{}if(at&&at>s.startedAt)s.endedAt=at;save(s);stopT();go("home");setTimeout(()=>recap(s),450)}
+const staleAsked=new Set();
+function staleCheck(){const a=active();if(!a||a.endedAt||a.pausedAt||staleAsked.has(a.id)||dlg.open)return;
+  const ls=lastSetAt(a),ref=Math.max(ls,a.startedAt||0);if(!ref||Date.now()-ref<3*3600e3)return;staleAsked.add(a.id);
+  const at=ls||Math.min(Date.now(),(a.startedAt||Date.now())+3600e3),d=new Date(at),hh=String(d.getHours()).padStart(2,"0")+"h"+String(d.getMinutes()).padStart(2,"0");
+  const h=Math.round((Date.now()-(a.startedAt||ref))/3600e3);
+  ask("Séance oubliée ?",`« ${a.title||"Ta séance"} » est ouverte depuis ${h} h. On la termine à ${ls?"ta dernière série":"une heure après le début"} (${hh}) ?`,"Oui, terminer",()=>finishSess(a,at),"Non")}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(staleCheck,600)});
 function renderHome(){
   const a=active(),past=sorted().filter(s=>s.endedAt),po=planOn(),fresh=!past.length&&!po&&!a;
   const td=today(),t=po?pFor(td):null,doneT=t&&past.find(s=>s.date===td&&same(s.title,t)),lt=t&&lastByTitle(t);
@@ -1345,6 +1313,7 @@ function renderHome(){
   ${past.length?`<div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div><div class="list">${past.slice(0,4).map(card).join("")}</div>`:""}
   ${mode==="db"?"":window.__PWA?bkNudge():`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
   if($("#gch"))initChart();
+  setTimeout(staleCheck,700);
 }
 let gro=null,gpts=[];
 function series(){
@@ -1382,7 +1351,7 @@ function renderHist(){
   const all=sorted();
   const byM={};for(const s of all){const d=pd(s.date);const k=MO[d.getMonth()]+" "+d.getFullYear();(byM[k]=byM[k]||[]).push(s)}
   app.innerHTML=`${megaHead("Historique",1)}<p class="mut" style="margin:-4px 0 6px">${all.length} séance${all.length>1?"s":""}</p>`+
-   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div><div class="bk stt"><b>Statistiques anonymes</b><span>Pour améliorer Rep, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</span><label class="stsw"><span>Partager ces stats</span><input type="checkbox" id="stsw"${stOn()?" checked":""}><i></i></label></div><div class="bk fbbk"><b>Un bug ? Une idée ?</b><span>Écris-nous directement depuis l'appli, on lit tout.</span><div><button class="fbo" id="fbo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M4 5h16v11H8l-4 4z"/></svg> Nous écrire</button></div></div>`:"");
+   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div><div class="bk stt"><b>Statistiques anonymes</b><span>Pour améliorer Rep, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</span><label class="stsw"><span>Partager ces stats</span><input type="checkbox" id="stsw"${stOn()?" checked":""}><i></i></label></div>`:"");
 }
 
 /* ---------- séries par muscle ---------- */
@@ -1526,8 +1495,8 @@ function updSum(){const s=S.get(openId),el=$("#sum");if(s&&el)el.textContent=`${
 const dlg=$("#dlg"),dc=$("#dlgc");let dlgT=0;
 {let h=null;Object.defineProperty(dlg,"onclose",{get:()=>h,set:f=>{h=f},configurable:true});dlg.addEventListener("close",()=>{const f=h;h=null;if(f)f()});
  const sm=HTMLDialogElement.prototype.showModal.bind(dlg);dlg.showModal=()=>{clearTimeout(dlgT);dlg.classList.remove("closing");if(!dlg.open){sm();const a=document.activeElement;if(a&&a.tagName==="BUTTON"&&dlg.contains(a)){dlg.tabIndex=-1;dlg.focus({preventScroll:true})}}}}
-function ask(title,text,ok,fn){
-  dc.innerHTML=`<h2>${esc(title)}</h2><p style="margin:0">${esc(text)}</p><div style="display:flex;gap:10px"><button class="btn" id="dno" style="flex:1">Annuler</button><button class="btn pri" id="dok" style="flex:1">${esc(ok)}</button></div>`;
+function ask(title,text,ok,fn,no){
+  dc.innerHTML=`<h2>${esc(title)}</h2><p style="margin:0">${esc(text)}</p><div style="display:flex;gap:10px"><button class="btn" id="dno" style="flex:1">${esc(no||"Annuler")}</button><button class="btn pri" id="dok" style="flex:1">${esc(ok)}</button></div>`;
   $("#dno").onclick=()=>dlg.close();$("#dok").onclick=e=>{e.currentTarget.onclick=null;dlg.close();fn()};dlg.showModal();
 }
 function pick(cb){
@@ -2205,7 +2174,7 @@ document.addEventListener("click",ev=>{
   if(t.id==="addex")return pick(addEx);
   if(t.id==="clkpause"){togPause(s);return}
   if(t.id==="clkopen"||t.id==="clkmore"){openClock();return}
-  if(t.id==="end")return ask("Terminer la séance ?",nSets(s)?`${nSets(s)} séries validées, ${fmt(vol(s))} kg soulevés.`:"Aucune série cochée pour l'instant.","Terminer",()=>{if(s.pausedAt){s.startedAt+=Date.now()-s.pausedAt;s.pausedAt=null}s.endedAt=Date.now();try{window.repStat&&repStat("done",nSets(s))}catch{}save(s);stopT();go("home");setTimeout(()=>recap(s),450)});
+  if(t.id==="end")return ask("Terminer la séance ?",nSets(s)?`${nSets(s)} séries validées, ${fmt(vol(s))} kg soulevés.`:"Aucune série cochée pour l'instant.","Terminer",()=>finishSess(s));
   if(t.id==="del")return ask("Supprimer cette séance ?","Elle disparaîtra de l'historique et des progrès.","Supprimer",()=>{remove(s.id);stopT();go(s.endedAt?"hist":"home")});
   if(t.dataset.fiche)return openFiche(t.dataset.fiche);
   if(t.dataset.exo||(t.dataset.nxs&&t.dataset.go)){FX[s.id]=t.dataset.exo||t.dataset.go;const x=$("#exs");const run=()=>{x.innerHTML=exsHtml(s);s.exercises.forEach(e=>markCur(x.querySelector(`.ex[data-ex="${CSS.escape(e.id)}"]`),e));const o=x.querySelector(".ex.open");if(o){if(!RM.matches)o.classList.add("new");const y=o.getBoundingClientRect().top+scrollY-70;if(Math.abs(y-scrollY)>40)window.scrollTo({top:y,behavior:RM.matches?"auto":"smooth"})}};if(document.startViewTransition&&!RM.matches){try{VT(run);return}catch{}}run();return}
@@ -2222,11 +2191,13 @@ document.addEventListener("click",ev=>{
     box.insertAdjacentHTML("beforeend",rowHtml(s,e,i,e.sets[i],prev[i]||prev[prev.length-1]));box.lastElementChild.classList.add("new");exProg(s,e);return}
   if(t.hasAttribute("data-ck")){
     const r=t.closest(".row"),e=s.exercises.find(e=>e.id===r.dataset.e),x=e&&e.sets[+r.dataset.i];if(!x)return;
-    x.done=!x.done;
+    x.done=!x.done;if(x.done)x.t=Date.now();
     if(x.done){for(const f of["w","r"]){const inp=r.querySelector(`[data-f=${f}]`);if(!inp.value&&inp.placeholder){inp.value=inp.placeholder;x[f]=inp.placeholder}}if(!s.endedAt)startT(true)}
     r.classList.toggle("done",x.done);t.setAttribute("aria-pressed",String(x.done));save(s);updSum();
     if(x.done){burst(t);try{navigator.vibrate&&navigator.vibrate(12)}catch{}const v=num(x.w)?rm(num(x.w),num(x.r)):0,bb=bestBefore(e.name,s.id);const mine=Math.max(0,...e.sets.filter(y=>y!==x&&y.done&&num(y.w)).map(y=>rm(num(y.w),num(y.r))));if(v&&bb&&v>bb&&v>mine){toast(`<span class='rstar'><svg viewBox='0 0 100 100'><path d='M50 0C53 42 58 47 100 50C58 53 53 58 50 100C47 58 42 53 0 50C42 47 47 42 50 0Z'/></svg></span>`,"Nouveau record !",e.name+" · "+fmt(num(x.w))+" kg × "+num(x.r));burst(t,["#ffd166","#ffb020","#fff"])}}
     exProg(s,e);
+    if(x.done&&!s.endedAt&&allDone(s)){const sid=s.id;setTimeout(()=>{const z=S.get(sid);if(!z||z.endedAt||!allDone(z)||dlg.open||view!=="sess")return;
+      ask("Séance terminée ?","Tous tes exercices sont validés. Tu veux terminer la séance ?","Oui, terminer",()=>finishSess(z),"Non")},900)}
   }
 });
 document.addEventListener("input",ev=>{
@@ -2318,7 +2289,7 @@ function drawClock(){const s=S.get(openId);const w=$("#tpw");if(!s||!w)return;co
     if(c==="close")dlg.close()}}
 
 /* ---------- démarrage ---------- */
-function norm(d,id){const s=JSON.parse(JSON.stringify(d||{}));s.id=id;s.exercises=Array.isArray(s.exercises)?s.exercises.filter(e=>e&&e.name).map(e=>({id:String(e.id||"e"+uid()),name:String(e.name),rir:!!e.rir,...(typeof e.note==="string"?{note:e.note.slice(0,300)}:{}),sets:Array.isArray(e.sets)?e.sets.map(x=>({w:x?.w??"",r:x?.r??"",q:x?.q??"",done:!!x?.done})):[]})):[];s.date=/^\d{4}-\d{2}-\d{2}$/.test(s.date)?s.date:today();return s}
+function norm(d,id){const s=JSON.parse(JSON.stringify(d||{}));s.id=id;s.exercises=Array.isArray(s.exercises)?s.exercises.filter(e=>e&&e.name).map(e=>({id:String(e.id||"e"+uid()),name:String(e.name),rir:!!e.rir,...(typeof e.note==="string"?{note:e.note.slice(0,300)}:{}),sets:Array.isArray(e.sets)?e.sets.map(x=>({w:x?.w??"",r:x?.r??"",q:x?.q??"",done:!!x?.done,...(x&&+x.t?{t:+x.t}:{})})):[]})):[];s.date=/^\d{4}-\d{2}-\d{2}$/.test(s.date)?s.date:today();return s}
 function useLocal(msg){
   if(mode==="db")return;mode="local";const a=lsAll();for(const k in a)S.set(k,norm(a[k],k));loaded=true;setSt(msg);render();
 }
