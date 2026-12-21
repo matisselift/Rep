@@ -367,14 +367,15 @@ function renderJour() {
       `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
   // repas en lignes fines ; un tap déplie les aliments
   const ml = mealsList(), D0 = dayOf(day), yd = addD(day, -1), hier = {};
-  // répartition : objectif du jour ÷ nombre de repas (moyenne par repas)
-  const rpm = g && on("rep") ? {prot: g.prot / ml.length, fat: g.fat / ml.length} : null;
+  // répartition : part de l'objectif du jour réglée par repas (sinon partagée également)
+  const shP = shares("prot"), shL = shares("fat");
+  const rpmOf = k => g && on("rep") && shP[k] != null ? {prot: g.prot * shP[k] / 100, fat: g.fat * shL[k] / 100} : null;
   if (on("hier") && day === iso(new Date())) for (const [k] of ml) if (C.days[yd]?.meals?.[k]?.length) hier[k] = 1;
   const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || (k === "imp" ? "Importé" : "Ancien repas")]);
   h += `<div class="k-cc k-meals">`;
   for (const [k, l] of [...ml, ...orph]) {
-    const its = D0.meals[k] || [], mt = totals(its).t, op = its.length && mopen[k];
-    h += `<div class="k-ml${op ? " op" : ""}"><button class="k-mlh" ${its.length ? `data-mo="${k}"` : `data-add="${k}"`}><span class="k-mlt"><b>${esc(l)}</b><small>${its.length ? esc(its.map(i => i.name.split(",")[0]).join(", ")) : "Rien de noté"}</small>${its.length && rpm ? `<span class="k-rpm">${[["prot", "P", "var(--c-p)"], ["fat", "L", "var(--c-l)"]].map(([c, lt, col]) => `<span><em>${lt} ${fmt(mt[c] || 0)}<i> / ${Math.round(rpm[c])} g</i></em>${bar(mt[c] || 0, rpm[c], col)}</span>`).join("")}</span>` : ""}</span>${its.length ? `<span class="k-mlk">${fmt(mt.kcal || 0, "kcal")}<small> kcal</small></span>` : ""}</button>${!its.length && hier[k] ? `<button class="k-hier" data-hier="${k}">Comme hier</button>` : ""}<button class="k-plus" data-add="${k}" aria-label="Ajouter à ${esc(l)}">+</button></div>`;
+    const its = D0.meals[k] || [], mt = totals(its).t, op = its.length && mopen[k], rpm = rpmOf(k);
+    h += `<div class="k-ml${op ? " op" : ""}"><button class="k-mlh" ${its.length ? `data-mo="${k}"` : `data-add="${k}"`}><span class="k-mlt"><b>${esc(l)}</b><small>${its.length ? esc(its.map(i => i.name.split(",")[0]).join(", ")) : "Rien de noté"}</small>${its.length && rpm ? `<span class="k-rpm">${[["prot", "P", "var(--c-p)"], ["fat", "L", "var(--c-l)"]].map(([c, lt, col]) => `<span><em>${lt} ${fmt(mt[c] || 0)}<i> / ${Math.round(rpm[c])} g</i></em>${rpm[c] ? bar(mt[c] || 0, rpm[c], col) : ""}</span>`).join("")}</span>` : ""}</span>${its.length ? `<span class="k-mlk">${fmt(mt.kcal || 0, "kcal")}<small> kcal</small></span>` : ""}</button>${!its.length && hier[k] ? `<button class="k-hier" data-hier="${k}">Comme hier</button>` : ""}<button class="k-plus" data-add="${k}" aria-label="Ajouter à ${esc(l)}">+</button></div>`;
     if (op) {
       h += `<div class="k-mlb">`;
       its.forEach((it, i) => {
@@ -383,6 +384,7 @@ function renderJour() {
       h += `<div class="k-row k-mlact"><button class="k-add k-savem" data-savem="${k}">Enregistrer ce repas</button>${day !== iso(new Date()) ? `<button class="k-add k-copym" data-copym="${k}">Copier vers aujourd'hui</button>` : ""}</div></div>`;
     }
   }
+  if (g && on("rep") && items.length) h += `<button class="k-add k-splb" data-split>Régler la répartition protéines / lipides</button>`;
   h += `</div>`;
   if (items.length && day !== iso(new Date())) h += `<button class="k-btn k-soft k-full k-copyd" data-copyd>Copier toute la journée vers aujourd'hui</button>`;
   if (on("eau")) {
@@ -444,6 +446,7 @@ function renderObj() {
     <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
     <button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Mes repas : ${mealsList().length} par jour, renommer ou en ajouter</button>
+    ${on("rep") ? `<button class="k-btn k-soft k-full" data-split style="margin:0 0 12px">Répartition protéines / lipides par repas</button>` : ""}
     <button class="k-btn k-soft k-full k-impb" data-import style="margin:0 0 12px">${upI} Importer mes données d'une autre appli</button>
     ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>${g.real ? `Base : ta maintenance réelle, ${fmt(g.real, "kcal")} kcal (onglet Suivi)<br>` : ""}${trOn() ? `Entraînement ${C.profile.trp ? "+" + C.profile.trp : "±0"} kcal · repos ${C.profile.trm ? "−" + C.profile.trm : "±0"} kcal<br>` : ""}Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">${g.real ? "Calculée avec ton journal et ta balance." : "C'est une estimation de départ. Après 2 à 3 semaines de journal et de pesées, l'onglet Suivi calcule ta vraie maintenance."}</p></div>` : ""}`;
   const f = root.querySelector("#objf");
@@ -598,6 +601,7 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  if (t.closest("[data-split]")) return openSplit();
   if (t.closest("[data-settings]")) return openSettings();
   if (t.closest("[data-import]")) return openImport("cal");
   if (t.closest("[data-micros]")) return openMicros();
@@ -903,6 +907,38 @@ function openBarcode(meal) {
     })();
     bd.querySelector("#go").addEventListener("click", () => go());
     bd.querySelector("#code").addEventListener("keydown", e => { if (e.key === "Enter") go() });
+  });
+}
+// part (en %) de l'objectif du jour pour chaque repas : celle réglée par l'utilisateur,
+// sinon le reste partagé également entre les repas non réglés (marche pour n'importe quel nombre de repas)
+function shares(c) {
+  const ml = mealsList(), sp = C.split || {}, set = k => sp[k]?.[c] != null;
+  const used = ml.reduce((a, [k]) => a + (set(k) ? sp[k][c] : 0), 0), free = ml.filter(([k]) => !set(k)).length;
+  const rest = free ? Math.max(0, 100 - used) / free : 0;
+  return Object.fromEntries(ml.map(([k]) => [k, set(k) ? sp[k][c] : rest]));
+}
+function openSplit() {
+  const g = goals(day), NU = [["prot", "Protéines", "var(--c-p)"], ["fat", "Lipides", "var(--c-l)"]];
+  const pc = x => Math.round(x * 10) / 10, pcs = x => pc(x).toLocaleString("fr-FR");
+  const draw = () => {
+    const sh = {prot: shares("prot"), fat: shares("fat")}, tot = c => Object.values(sh[c]).reduce((a, b) => a + b, 0);
+    return `<p class="k-mut" style="margin-top:0">Quelle part de tes protéines et lipides du jour tu prévois à chaque repas. Ex. un pré-entraînement presque que glucides : mets-le bas. Les repas que tu ne touches pas se partagent le reste.</p>
+      ${mealsList().map(([k, l]) => `<div class="k-cc k-spl"><b>${esc(l)}</b>${NU.map(([c, n, col]) => `<div class="k-splr"><span style="color:${col}">${n}</span><button type="button" class="k-wbt" data-sp="${k}:${c}:-5" aria-label="Moins">−</button><em>${pcs(sh[c][k])} %${g ? `<i>${Math.round(g[c] * sh[c][k] / 100)} g</i>` : ""}</em><button type="button" class="k-wbt" data-sp="${k}:${c}:5" aria-label="Plus">+</button></div>`).join("")}</div>`).join("")}
+      ${NU.map(([c, n]) => { const t = pc(tot(c)); return t !== 100 ? `<p class="k-warn">${n} : ${pcs(t)} % au total, ${t > 100 ? "tu dépasses ton objectif du jour" : "il manque " + pcs(100 - t) + " %"}.</p>` : ""; }).join("")}
+      <button type="button" class="k-btn k-soft k-full" data-speq style="margin-top:6px">Répartir également</button>`;
+  };
+  sheet("Répartition par repas", draw(), bd => {
+    bd.addEventListener("click", e => {
+      const b = e.target.closest("[data-sp]"), eq = e.target.closest("[data-speq]");
+      if (!b && !eq) return;
+      if (eq) delete C.split;
+      else {
+        const [k, c, d] = b.dataset.sp.split(":"), cur = shares(c)[k];
+        C.split ||= {}; C.split[k] ||= {};
+        C.split[k][c] = Math.min(100, Math.max(0, Math.round((cur + +d) / 5) * 5));
+      }
+      save(); bd.innerHTML = draw(); renderJour();
+    });
   });
 }
 function openWaterGoal() {
