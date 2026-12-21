@@ -1,6 +1,6 @@
-# Fusionne toute seule une PR de Claude si elle ne touche QUE le dossier beta/.
-# Tout autre changement (appli publique, ce fichier compris) attend le clic de Matisse.
-name: Fusion auto de la bêta
+# Fusionne toute seule une PR de Claude (branche claude/*), appli publique comprise (choix de Matisse, 21/12).
+# Seule exception : une PR qui touche .github/ (ces automatismes) attend le clic de Matisse.
+name: Fusion auto des PR de Claude
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -21,12 +21,12 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       REPO: ${{ github.repository }}
     steps:
-      - name: Vérifier que seul beta/ change
+      - name: Vérifier que la PR ne touche pas .github/
         run: |
           files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
           echo "$files"
-          if [ -z "$files" ] || echo "$files" | grep -qv '^beta/'; then
-            echo "La PR touche autre chose que beta/ : pas de fusion auto."; exit 0
+          if [ -z "$files" ] || echo "$files" | grep -q '^\.github/'; then
+            echo "La PR touche .github/ : pas de fusion auto."; exit 0
           fi
           echo "OK=1" >> "$GITHUB_ENV"
       - name: Fusionner
