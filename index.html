@@ -1423,7 +1423,7 @@ function renderNewbieHome(){const po=planOn(),td=today(),t=po?pFor(td):null;
 
 /* ---------- visite guidée ---------- */
 let TOUR=null;
-function tourSteps(){const l=[{sel:"#td2",h:"Ta séance du jour",p:"Chaque jour, l'appli te prépare la bonne séance. Un tap et c'est lancé."},
+function tourSteps(){const l=[{sel:document.querySelector("#td2")?"#td2":"#app .hero .big",h:"Ta séance du jour",p:"Chaque jour, l'appli te prépare la bonne séance. Un tap et c'est lancé."},
   {demo:1,h:"Tape, coche, c'est noté",p:"Tes kg et tes reps, puis la coche verte. Tout s'enregistre tout seul, et la prochaine fois tes chiffres seront déjà là."}];
   if(document.querySelector("#app .wk"))l.push({sel:"#app .wk",h:"Ta semaine",p:"Touche un jour pour changer la séance prévue, ou « Mon programme » pour tout revoir."});
   l.push({sel:'nav button[data-v="prog"]',h:"Tes progrès",p:"Records, courbe de progression et séries par muscle : tout arrive ici après tes séances.",pad:4});return l}
@@ -1432,6 +1432,9 @@ function startTour(){if(view!=="home"){go("home");setTimeout(startTour,600);retu
   TOUR={i:0,l:tourSteps()};const el=document.createElement("div");el.className="tour";el.id="tour";el.innerHTML=`<div class="sp"></div><div class="bu" role="dialog" aria-modal="true" aria-live="polite"></div>`;document.body.appendChild(el);
   el.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.tn==="next"){if(TOUR.i>=TOUR.l.length-1)endTour();else{TOUR.i++;drawTour()}}else if(b.dataset.tn==="skip")endTour()});
   drawTour()}
+let tourTried=false;
+function tourAuto(){if(tourTried)return;let seen=false;try{seen=localStorage.getItem(TOURK)==="1"}catch{}if(seen)return;tourTried=true;
+  const go2=(n)=>setTimeout(()=>{if(TOUR||view!=="home")return;if(dlg.open){if(n<20)go2(n+1);return}startTour()},n?1500:1400);go2(0)}
 function endTour(){const e=$("#tour");if(e)e.remove();TOUR=null;try{localStorage.setItem(TOURK,"1")}catch{}window.scrollTo({top:0,behavior:RM.matches?"auto":"smooth"})}
 function drawTour(){const e=$("#tour");if(!e||!TOUR)return;const S0=TOUR.l[TOUR.i],n=TOUR.l.length,last=TOUR.i===n-1,sp=e.querySelector(".sp"),bu=e.querySelector(".bu");
   const old=e.querySelector(".demo");if(old)old.remove();
@@ -1469,6 +1472,7 @@ function renderHome(){
   ${mode==="db"?"":window.__PWA?bkNudge():`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
   if($("#gch"))initChart();
   setTimeout(staleCheck,700);
+  tourAuto();
 }
 let gro=null,gpts=[];
 function series(){
