@@ -164,7 +164,28 @@ function trainAuto(d) {
   return "";
 }
 const isTrain = d => { const o = C.days[d]?.tr; return o === true || o === false ? o : !!trainAuto(d); };
-const trOn = () => !!(C.profile?.tr && (+C.profile.trp || +C.profile.trm));
+// réglages : chaque option est active sauf si l'utilisateur l'a coupée (C.set[clé] = false)
+const on = k => C.set?.[k] !== false;
+const OPTS = [
+  ["Journal", [["micro", "Micronutriments", "Ligne du journal, micros des aliments perso et des objectifs"], ["eau", "Eau bue", "Carte Eau du journal"], ["rep", "Répartition par repas", "Barres protéines et lipides sous chaque repas"], ["tr", "Jours d'entraînement et de repos", "Objectif différent selon les séances"], ["hier", "Bouton « Comme hier »", "Recopier le repas de la veille en un tap"]]],
+  ["Ajout d'aliments", [["mesures", "Mesures de cuisine", "Cuillères, œuf, scoop, tranche…"], ["voix", "Saisie à la voix", "Bouton micro à côté de la recherche"], ["rapide", "Ajout rapide", "Juste des kcal et des macros"], ["cru", "Badges Cru / Cuit", "Sur les aliments"]]],
+  ["Suivi", [["maint", "Maintenance réelle", "Calculée avec ton poids et ton journal"], ["week", "Carte Semaine", "Total et moyenne de la semaine"]]]];
+const gear = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+const setBtn = `<button class="k-setb" data-settings>${gear}<span>Réglages</span></button>`;
+function openSettings() {
+  const draw = () => `<p class="k-mut" style="margin-top:0">Coupe ce qui ne te sert pas pour un suivi plus simple. Tes données sont gardées, tu peux tout réactiver.</p>
+    <div class="k-row k-presets"><button type="button" class="k-btn k-soft" data-preset="simple">Mode simple</button><button type="button" class="k-btn k-soft" data-preset="all">Tout activer</button></div>
+    ${OPTS.map(([g, L]) => `<p class="k-mg">${g}</p><div class="k-cc k-setl">${L.map(([k, l, d]) => `<label class="k-sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${on(k) ? " checked" : ""}><i></i></label>`).join("")}</div>`).join("")}`;
+  sheet("Réglages", draw(), bd => {
+    bd.addEventListener("change", e => { const x = e.target.closest("[data-opt]"); if (!x) return; C.set ||= {}; if (x.checked) delete C.set[x.dataset.opt]; else C.set[x.dataset.opt] = false; save(); renderCal(); });
+    bd.addEventListener("click", e => {
+      const pr = e.target.closest("[data-preset]"); if (!pr) return;
+      C.set = {}; if (pr.dataset.preset === "simple") for (const [, L] of OPTS) for (const [k] of L) if (!["hier", "mesures"].includes(k)) C.set[k] = false;
+      save(); bd.innerHTML = draw(); renderCal();
+    });
+  });
+}
+const trOn = () => on("tr") && !!(C.profile?.tr && (+C.profile.trp || +C.profile.trm));
 function goals(d) {
   const g = goalsBase();
   if (!g || !d || !trOn()) return g;
@@ -331,7 +352,7 @@ function openMicros() {
 function renderJour() {
   const g = goals(day), items = allItems(day), T = totals(items), t = T.t;
   const kc = t.kcal || 0;
-  let h = `<div class="k-mhd"><small>Ton journal</small><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
+  let h = `<div class="k-mhd"><div class="k-row"><small>Ton journal</small><span class="k-sp"></span>${setBtn}</div><h1 class="k-mega">Calories<span>.</span></h1></div><div class="k-dnav"><button data-d="-1" aria-label="Jour précédent">‹</button><b>${dLabel(day)}</b><button data-d="1" aria-label="Jour suivant">›</button></div>`;
   if (!g) h += `<div class="k-cc"><h3>Commence par ton objectif</h3><p class="k-mut">Âge, taille, poids, activité : l'appli calcule tes calories et tes macros. Tu peux tout modifier.</p><button class="k-btn k-acc k-full" data-cv-go="obj">Définir mon objectif</button><button class="k-btn k-soft k-full" data-import style="margin-top:8px">Tu viens d'une autre appli ? Importer tes données</button></div>`;
   if (g && trOn()) {
     const tr = g.train, o = C.days[day]?.tr, why = o === true || o === false ? "choisi par toi" : trainAuto(day) || "pas de séance prévue";
@@ -346,12 +367,14 @@ function renderJour() {
       `<div><small>${l}</small><b>${fmt(t[c] || 0)}</b><span class="k-mut"> ${g ? "/ " + g[c] : ""} g</span>${g ? bar(t[c] || 0, g[c], col) : ""}</div>`).join("")}</div></div>`;
   // repas en lignes fines ; un tap déplie les aliments
   const ml = mealsList(), D0 = dayOf(day), yd = addD(day, -1), hier = {};
-  if (day === iso(new Date())) for (const [k] of ml) if (C.days[yd]?.meals?.[k]?.length) hier[k] = 1;
+  // répartition : objectif du jour ÷ nombre de repas (moyenne par repas)
+  const rpm = g && on("rep") ? {prot: g.prot / ml.length, fat: g.fat / ml.length} : null;
+  if (on("hier") && day === iso(new Date())) for (const [k] of ml) if (C.days[yd]?.meals?.[k]?.length) hier[k] = 1;
   const orph = Object.keys(D0.meals || {}).filter(k => (D0.meals[k] || []).length && !ml.some(m => m[0] === k)).map(k => [k, MEALS0.find(m => m[0] === k)?.[1] || (k === "imp" ? "Importé" : "Ancien repas")]);
   h += `<div class="k-cc k-meals">`;
   for (const [k, l] of [...ml, ...orph]) {
     const its = D0.meals[k] || [], mt = totals(its).t, op = its.length && mopen[k];
-    h += `<div class="k-ml${op ? " op" : ""}"><button class="k-mlh" ${its.length ? `data-mo="${k}"` : `data-add="${k}"`}><span class="k-mlt"><b>${esc(l)}</b><small>${its.length ? esc(its.map(i => i.name.split(",")[0]).join(", ")) : "Rien de noté"}</small></span>${its.length ? `<span class="k-mlk">${fmt(mt.kcal || 0, "kcal")}<small> kcal</small></span>` : ""}</button>${!its.length && hier[k] ? `<button class="k-hier" data-hier="${k}">Comme hier</button>` : ""}<button class="k-plus" data-add="${k}" aria-label="Ajouter à ${esc(l)}">+</button></div>`;
+    h += `<div class="k-ml${op ? " op" : ""}"><button class="k-mlh" ${its.length ? `data-mo="${k}"` : `data-add="${k}"`}><span class="k-mlt"><b>${esc(l)}</b><small>${its.length ? esc(its.map(i => i.name.split(",")[0]).join(", ")) : "Rien de noté"}</small>${its.length && rpm ? `<span class="k-rpm">${[["prot", "P", "var(--c-p)"], ["fat", "L", "var(--c-l)"]].map(([c, lt, col]) => `<span><em>${lt} ${fmt(mt[c] || 0)}<i> / ${Math.round(rpm[c])} g</i></em>${bar(mt[c] || 0, rpm[c], col)}</span>`).join("")}</span>` : ""}</span>${its.length ? `<span class="k-mlk">${fmt(mt.kcal || 0, "kcal")}<small> kcal</small></span>` : ""}</button>${!its.length && hier[k] ? `<button class="k-hier" data-hier="${k}">Comme hier</button>` : ""}<button class="k-plus" data-add="${k}" aria-label="Ajouter à ${esc(l)}">+</button></div>`;
     if (op) {
       h += `<div class="k-mlb">`;
       its.forEach((it, i) => {
@@ -362,11 +385,11 @@ function renderJour() {
   }
   h += `</div>`;
   if (items.length && day !== iso(new Date())) h += `<button class="k-btn k-soft k-full k-copyd" data-copyd>Copier toute la journée vers aujourd'hui</button>`;
-  {
+  if (on("eau")) {
     const wml = dayOf(day).water || 0, wg = waterGoal(), fw = Math.round(t.water || 0);
     h += `<div class="k-cc k-water"><div class="k-row"><span class="k-wic">${drop}</span><div><small class="k-mut">Eau bue</small><div class="k-wl">${(wml / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})}<span> / ${(wg / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})} L</span></div></div><span class="k-sp"></span><button class="k-wset" data-wgoal>Objectif</button></div><div class="k-wbts"><button class="k-wbt k-wm" data-wa="-250" aria-label="Retirer 250 ml"${wml ? "" : " disabled"}>−</button><button class="k-wbt" data-wa="250">+250<small>ml</small></button><button class="k-wbt" data-wa="500">+500<small>ml</small></button><button class="k-wbt" data-wa="750">+750<small>ml</small></button></div>${bar(wml, wg, "#38bdf8")}<p class="k-note" style="margin:8px 0 0">${wSet() ? "Ton objectif." : "Repère EFSA pour les boissons. Touche « Objectif » pour mettre le tien."}${fw >= 50 ? ` Les aliments notés apportent en plus environ ${(Math.round(fw / 50) * 50).toLocaleString("fr-FR")} ml.` : ""}</p></div>`;
   }
-  if (items.length) {
+  if (items.length && on("micro")) {
     const si = sexIdx(), refs = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && refOf(n[0], si));
     const ok = refs.filter(n => (t[n[0]] || 0) >= refOf(n[0], si)).length, unk = refs.filter(n => T.unk[n[0]]).length;
     h += `<button class="k-cc k-microl" data-micros><span><b>Micronutriments</b><small>${ok}/${refs.length} repères atteints${unk ? ` · <em>${unk} incomplets</em>` : ""}</small></span><i>›</i></button>`;
@@ -390,7 +413,7 @@ function renderObj() {
   const eqBtn = (id, desc) => `<button type="button" data-v="${id}" aria-pressed="${id === p.eq}"><b>${eqName(id)}</b>${desc ? `<span>${desc}</span>` : ""}</button>`;
   const others = EQS.filter(e => !EQMAIN.some(m => m[0] === e[0]));
   const microIn = GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input name="mi_${c}" type="number" inputmode="decimal" step="any" placeholder="${REF[c]?.[si] ?? "—"}" value="${esc(p.micro[c] || "")}"></div>`).join("")).join("");
-  root.innerHTML = `<div class="k-mhd"><small>Ton besoin du jour</small><h1 class="k-mega sm">Objectifs<span>.</span></h1></div><form class="k-cc" id="objf" novalidate>
+  root.innerHTML = `<div class="k-mhd"><div class="k-row"><small>Ton besoin du jour</small><span class="k-sp"></span>${setBtn}</div><h1 class="k-mega sm">Objectifs<span>.</span></h1></div><form class="k-cc" id="objf" novalidate>
     ${seg("mode", [["calc", "Calculer mon besoin"], ["manu", "Je saisis mes besoins"]], p.mode).replace('class="k-seg"', 'class="k-seg k-tabs"')}
     <div data-part="calc"${p.mode === "calc" ? "" : " hidden"}>
       <label>Sexe</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex)}
@@ -410,7 +433,7 @@ function renderObj() {
       <div class="k-grid3"><div><label>Protéines (g)</label><input name="mp" type="number" inputmode="decimal" value="${esc(p.mp)}" placeholder="obligatoire"></div><div><label>Glucides (g)</label><input name="mc" type="number" inputmode="decimal" value="${esc(p.mc)}" placeholder="obligatoire"></div><div><label>Lipides (g)</label><input name="mf" type="number" inputmode="decimal" value="${esc(p.mf)}" placeholder="obligatoire"></div></div>
       <p class="k-note" id="mchk" style="margin:8px 0 0"></p>
       <label>Sexe (pour les repères micros)</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex).replace('data-seg="sex"', 'data-seg="sex2"')}
-      <details class="k-more"${Object.keys(p.micro).length ? " open" : ""}><summary>Micronutriments (facultatif)</summary><p class="k-note">Remplis seulement ceux que tu suis. Vide = repère ANSES (en gris) quand il existe.</p>${microIn}</details>
+      <details class="k-more"${Object.keys(p.micro).length ? " open" : ""}${on("micro") ? "" : " hidden"}><summary>Micronutriments (facultatif)</summary><p class="k-note">Remplis seulement ceux que tu suis. Vide = repère ANSES (en gris) quand il existe.</p>${microIn}</details>
     </div>
     <details class="k-more k-ext"${p.tr || p.wgoal ? " open" : ""}><summary>Jours d'entraînement et eau</summary>
       <label>Objectif différent les jours d'entraînement</label>${seg("tr", [["", "Non, le même"], ["1", "Oui"]], p.tr ? "1" : "")}
@@ -535,7 +558,7 @@ function renderPoids() {
     if (wedit === d) return `<form class="k-wrow k-wed" data-wd="${d}"><span>${dLabel(d)}</span><input name="v" type="number" inputmode="decimal" step="0.1" value="${C.weights[d]}"><button class="k-btn k-ok" type="submit">OK</button><button class="k-btn k-del" type="button" data-wdel="${d}">Suppr.</button></form>`;
     return `<button class="k-wrow" data-wedit="${d}"><span>${dLabel(d)}</span><b>${kg(C.weights[d])} kg</b><small class="${dv > 0 ? "up" : dv < 0 ? "dn" : ""}">${dv == null ? "" : (dv > 0 ? "+" : dv < 0 ? "−" : "±") + kg(Math.abs(dv))}</small><i>Modifier</i></button>`;
   }).join("");
-  root.innerHTML = `<div class="k-mhd"><small>Poids et semaine</small><h1 class="k-mega sm">Suivi<span>.</span></h1></div>
+  root.innerHTML = `<div class="k-mhd"><div class="k-row"><small>Poids et semaine</small><span class="k-sp"></span>${setBtn}</div><h1 class="k-mega sm">Suivi<span>.</span></h1></div>
     <div class="k-cc"><form id="wf">
       <div class="k-dstep"><button type="button" class="k-ar" data-wstep="-1" aria-label="Jour précédent">‹</button><button type="button" class="k-dlab" data-wcal><b>${dLabel(wday)}</b><small>${wday === today ? new Date().toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) : C.weights[wday] ? "déjà pesé : " + kg(C.weights[wday]) + " kg" : "Toucher pour le calendrier"}</small></button><button type="button" class="k-ar" data-wstep="1"${wday >= today ? " disabled" : ""} aria-label="Jour suivant">›</button></div>
       ${wcal ? wCalendar(today) : ""}
@@ -545,8 +568,8 @@ function renderPoids() {
       <div class="k-seg k-per" style="margin:12px 0 4px">${[[30, "1 mois"], [90, "3 mois"], [180, "6 mois"], [0, "Tout"]].map(([v, l]) => `<button type="button" data-wper="${v}" aria-pressed="${v === wper}">${l}</button>`).join("")}</div>
       ${pts.length > 1 ? wChart(pts) : `<p class="k-mut" style="margin:14px 0 4px">Note ton poids au moins deux jours pour voir la courbe.</p>`}</div>
     ${rows ? `<div class="k-cc"><h3 style="margin-bottom:6px">Historique des pesées</h3><p class="k-note" style="margin:0 0 6px">Touche une pesée pour la corriger ou la supprimer.</p>${rows}</div>` : ""}
-    ${maintCard()}
-    ${weekStrip(goals(), wkref || today, true)}`;
+    ${on("maint") ? maintCard() : ""}
+    ${on("week") ? weekStrip(goals(), wkref || today, true) : ""}`;
   const setW = (d, v) => { C.weights[d] = v; if (C.profile && d === Object.keys(C.weights).sort().at(-1)) C.profile.weight = v; save(); };
   root.querySelector("#wf").addEventListener("submit", e => {
     e.preventDefault(); const fd = new FormData(e.target), v = parseFloat(String(fd.get("w")).replace(",", ".")), d = wday;
@@ -575,6 +598,7 @@ root.addEventListener("click", e => {
   const d = t.closest("[data-d]"); if (d) { const x = new Date(day + "T12:00"); x.setDate(x.getDate() + +d.dataset.d); day = iso(x); return renderJour() }
   const go = t.closest("[data-cv-go]"); if (go) { cview = go.dataset.cvGo; return renderCal() }
   if (t.closest("[data-meals]")) return openMeals();
+  if (t.closest("[data-settings]")) return openSettings();
   if (t.closest("[data-import]")) return openImport("cal");
   if (t.closest("[data-micros]")) return openMicros();
   const mo = t.closest("[data-mo]"); if (mo) { mopen[mo.dataset.mo] = !mopen[mo.dataset.mo]; return renderJour(); }
@@ -614,7 +638,7 @@ const W = w => new RegExp(`(?<![\\p{L}])(${w})(?![\\p{L}])`, "iu");
 const RAW = W("cru|crue|crus|crues"), COOKED = W("cuit|cuite|cuits|cuites|bouilli|bouillie|grillé|grillée|grillés|grillées|rôti|rôtie|poêlé|poêlée|frit|frite|frits|braisé|braisée|vapeur|au four|sauté|sautée|à l'eau|cuisiné|cuisinée");
 const ICO_RAW = `<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zm0 0l7-7"/></svg>`;
 const ICO_COOK = `<svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 2.5-1-3 0-6 1-8z"/></svg>`;
-const stateTag = (name, sub = "") => { const c = COOKED.test(name) || (!RAW.test(name) && COOKED.test(sub)), r = RAW.test(name) || (!COOKED.test(name) && RAW.test(sub)); return c && !r ? `<span class="k-st k-cook">${ICO_COOK}Cuit</span>` : r && !c ? `<span class="k-st k-raw">${ICO_RAW}Cru</span>` : ""; };
+const stateTag = (name, sub = "") => { if (!on("cru")) return ""; const c = COOKED.test(name) || (!RAW.test(name) && COOKED.test(sub)), r = RAW.test(name) || (!COOKED.test(name) && RAW.test(sub)); return c && !r ? `<span class="k-st k-cook">${ICO_COOK}Cuit</span>` : r && !c ? `<span class="k-st k-raw">${ICO_RAW}Cru</span>` : ""; };
 const srcTag = x => x.src === "sup" ? `<span class="k-tag k-sup">${x.type === "creme_de_riz" ? "Crème de riz" : "Complément"}</span>` : x.src === "off" ? `<span class="k-tag k-off">Produit</span>` : x.src === "perso" ? `<span class="k-tag">Perso</span>` : "";
 const resRow = x => `<div class="k-res" data-pick="${esc(x.id)}"><div class="k-it k-nm" style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${isFav(x.id) ? `<span class="k-fst">${star(true)}</span>` : ""}${stateTag(x.name, x.sub)}${esc(x.name)}${srcTag(x)}</div><small class="k-mut">${esc(x.sub || "")}</small></div><span class="k-mut">${fmt(x.n.kcal?.[0], "kcal")} kcal</span></div>`;
 
@@ -673,10 +697,10 @@ function openSaveMeal(k) {
 
 function openAdd(meal) {
   sheet("Ajouter un aliment", `
-    <div class="k-qrow"><input id="q" type="search" placeholder="Rechercher : riz, poulet, whey, crème de riz…" autocomplete="off"><button type="button" class="k-mic" id="vo" aria-label="Dire ce que j'ai mangé">${mic}</button></div>
+    <div class="k-qrow"><input id="q" type="search" placeholder="Rechercher : riz, poulet, whey, crème de riz…" autocomplete="off">${on("voix") ? `<button type="button" class="k-mic" id="vo" aria-label="Dire ce que j'ai mangé">${mic}</button>` : ""}</div>
     <div class="k-row" style="margin:10px 0"><button class="k-btn k-gh" id="bc" style="flex:1">Code-barres</button><button class="k-btn k-gh" id="pe" style="flex:1">Aliment perso</button></div>
     <div id="rs"><p class="k-mut">Chargement de la base…</p></div>
-    <button type="button" class="k-quick" id="qa">Ajout rapide : juste des kcal et des macros</button>`, (bd, close) => {
+    ${on("rapide") ? `<button type="button" class="k-quick" id="qa">Ajout rapide : juste des kcal et des macros</button>` : ""}`, (bd, close) => {
     const q = bd.querySelector("#q"), rs = bd.querySelector("#rs");
     const pick = x => { close(); setTimeout(() => openQty({id: x.id, name: x.name, src: x.src, g: x.serving || (x.src === "sup" && x.type !== "creme_de_riz" ? 30 : 100), n: x.n}, meal, -1, x), 120) };
     const showRecents = () => {
@@ -708,8 +732,8 @@ function openAdd(meal) {
     });
     bd.querySelector("#bc").addEventListener("click", () => { close(); setTimeout(() => openBarcode(meal), 120) });
     bd.querySelector("#pe").addEventListener("click", () => { close(); setTimeout(() => openCustom(meal), 120) });
-    bd.querySelector("#qa").addEventListener("click", () => { close(); setTimeout(() => openQuick(meal), 120) });
-    bd.querySelector("#vo").addEventListener("click", () => { close(); setTimeout(() => openVoice(meal, true), 120) });
+    bd.querySelector("#qa")?.addEventListener("click", () => { close(); setTimeout(() => openQuick(meal), 120) });
+    bd.querySelector("#vo")?.addEventListener("click", () => { close(); setTimeout(() => openVoice(meal, true), 120) });
     setTimeout(() => q.focus(), 300);
   });
 }
@@ -723,7 +747,7 @@ function itemPreview(n, g) {
 function openQty(it, meal, idx, food) {
   const edit = idx >= 0;
   const serving = food?.serving || it.serving;
-  const U = unitsFor(food || findFood(it.id) || it);
+  const U = on("mesures") ? unitsFor(food || findFood(it.id) || it) : [];
   let u = edit ? (it.u && U.find(x => x[0] === it.u) ? it.u : null) : (C.lastU[it.id] && U.find(x => x[0] === C.lastU[it.id]) ? C.lastU[it.id] : null);
   const ug = () => U.find(x => x[0] === u)?.[1] || 1;
   const startV = u ? (edit && it.uc ? it.uc : 1) : it.g;
@@ -904,10 +928,10 @@ function openCustom(meal) {
     <div class="k-grid2"><div><label>Calories (kcal)</label><input id="kcal" type="number" inputmode="decimal"></div><div><label>Protéines (g)</label><input id="prot" type="number" inputmode="decimal"></div>
     <div><label>Glucides (g)</label><input id="carb" type="number" inputmode="decimal"></div><div><label>Lipides (g)</label><input id="fat" type="number" inputmode="decimal"></div>
     <div><label>Fibres (g)</label><input id="fiber" type="number" inputmode="decimal"></div><div><label>Sel (g)</label><input id="salt" type="number" inputmode="decimal"></div></div>
-    <button type="button" class="k-btn k-soft k-micb" id="addmi">+ Ajouter des micronutriments</button>
+    ${on("micro") ? `<button type="button" class="k-btn k-soft k-micb" id="addmi">+ Ajouter des micronutriments</button>` : ""}
     <div id="mibox" hidden><p class="k-note" style="margin:4px 0 0">Facultatif, pour 100 g. Laisse vide ce qui n'est pas sur l'étiquette : la valeur restera inconnue.</p>${GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]) && !["fiber", "salt"].includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input data-mi="${c}" type="number" inputmode="decimal" step="any"></div>`).join("")).join("")}</div>
     <button class="k-btn k-ok k-full" id="ok" style="margin-top:14px">Créer et ajouter</button>`, (bd, close) => {
-    bd.querySelector("#addmi").addEventListener("click", e => { const b = bd.querySelector("#mibox"); b.hidden = !b.hidden; e.currentTarget.textContent = b.hidden ? "+ Ajouter des micronutriments" : "− Masquer les micronutriments"; });
+    bd.querySelector("#addmi")?.addEventListener("click", e => { const b = bd.querySelector("#mibox"); b.hidden = !b.hidden; e.currentTarget.textContent = b.hidden ? "+ Ajouter des micronutriments" : "− Masquer les micronutriments"; });
     bd.querySelector("#ok").addEventListener("click", () => {
       const name = bd.querySelector("#nm").value.trim(); if (!name) return bd.querySelector("#nm").focus();
       const n = {};
