@@ -1010,7 +1010,8 @@ body.onb nav,body.onb .fab{display:none!important}
 .stsw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
 .stsw input:checked+i{background:#6a4cff}.stsw input:checked+i::after{transform:translateX(20px)}
 </style>
-<link rel="stylesheet" href="calories.css?v=27">
+<link rel="stylesheet" href="calories.css?v=28">
+<link rel="stylesheet" href="design.css?v=28">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1517,6 +1518,76 @@ function renderHome(){
   setTimeout(staleCheck,700);
   tourAuto();
 }
+/* ===== nouveau design (bêta) : injecté par build_beta.py dans le bloc de l'appli, avant le démarrage ===== */
+const nKg=v=>{const[a,b]=fmt(v).split(",");return a.replace(/\B(?=(\d{3})+$)/g,"\u00a0")+(b?","+b:"")};
+const nTop=e=>doneSets(e).reduce((a,x)=>!a||num(x.w)>num(a.w)||(num(x.w)===num(a.w)&&num(x.r)>num(a.r))?x:a,null);
+const nDay=ds=>{const d=pd(ds);return JL[d.getDay()].toLowerCase()+" "+d.getDate()};
+const nCap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function nExos(t){
+  const names=planEx(t),dates=new Set();
+  const li=names.map(n=>{const l=lastFor(n),x=l&&nTop(l.e);if(l)dates.add(l.s.date);
+    return`<li><span>${esc(n)}</span><span>${x?`${num(x.w)?fmt(num(x.w))+" kg":"PDC"} × ${fmt(num(x.r))}`:"première fois"}</span></li>`});
+  const rest=li.length-6;
+  return`${li.length?`<ul class="n-ex">${li.slice(0,6).join("")}</ul>`:""}${rest>0?`<p class="cap">+ ${rest} autre${rest>1?"s":""} exercice${rest>1?"s":""}</p>`:""}${dates.size===1?`<p class="cap">Ta dernière fois, ${nDay([...dates][0])}</p>`:dates.size?`<p class="cap">Tes dernières charges sur chaque exo</p>`:""}`}
+function nToday(a,past,po){
+  const td=today(),t=po?pFor(td):null,doneT=t&&past.find(s=>s.date===td&&same(s.title,t)),nx=po?nextPlanned():null;
+  const bl=(k,h,mid,btn)=>`<div class="n-today hero"><div class="k">${k}</div><h2${h.length>12?' class="long"':""}>${esc(h)}</h2>${mid}${btn}</div>`;
+  const go=(at,l)=>`<button class="big" ${at}>${PLAY_I}<span>${esc(l)}</span></button>`;
+  const nxt=nx?`<p class="cap">Prochaine séance : ${esc(nx.t)}, ${esc(whenLbl(nx.k))}</p>`:"";
+  if(a){const n=nSets(a);return bl("Séance en cours",a.title||"Ma séance",`<p class="cap">${n} série${n>1?"s":""} faite${n>1?"s":""} sur ${a.exercises.reduce((x,e)=>x+e.sets.length,0)}</p>`,go(`data-open="${esc(a.id)}"`,"Reprendre la séance"))}
+  if(t&&!doneT)return bl("Aujourd'hui",t,nExos(t),go(`data-plan="${esc(t)}"`,"Commencer "+t));
+  if(doneT)return bl("Fait aujourd'hui",t,`<p class="cap">${nSets(doneT)} série${nSets(doneT)>1?"s":""} · ${nKg(vol(doneT))} kg</p>${nxt}`,go('id="new"',"Faire une séance libre"));
+  if(po)return nx?bl(nx.k===1?"Repos aujourd'hui":"Repos aujourd'hui, prochaine séance "+esc(whenLbl(nx.k)),nx.k===1?"Demain : "+nx.t:nx.t,nExos(nx.t),go('id="new"',"Faire une séance libre")):bl("Aujourd'hui","Repos","",go('id="new"',"Faire une séance libre"));
+  const seen=new Set(),re=past.filter(s=>{const k=String(s.title||"").trim();if(!k||seen.has(k)||!nSets(s))return false;seen.add(k);return true}).slice(0,4);
+  return bl("Aujourd'hui","Prêt ?",re.length?`<p class="cap" style="padding:0 0 8px">Refaire une séance</p><ul class="n-ex">${re.map(s=>`<li><button data-tpl="${esc(s.id)}"><span>${esc(s.title)}</span><span>${nDay(s.date)}</span></button></li>`).join("")}</ul>`:"",go('id="new"',"Commencer une séance"))}
+const renderHome0=renderHome;
+renderHome=function(){
+  if(needOnb()||isNewbie())return renderHome0();
+  document.body.classList.remove("onb");
+  const a=active(),past=sorted().filter(s=>s.endedAt),po=planOn(),r=lastRecord();
+  const rec=r?`<button class="n-card n-rec" data-exg="${esc(r.name)}"><span class="st">${STAR_S}</span><span class="n-hd"><span><h3>${esc(r.k)}</h3><span class="n-sub">${esc(r.name)}</span></span><span class="v"><b>${fmt(r.w)}</b>kg × ${fmt(r.r)} · ${pd(r.date).getDate()} ${MO[pd(r.date).getMonth()]}</span></span></button>`
+    :`<div class="n-card n-rec"><span class="st">${STAR_S}</span><h3>Ton premier record</h3><span class="n-sub">Valide une série : l'appli repère tes records toute seule.</span></div>`;
+  app.innerHTML=`${megaHead("")}${nToday(a,past,po)}${rec}${weekHtml()}
+  ${past.length>=2?`<div class="n-card"><div class="n-hd"><span><h3>Ma progression</h3><span class="n-sub">Tous exercices confondus</span></span><b class="n-pct" id="gpct"></b></div><svg id="gch" role="img" aria-label="Courbe de progression globale"></svg><p class="mut" id="gnote"></p></div>`:""}
+  ${calCard()}
+  ${past.length?`<div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div><div class="list">${past.slice(0,4).map(card).join("")}</div>`:""}
+  ${mode==="db"?"":window.__PWA?bkNudge():`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
+  if($("#gch"))initChart();
+  setTimeout(staleCheck,700);tourAuto()};
+weekHtml=function(){
+  const td=today(),mon=monOf(td),po=planOn(),done={};
+  for(const s of S.values())if(nSets(s))done[s.date]=s.title;
+  const cells=["L","M","M","J","V","S","D"].map((l,i)=>{const ds=addD(mon,i),on=ds in done,t=po?pFor(ds):null;
+    return`<div data-pdate="${ds}" class="${on?"d":t?"p":""}${ds===td?" n":""}"><i>${on?CK:""}</i><b>${l}</b><small>${on?esc(done[ds]||"Séance"):t?esc(t):po?"repos":"\u00a0"}</small></div>`}).join("");
+  return`<div class="n-card wk" role="button" aria-label="Programmer mes séances"><div class="n-hd"><span><h3>Cette semaine</h3>${po&&PLAN.mode==="cycle"?`<span class="n-sub">Cycle de ${PLAN.days.length} jours</span>`:""}</span><button class="n-pill" data-planopen="1">${po?"Mon programme":"Programmer"}</button></div><div class="n-wk">${cells}</div></div>`};
+card=function(s){
+  const d=dateLbl(s),m=dur(s),n=nSets(s);
+  return`<button class="item" data-open="${esc(s.id)}"><span class="d">${d.j}<small>${d.m}</small></span><span class="x"><b>${esc(s.title||"Séance")}</b><span class="mut">${n} série${n>1?"s":""} · ${nKg(vol(s))} kg${m!=null?" · "+m+" min":""}</span></span>${s.endedAt?"":'<span class="pr">En cours</span>'}<svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>`};
+drawChart=function(){
+  const svg=$("#gch");if(!svg)return;const p=gpts,W=svg.clientWidth||320,H=150,t=10,b=26,x0=4,x1=W-10;
+  if(svg.dataset.w===String(W))return;svg.dataset.w=W;
+  if(p.length<2){svg.innerHTML=`<path d="M0 70H${W}" stroke="#62636f" stroke-dasharray="3 4"/>`;return}
+  const v=p.map(x=>x.v),lo=Math.min(100,...v),hi=Math.max(100,...v),X=i=>x0+i*(x1-x0)/(p.length-1),Y=y=>t+(hi-y)/((hi-lo)||1)*(H-t-b),B=Y(100).toFixed(1);
+  const line=p.map((q,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(q.v).toFixed(1)).join(""),dl=s=>{const d=pd(s);return d.getDate()+" "+MO[d.getMonth()]};
+  svg.innerHTML=`<path d="${line}L${x1} ${B}L${x0} ${B}Z" fill="#ece7ff"/><path d="M0 ${B}H${W}" stroke="#62636f" stroke-dasharray="3 4"/><path d="${line}" class="ln" fill="none" stroke="#6a4cff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x1}" cy="${Y(v[v.length-1])}" r="6" fill="#6a4cff"/><text x="0" y="${H-4}">${dl(p[0].date)}</text><text x="${W}" y="${H-4}" text-anchor="end">${dl(p[p.length-1].date)}</text>`;
+  const ln=svg.querySelector(".ln");if(ln.getTotalLength){ln.style.setProperty("--len",Math.ceil(ln.getTotalLength()));if(svg.dataset.drawn){ln.style.animation="none";ln.style.strokeDashoffset="0"}svg.dataset.drawn=1}};
+updSum=function(){const s=S.get(openId),el=$("#sum");if(!s||!el)return;const n=nSets(s),e=s.exercises.length;el.textContent=`${e} exercice${e>1?"s":""} · ${n} série${n>1?"s":""} faite${n>1?"s":""} · ${nKg(vol(s))} kg`};
+// progrès : total en grand, muscles à 0 en une phrase, un record égalé n'est étoilé qu'une fois
+const mgCard0=mgCard;
+mgCard=function(){const w=weekMus(mgW),z=MG.filter(([k])=>!w.c[k]).map(([,l])=>l.toLowerCase());let n=0;
+  for(const s of S.values())if(s.date&&s.date>=w.a&&s.date<=w.b)n+=nSets(s);
+  const f=z.length===MG.length?(mgW?"Aucun muscle travaillé cette semaine-là":"Rien pour l'instant cette semaine"):z.length?(mgW?"Pas travaillés : ":"Pas encore cette semaine : ")+z.join(", "):"";
+  return mgCard0().replace('<div class="mgl">',`<div class="gt">${n} série${n>1?"s":""}</div><div class="mgl">`).replace('<p class="mgn">',`${f?`<p class="zz">${f}</p>`:""}<p class="mgn">`)};
+const renderProg0=renderProg;
+renderProg=function(){renderProg0();document.querySelectorAll(".pgc .bars").forEach(b=>[...b.querySelectorAll("i.top")].slice(1).forEach(i=>{i.classList.remove("top");i.parentElement.querySelector(".rstar")?.remove()}))};
+// séance finie : lecture d'abord, les outils derrière « Modifier »
+let nEdit=null;
+const renderSess0=renderSess;
+renderSess=function(){renderSess0();const s=S.get(openId),x=$("#exs");if(!s||!s.endedAt||!x)return;
+  if(nEdit!==s.id)nEdit=null;
+  const sp=document.querySelector(".sbar>span:last-child"),b=document.createElement("button");b.className="n-edit";
+  const set=()=>{const on=nEdit===s.id;x.classList.toggle("edit",on);b.textContent=on?"Terminé":"Modifier";b.setAttribute("aria-pressed",on)};
+  b.onclick=()=>{nEdit=nEdit===s.id?null:s.id;set()};set();sp.replaceWith(b)};
 let gro=null,gpts=[];
 function series(){
   const base={},cur={},pts=[];
@@ -2527,6 +2598,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=27"></script>
+<script src="calories.js?v=28"></script>
 </body>
 </html>

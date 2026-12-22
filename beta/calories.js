@@ -292,6 +292,7 @@ function renderCal() {
   if (cview === "obj") return renderObj();
   renderJour();
 }
+const dList = d => dLabel(d).replace(/^(\S{3})\S* (\d+) (\S{3})\S*$/, "$1. $2 $3.");
 const dLabel = d => {
   const t = iso(new Date()), y = iso(Date.now() - 864e5);
   const s = new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
@@ -361,7 +362,7 @@ function renderJour() {
     h += `<button class="k-trp${tr ? " on" : ""}" data-tr>${tr ? dumb : moon}<span><b>${tr ? "Jour d'entraînement" : "Jour de repos"}</b><small>${why}${g.adj ? ` · ${g.adj > 0 ? "+" : "−"}${Math.abs(g.adj)} kcal` : ""}</small></span><i>Changer</i></button>`;
   }
   const left = g ? g.kcal - kc : null;
-  h += `<div class="k-cc"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small>
+  h += `<div class="k-cc k-hero"><small class="k-mut">${g ? "Calories restantes" : "Calories consommées"}</small>
     <div class="k-big${left != null && left < 0 ? " k-neg" : ""}">${fmt(g ? left : kc, "kcal")}</div>
     <small class="k-mut">${fmt(kc, "kcal")} mangées${g ? " sur " + fmt(g.kcal, "kcal") + " kcal" : " kcal"}</small>
     ${g ? bar(kc, g.kcal, "#8b74ff") : ""}
@@ -391,7 +392,7 @@ function renderJour() {
   if (items.length && day !== iso(new Date())) h += `<button class="k-btn k-soft k-full k-copyd" data-copyd>Copier toute la journée vers aujourd'hui</button>`;
   if (on("eau")) {
     const wml = dayOf(day).water || 0, wg = waterGoal(), fw = Math.round(t.water || 0);
-    h += `<div class="k-cc k-water"><div class="k-row"><span class="k-wic">${drop}</span><div><small class="k-mut">Eau bue</small><div class="k-wl">${(wml / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})}<span> / ${(wg / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})} L</span></div></div><span class="k-sp"></span><button class="k-wset" data-wgoal>Objectif</button></div><div class="k-wbts"><button class="k-wbt k-wm" data-wa="-250" aria-label="Retirer 250 ml"${wml ? "" : " disabled"}>−</button><button class="k-wbt" data-wa="250">+250<small>ml</small></button><button class="k-wbt" data-wa="500">+500<small>ml</small></button><button class="k-wbt" data-wa="750">+750<small>ml</small></button></div>${bar(wml, wg, "#38bdf8")}<p class="k-note" style="margin:8px 0 0">${wSet() ? "Ton objectif." : "Repère EFSA pour les boissons. Touche « Objectif » pour mettre le tien."}${fw >= 50 ? ` Les aliments notés apportent en plus environ ${(Math.round(fw / 50) * 50).toLocaleString("fr-FR")} ml.` : ""}</p></div>`;
+    h += `<div class="k-cc k-water"><div class="k-row"><span class="k-wic">${drop}</span><div><small class="k-mut">Eau bue</small><div class="k-wl">${(wml / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})}<span> / ${(wg / 1000).toLocaleString("fr-FR", {maximumFractionDigits: 2})} L</span></div></div><span class="k-sp"></span><button class="k-wset" data-wgoal>Objectif</button></div><div class="k-wbts"><button class="k-wbt k-wm" data-wa="-250" aria-label="Retirer 250 ml"${wml ? "" : " disabled"}>−</button><button class="k-wbt" data-wa="250">+250<small>ml</small></button><button class="k-wbt" data-wa="500">+500<small>ml</small></button><button class="k-wbt" data-wa="750">+750<small>ml</small></button></div>${bar(wml, wg, "#38bdf8")}${fw >= 50 ? `<p class="k-note" style="margin:8px 0 0">+ environ ${(Math.round(fw / 50) * 50).toLocaleString("fr-FR")} ml apportés par tes aliments</p>` : ""}</div>`;
   }
   if (items.length && on("micro")) {
     const si = sexIdx(), refs = NUT.filter(n => (n[3] === "vit" || n[3] === "min") && refOf(n[0], si));
@@ -417,7 +418,7 @@ function renderObj() {
   const eqBtn = (id, desc) => `<button type="button" data-v="${id}" aria-pressed="${id === p.eq}"><b>${eqName(id)}</b>${desc ? `<span>${desc}</span>` : ""}</button>`;
   const others = EQS.filter(e => !EQMAIN.some(m => m[0] === e[0]));
   const microIn = GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input name="mi_${c}" type="number" inputmode="decimal" step="any" placeholder="${REF[c]?.[si] ?? "—"}" value="${esc(p.micro[c] || "")}"></div>`).join("")).join("");
-  root.innerHTML = `<div class="k-mhd"><div class="k-row"><small>Ton besoin du jour</small><span class="k-sp"></span>${setBtn}</div><h1 class="k-mega sm">Objectifs<span>.</span></h1></div><form class="k-cc" id="objf" novalidate>
+  root.innerHTML = `<div class="k-mhd"><div class="k-row"><small>Ton besoin du jour</small><span class="k-sp"></span>${setBtn}</div><h1 class="k-mega sm">Objectifs<span>.</span></h1></div>${g ? `<div class="k-cc k-hero"><small>Ton objectif par jour</small><div class="k-big">${fmt(g.kcal, "kcal")}<span class="u">kcal</span></div><div class="k-macros">${[["Protéines", g.prot], ["Glucides", g.carb], ["Lipides", g.fat]].map(([l, v]) => `<div><small>${l}</small><b>${fmt(v)}</b><span class="k-mut"> g</span></div>`).join("")}</div></div>` : ""}<form class="k-cc" id="objf" novalidate>
     ${seg("mode", [["calc", "Calculer mon besoin"], ["manu", "Je saisis mes besoins"]], p.mode).replace('class="k-seg"', 'class="k-seg k-tabs"')}
     <div data-part="calc"${p.mode === "calc" ? "" : " hidden"}>
       <label>Sexe</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex)}
@@ -447,9 +448,7 @@ function renderObj() {
     </details>
     <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
-    <button class="k-btn k-soft k-full" data-meals style="margin:0 0 12px">Mes repas : ${mealsList().length} par jour, renommer ou en ajouter</button>
-    ${on("rep") ? `<button class="k-btn k-soft k-full" data-split style="margin:0 0 12px">Répartition protéines / lipides par repas</button>` : ""}
-    <button class="k-btn k-soft k-full k-impb" data-import style="margin:0 0 12px">${upI} Importer mes données d'une autre appli</button>
+    <div class="k-cc k-links">${[["data-meals", "Mes repas", `${mealsList().length} par jour, renommer ou en ajouter`], on("rep") && ["data-split", "Répartition par repas", "Protéines et lipides"], ["data-import", "Importer mes données", "Depuis une autre appli"]].filter(Boolean).map(([a, l, d]) => `<button type="button" class="lk" ${a}><span>${l}<small>${d}</small></span><i>›</i></button>`).join("")}</div>
     ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>${g.real ? `Base : ta maintenance réelle, ${fmt(g.real, "kcal")} kcal (onglet Suivi)<br>` : ""}${trOn() ? `Entraînement ${C.profile.trp ? "+" + C.profile.trp : "±0"} kcal · repos ${C.profile.trm ? "−" + C.profile.trm : "±0"} kcal<br>` : ""}Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">${g.real ? "Calculée avec ton journal et ta balance." : "C'est une estimation de départ. Après 2 à 3 semaines de journal et de pesées, l'onglet Suivi calcule ta vraie maintenance."}</p></div>` : ""}`;
   const f = root.querySelector("#objf");
   const part = n => f.querySelector(`[data-part=${n}]`);
@@ -561,10 +560,10 @@ function renderPoids() {
   const rows = ds.slice().reverse().map((d, i, arr) => {
     const prev = arr[i + 1], dv = prev ? C.weights[d] - C.weights[prev] : null;
     if (wedit === d) return `<form class="k-wrow k-wed" data-wd="${d}"><span>${dLabel(d)}</span><input name="v" type="number" inputmode="decimal" step="0.1" value="${C.weights[d]}"><button class="k-btn k-ok" type="submit">OK</button><button class="k-btn k-del" type="button" data-wdel="${d}">Suppr.</button></form>`;
-    return `<button class="k-wrow" data-wedit="${d}"><span>${dLabel(d)}</span><b>${kg(C.weights[d])} kg</b><small class="${dv > 0 ? "up" : dv < 0 ? "dn" : ""}">${dv == null ? "" : (dv > 0 ? "+" : dv < 0 ? "−" : "±") + kg(Math.abs(dv))}</small><i>Modifier</i></button>`;
+    return `<button class="k-wrow" data-wedit="${d}"><span>${dList(d)}</span><b>${kg(C.weights[d])} kg</b><small class="${dv > 0 ? "up" : dv < 0 ? "dn" : ""}">${dv == null ? "" : (dv > 0 ? "+" : dv < 0 ? "−" : "±") + kg(Math.abs(dv))}</small><i>Modifier</i></button>`;
   }).join("");
   root.innerHTML = `<div class="k-mhd"><div class="k-row"><small>Poids et semaine</small><span class="k-sp"></span>${setBtn}</div><h1 class="k-mega sm">Suivi<span>.</span></h1></div>
-    <div class="k-cc"><form id="wf">
+    <div class="k-cc k-hero"><form id="wf">
       <div class="k-dstep"><button type="button" class="k-ar" data-wstep="-1" aria-label="Jour précédent">‹</button><button type="button" class="k-dlab" data-wcal><b>${dLabel(wday)}</b><small>${wday === today ? new Date().toLocaleDateString("fr-FR", {day: "numeric", month: "long"}) : C.weights[wday] ? "déjà pesé : " + kg(C.weights[wday]) + " kg" : "Toucher pour le calendrier"}</small></button><button type="button" class="k-ar" data-wstep="1"${wday >= today ? " disabled" : ""} aria-label="Jour suivant">›</button></div>
       ${wcal ? wCalendar(today) : ""}
       <label>Poids (kg)</label><input name="w" type="number" inputmode="decimal" step="0.1" placeholder="ex. 78,4" value="${esc(C.weights[wday] || "")}">
