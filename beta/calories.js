@@ -4,7 +4,7 @@
    Stockage local : localStorage "rep.cal.v1". Valeurs pour 100 g.
    Une valeur absente = inconnue, jamais comptée comme 0 sans le dire. */
 (() => {
-const V = "1", PV = "1"; // versions des fichiers de données (aliments et compléments, produits)
+const V = "2", PV = "2"; // versions des fichiers de données (aliments et compléments, produits)
 const KEY = "rep.cal.v1", MKEY = "rep.mode";
 const MEALS0 = [["pdj", "Petit-déjeuner"], ["dej", "Déjeuner"], ["din", "Dîner"], ["col", "Collations"]];
 // repas choisis par l'utilisateur (nombre et noms), sinon les 4 classiques
@@ -37,7 +37,51 @@ const r1 = x => Math.round(x * 10) / 10;
 const fmt = (x, u) => x == null ? "?" : (u === "kcal" || x >= 100 ? Math.round(x) : x >= 10 ? r1(x) : Math.round(x * 100) / 100).toLocaleString("fr-FR");
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
 
+/* ---------- recherche : petits mots ignorés, pluriels tolérés, noms courants reliés aux noms des tables ---------- */
+const STOP = new Set("de du des d l la le les a au aux en et ou the of un une".split(" "));
+// mot tapé -> autres écritures acceptées
+const SYN = {bbq: ["barbecue"], barbecue: ["bbq"], mcdo: ["mcdonald"], macdo: ["mcdonald"], macdonald: ["mcdonald"], mcdonalds: ["mcdonald"], proteinee: ["protein", "proteine"], proteine: ["protein"], proteines: ["protein"], protein: ["proteine"],
+  creatine: ["kreatin"], preworkout: ["pre workout"], cola: ["coca"], yaourt: ["yogourt", "yoghurt"], yoghurt: ["yaourt"], ketchup: ["ketchup"], edulcorant: ["sucralose"], cacahuete: ["arachide", "peanut"], cacahuetes: ["arachide", "peanut"], hache: ["hachee"], hachee: ["hache"],
+  cuit: ["cuite"], cuite: ["cuit"], cru: ["crue"], crue: ["cru"], grille: ["grillee"], grillee: ["grille"], fume: ["fumee"], seche: ["sechee", "sec"], electrolyte: ["electrolit"], isolat: ["isolate"], isolate: ["isolat", "iso"], vegan: ["vegetal", "vegetale"], vegetale: ["vegan", "vegetal"]};
+// aliments des tables -> mots de tous les jours, cherchés en plus du nom
+const ALIAS = [
+  [/^boisson (a l|a la|au) (amande|avoine|soja|riz|noix de coco|coco|chataigne)/, "lait vegetal"], [/appertise|en conserve/, "boite conserve"], [/^poulet filet/, "blanc escalope aiguillette"], [/^dinde (filet|escalope)/, "blanc escalope aiguillette"],
+  [/^flocons d avoine (bouillis|cuits)/, "porridge"], [/^avoine (crue|flocon)|^flocons? d avoine/, "oatmeal"], [/^muesli croustillant/, "granola"], [/beurre de cacahuete/, "peanut butter puree"], [/^cola |soda au cola|^boisson .*cola/, "coca pepsi"],
+  [/^fruit du dragon|^pitaya/, "pitaya fruit du dragon"], [/^cafe au lait/, "latte"], [/^eau de source gazeuse ou plate/, "cristaline"], [/^mais doux/, "corn"], [/^gombo/, "okra"], [/^sandwich grec/, "doner kebab"], [/^pain de mie/, "toast"], [/^creme de riz/, "cream of rice"], [/^jambon cuit/, "jambon blanc"], [/^nem /, "rouleau imperial"], [/^pates .*ble complet/, "completes"], [/^semoule de ble/, "couscous"], [/^spaghetti|^pates seches standard/, "spaghetti macaroni penne coquillettes"], [/^falafel/, "pois chiche"], [/^boisson isotonique/, "sport effort"],
+];
+const clean = t => norm(t).replace(/(\d)\s+%/g, "$1%").replace(/m ?& ?m[’']?s?\b/g, "mms").replace(/\bo[’' ]?tacos/g, "otacos").replace(/domino[’']s/g, "dominos").replace(/\bmc ?(do(nald)?[’']?s?)\b/g, (m, a) => a.startsWith("donald") ? "mcdonald" : "mcdo").replace(/[^a-z0-9%]+/g, " ").trim();
+const skey = (name, sub) => { const k = clean(name); return ` ${k} ${sub ? clean(sub) + " " : ""}${ALIAS.reduce((a, [r, w]) => r.test(k) ? a + "| " + w + " " : a, "")}`; };
+const DERIV = / (seche|sechee|souffle|nectar|jus|poudre|puree|fourre|fourree|sirop|huile|sauce|farine|sandwich(?! grec)|pizza|plantain|terre|salade|chips|compote|confiture|norvegienne|restaurant|fast food|surgele|surgelee|fume|fumee|vinaigre|tarte|glace) /;
+// un mot tapé -> [[écriture, mot entier exigé, pénalité]]
+function tokens(q) {
+  const all = clean(q).split(" ").filter(Boolean), t = all.filter(w => !STOP.has(w));
+  return (t.length ? t : all).map(w => {
+    const L = [[w, false, 0]], one = w.length > 3 ? w.replace(/([^s])s$|(eau|eu|ou)x$/, "$1$2") : w;
+    if (one !== w) L.push([one, true, 0.2]);
+    for (const y of (SYN[w] || []).concat(one !== w && SYN[one] || [])) L.push([y, false, 1]);
+    return L;
+  });
+}
+// pénalité d'un mot dans une clé (0 = premier mot du nom), -1 s'il n'y est pas
+function hit(k, alts) {
+  let best = -1;
+  for (const [w, full, pen] of alts) {
+    if (!k.includes(w)) continue;
+    let i = k.indexOf(" " + w + " "), sc = 0;
+    if (i < 0 && !full) { i = k.indexOf(" " + w); sc = i >= 0 && /^[sex]+ /.test(k.slice(i + 1 + w.length, i + 4 + w.length)) ? 0.1 : 1.5; }
+    if (i >= 0) sc += pen + (i === 0 ? 0 : 4) + (k.lastIndexOf("|", i) >= 0 ? 1 : 0);
+    else if (!full && w.length > 3) sc = 9 + pen;
+    else continue;
+    if (best < 0 || sc < best) best = sc;
+    if (best < 0.5) break;
+  }
+  return best;
+}
+
 /* ---------- données ---------- */
+// tables en plus de CIQUAL ; CHAIN : tables officielles des chaînes de restauration
+const TABS = {bls: "table BLS 4.0 (Max Rubner-Institut, Allemagne)", usda: "FoodData Central (USDA, États-Unis)", ch: "Base de données suisse des valeurs nutritives (OSAV)", mcd: "brochure nutrition McDonald's France 2025", fgy: "table nutrition Five Guys France 2026"};
+const CHAIN = {mcd: 1, fgy: 1};
 let DB = null, loading = null;
 function loadDB() {
   if (DB) return Promise.resolve(DB);
@@ -46,9 +90,9 @@ function loadDB() {
     fetch("data/complements.json?v=" + V).then(r => r.json())
   ]).then(([a, s]) => {
     const list = [];
-    for (const f of a.foods) list.push({id: f.id, name: f.fr, sub: f.sgrp || f.grp || "", src: "ciq", n: f.n, imp: f.imp});
+    for (const f of a.foods) list.push({id: f.id, name: f.fr, sub: f.sgrp || f.grp || "", src: "ciq", tab: f.s, n: f.n, imp: f.imp, serving: f.p || null});
     for (const f of s.items) list.push({id: f.id, name: f.name, sub: f.brands, src: "sup", n: f.n, serving: +f.serving_g || null, type: f.type});
-    for (const x of list) x.k = norm(x.name + " " + (x.src === "sup" ? x.sub : ""));
+    for (const x of list) { x.k = norm(x.name + " " + (x.src === "sup" ? x.sub : "")); x.s = skey(x.name, x.src === "sup" || CHAIN[x.tab] ? x.sub : ""); }
     DB = list; return DB;
   });
 }
@@ -59,9 +103,23 @@ function loadProds() {
   if (PR) return Promise.resolve(PR);
   return prLoading ||= fetch("data/produits.json?v=" + PV).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
     PR = j.items; PIX = new Map();
-    PR.forEach((r, i) => { r.k = " " + norm(r[1] + " " + r[2]).replace(/[^a-z0-9%]+/g, " "); PIX.set("off:" + r[0], i); });
+    PR.forEach((r, i) => { r.k = " " + clean(r[1] + " " + r[2]) + " "; PIX.set("off:" + r[0], i); });
+    fixEst();
     return PR;
   }).catch(e => { prLoading = null; throw e; });
+}
+// 23/12 : la 1re liste de produits mélangeait étiquette et micronutriments estimés par Open Food Facts.
+// Une seule fois : ce qui a été noté avec reprend les valeurs de l'étiquette.
+function fixEst() {
+  if (C.fixEst) return;
+  const fix = it => {
+    if (it?.src !== "off" || !it.n || Object.keys(it.n).length < 15) return;
+    if (PIX.has(it.id)) it.n = prodItem(PR[PIX.get(it.id)]).n; else for (const c in it.n) if (!PCODES.includes(c) && c !== "na") delete it.n[c];
+  };
+  for (const d in C.days) if (d >= "2026-12-23") for (const m in C.days[d].meals || {}) C.days[d].meals[m].forEach(fix);
+  C.recents.forEach(fix); C.fav.forEach(fix);
+  for (const r of (C.saved || []).concat(C.recipes)) (r.items || []).forEach(fix);
+  C.fixEst = 1; save();
 }
 function prodItem(r) {
   const n = {};
@@ -71,12 +129,12 @@ function prodItem(r) {
   return {id: "off:" + r[0], name: r[1], sub: r[2], src: "off", n, serving: r[3] || null};
 }
 function searchProds(q) {
-  const t = norm(q).replace(/[^a-z0-9%]+/g, " ").split(" ").filter(Boolean);
-  if (!t.length || !PR || t.join("").length < 2) return [];
+  const t = tokens(q);
+  if (!PR || t.map(L => L[0][0]).join("").length < 2) return [];
   const own = new Set((DB || []).filter(x => x.src === "sup").map(x => x.id)), out = [];
   for (let i = 0; i < PR.length; i++) {
-    const k = PR[i].k; let sc = i / 4000, ok = true; // liste triée des plus scannés aux moins scannés
-    for (const w of t) { if (k.includes(" " + w)) sc += k.includes(" " + w + " ") || k.endsWith(" " + w) ? 0 : 1.5; else if (w.length > 3 && k.includes(w)) sc += 6; else { ok = false; break; } }
+    let sc = i / 4000, ok = true; // liste triée des plus scannés aux moins scannés
+    for (const L of t) { const h = hit(PR[i].k, L); if (h < 0) { ok = false; break; } sc += h >= 4 && h < 9 ? h - 4 : h; }
     if (ok && !own.has("off:" + PR[i][0])) out.push([sc + Math.min(3, PR[i][1].length / 25), i]);
   }
   // même nom, même marque, mêmes calories : un seul (formats différents du même produit)
@@ -102,20 +160,19 @@ function recFood(r) {
 const recFoods = () => on("recette") ? C.recipes.map(recFood) : [];
 
 function search(q) {
-  const t = norm(q).replace(/\boeufs\b/g, "oeuf").split(/\s+/).filter(Boolean);
+  const t = tokens(q), cq = clean(q), raw = / (cru|cuit)/.test(" " + cq);
   if (!t.length || !DB) return [];
   const out = [];
   for (const x of DB.concat(C.custom, recFoods())) {
+    const k = x.s || skey(x.name);
     let ok = true, sc = 0;
-    for (const w of t) {
-      const i = x.k.indexOf(w);
-      if (i < 0) { ok = false; break }
-      sc += i === 0 ? 0 : (x.k[i - 1] === " " ? 2 : 6);
-    }
+    for (const L of t) { const h = hit(k, L); if (h < 0) { ok = false; break; } sc += h; }
     if (!ok) continue;
-    sc += x.src === "ciq" ? 0 : 3;
-    sc += Math.min(8, x.name.length / 12);
-    if (/cru|cuit/.test(t.join(" ")) === false && /, cru|crue/.test(x.k)) sc += 0.5;
+    sc += x.src !== "ciq" ? 3 : CHAIN[x.tab] && !cq.includes(clean(x.sub)) ? 4 : 0;
+    sc += Math.min(6, x.name.length / 16);
+    // l'aliment simple passe avant ses versions transformées, sauf si on les demande
+    if (x.src === "ciq") { const d = k.match(DERIV); if (d && !cq.includes(d[1].slice(0, 5))) sc += 3; }
+    if (!raw && /, cru|crue/.test(x.k)) sc += 0.5;
     out.push([sc, x]);
   }
   out.sort((a, b) => a[0] - b[0]);
@@ -127,6 +184,7 @@ const TSP = "petite cuillère", TBSP = "grande cuillère";
 function unitsFor(x) {
   if (!x) return [];
   if (x.src === "rec") return x.part ? [["part", x.part]] : [];
+  if (/^(mcd|fgy):/.test(x.id) && x.serving) return [["portion", x.serving]];
   const k = norm((x.name || "") + " " + (x.sub || "")), nm = norm(x.name || ""), U = [];
   const has = r => r.test(k), add = (l, g) => { if (g > 0 && !U.some(u => u[0] === l)) U.push([l, Math.round(g * 10) / 10]); };
   const powder = /whey|proteine|isolat|caseine|gainer|poudre|cacao|farine|maizena|fecule/.test(k);
@@ -236,7 +294,7 @@ function openSettings() {
     <div class="k-row k-presets"><button type="button" class="k-btn k-soft" data-preset="simple">Mode simple</button><button type="button" class="k-btn k-soft" data-preset="all">Tout activer</button></div>
     ${OPTS.map(([g, L]) => `<p class="k-mg">${g}</p><div class="k-cc k-setl">${L.map(([k, l, d]) => `<label class="k-sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${on(k) ? " checked" : ""}><i></i></label>`).join("")}</div>`).join("")}
     <p class="k-mg">Sauvegarde</p><div class="k-cc"><p class="k-mut" style="margin:0 0 10px">Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. ${lastCopy()}</p><div class="k-row" style="gap:8px"><button type="button" class="k-btn k-ok" data-bkx style="flex:1">Faire une copie</button><button type="button" class="k-btn k-soft" data-bki style="flex:1">Restaurer</button></div></div>
-    <p class="k-note">Produits de marque : Open Food Facts et ses contributeurs, licence ODbL. Aliments : CIQUAL (ANSES), BLS, USDA.</p>
+    <p class="k-note">Produits de marque : Open Food Facts et ses contributeurs, licence ODbL. Aliments : CIQUAL 2025 (ANSES), BLS 4.0 (Max Rubner-Institut, CC BY 4.0), USDA FoodData Central, Base de données suisse des valeurs nutritives (OSAV). Chaînes : tables officielles McDonald's et Five Guys.</p>
     <p class="k-mg">Un bug ? Une idée ?</p><button type="button" class="k-btn k-acc k-full" data-fb>Nous écrire</button>`;
   sheet("Réglages", draw(), bd => {
     bd.addEventListener("change", e => { const x = e.target.closest("[data-opt]"); if (!x) return; C.set ||= {}; if (x.checked) delete C.set[x.dataset.opt]; else C.set[x.dataset.opt] = false; save(); renderCal(); });
@@ -965,9 +1023,9 @@ function openFiche(x, focus) {
       return `<div class="k-nut"><span class="${q === "i" ? "k-imp" : q === "u" ? "k-usr" : ""}">${l}${q === "i" ? " ≈" : q === "u" ? " · toi" : ""}</span><span class="k-v">${val}${q === "u" ? ` <button class="k-x" data-unfill="${c}" aria-label="Effacer">×</button>` : ""}</span></div>`;
     };
     const sec = (title, codes) => { const known = codes.filter(([c]) => n[c] && n[c][1] !== "p").length; return `<details class="k-cc k-fsec"${known || codes.some(z => z[0] === edit) || title === "Énergie et macros" ? " open" : ""}><summary><h3>${title}</h3><small>${known}/${codes.length} connues</small></summary>${codes.map(row).join("")}</details>`; };
-    const src = x.src === "ciq" ? "Table CIQUAL 2025 (ANSES)" + (x.imp ? ", complétée par " + Object.keys(x.imp).map(k => k === "bls" ? "BLS 4.0 (Allemagne)" : "USDA (États-Unis)").join(" et ") : "")
+    const src = TABS[x.tab] || (x.src === "ciq" ? "Table CIQUAL 2025 (ANSES)" + (x.imp ? ", complétée par " + Object.keys(x.imp).map(k => k === "bls" ? "BLS 4.0 (Allemagne)" : "USDA (États-Unis)").join(" et ") : "")
       : x.src === "sup" ? "Étiquette du produit (Open Food Facts)" + (Object.values(x.n).some(v => v[1] === "i") ? " + profil type pour les valeurs absentes" : "")
-      : x.src === "off" ? "Étiquette du produit (Open Food Facts)" : x.src === "rec" ? "Calculé avec tes ingrédients (≥ : un ingrédient n'a pas cette valeur, c'est un minimum)" : "Saisi par toi";
+      : x.src === "off" ? "Étiquette du produit (Open Food Facts)" : x.src === "rec" ? "Calculé avec tes ingrédients (≥ : un ingrédient n'a pas cette valeur, c'est un minimum)" : "Saisi par toi");
     bd.innerHTML = `<p class="k-mut" style="margin-top:0">Pour 100 g · <b style="color:var(--c-ink)">${cnt}</b> valeurs connues, <span style="color:#fbbf24">${unknown} inconnues</span> sur les ${NUT.length} suivies</p>
       <p class="k-note" style="margin:0 0 10px">Une valeur inconnue n'est jamais comptée comme 0. Si elle est sur l'étiquette, touche « Compléter ».</p>
       ${sec("Énergie et macros", NUT.filter(z => z[3] === "m"))}${sec("Vitamines", NUT.filter(z => z[3] === "vit"))}${sec("Minéraux", NUT.filter(z => z[3] === "min"))}${sec("Acides gras", NUT.filter(z => z[3] === "ag"))}${sec("Acides aminés", NUT.filter(z => z[3] === "aa"))}
@@ -991,10 +1049,16 @@ function openFiche(x, focus) {
   });
 }
 
-function offToN(nm) {
-  const M = {"energy-kcal_100g":["kcal",1],"proteins_100g":["prot",1],"carbohydrates_100g":["carb",1],"sugars_100g":["sugar",1],"fiber_100g":["fiber",1],"fat_100g":["fat",1],"saturated-fat_100g":["sfa",1],"monounsaturated-fat_100g":["mufa",1],"polyunsaturated-fat_100g":["pufa",1],"trans-fat_100g":["trans",1],"cholesterol_100g":["chol",1e3],"salt_100g":["salt",1],"sodium_100g":["na",1e3],"alcohol_100g":["alcohol",1],"omega-3-fat_100g":["omega3",1],"vitamin-a_100g":["vit_a",1e6],"vitamin-d_100g":["vit_d",1e6],"vitamin-e_100g":["vit_e",1e3],"vitamin-k_100g":["vit_k1",1e6],"vitamin-c_100g":["vit_c",1e3],"vitamin-b1_100g":["b1",1e3],"vitamin-b2_100g":["b2",1e3],"vitamin-pp_100g":["b3",1e3],"vitamin-b6_100g":["b6",1e3],"vitamin-b9_100g":["b9",1e6],"vitamin-b12_100g":["b12",1e6],"biotin_100g":["b7",1e6],"pantothenic-acid_100g":["b5",1e3],"calcium_100g":["ca",1e3],"iron_100g":["fe",1e3],"magnesium_100g":["mg",1e3],"phosphorus_100g":["p",1e3],"potassium_100g":["k",1e3],"zinc_100g":["zn",1e3],"copper_100g":["cu",1e3],"manganese_100g":["mn",1e3],"selenium_100g":["se",1e6],"iodine_100g":["i",1e6]};
+// prep : valeurs du produit préparé ; water : eau, dont les minéraux sont souvent saisis par litre au lieu de 100 g
+function offToN(nm, prep, water) {
+  const M = {"energy-kcal_100g":["kcal",1],"proteins_100g":["prot",1],"carbohydrates_100g":["carb",1],"sugars_100g":["sugar",1],"fiber_100g":["fiber",1],"fat_100g":["fat",1],"saturated-fat_100g":["sfa",1],"monounsaturated-fat_100g":["mufa",1],"polyunsaturated-fat_100g":["pufa",1],"trans-fat_100g":["trans",1],"cholesterol_100g":["chol",1e3],"salt_100g":["salt",1],"sodium_100g":["na",1e3],"alcohol_100g":["alcohol",0.789],"omega-3-fat_100g":["omega3",1],"vitamin-a_100g":["vit_a",1e6],"vitamin-d_100g":["vit_d",1e6],"vitamin-e_100g":["vit_e",1e3],"vitamin-k_100g":["vit_k1",1e6],"vitamin-c_100g":["vit_c",1e3],"vitamin-b1_100g":["b1",1e3],"vitamin-b2_100g":["b2",1e3],"vitamin-pp_100g":["b3",1e3],"vitamin-b6_100g":["b6",1e3],"vitamin-b9_100g":["b9",1e6],"vitamin-b12_100g":["b12",1e6],"biotin_100g":["b7",1e6],"pantothenic-acid_100g":["b5",1e3],"calcium_100g":["ca",1e3],"iron_100g":["fe",1e3],"magnesium_100g":["mg",1e3],"phosphorus_100g":["p",1e3],"potassium_100g":["k",1e3],"zinc_100g":["zn",1e3],"copper_100g":["cu",1e3],"manganese_100g":["mn",1e3],"selenium_100g":["se",1e6],"iodine_100g":["i",1e6]};
   const n = {};
-  for (const k in M) { const v = parseFloat(nm[k]); if (!isNaN(v) && v >= 0) n[M[k][0]] = [Math.round(v * M[k][1] * 1e4) / 1e4, "e"] }
+  for (const k in M) { const v = parseFloat(nm[prep ? k.replace("_100g", "_prepared_100g") : k]); if (!isNaN(v) && v >= 0 && !(water && NUT.some(z => z[0] === M[k][0] && z[3] !== "m"))) n[M[k][0]] = [Math.round(v * M[k][1] * 1e4) / 1e4, "e"] }
+  // un 0 en micronutriment est presque toujours une case laissée vide : on préfère « inconnu »
+  for (const c in n) if (!n[c][0] && !PCODES.includes(c) && c !== "na") delete n[c];
+  // micronutriments recopiés d'une base inconnue par un contributeur (aucune étiquette n'en porte autant sans biotine) : écartés
+  const more = Object.keys(n).filter(c => !PCODES.includes(c) && c !== "na");
+  if (more.length >= 9 && (n.cu || n.mn || n.se) && !n.b7) for (const c of more) delete n[c];
   return n;
 }
 // scan : détecteur natif du navigateur s'il existe, sinon ZXing (chargé seulement à la 1re utilisation)
@@ -1014,12 +1078,14 @@ function openBarcode(meal, cb) {
       if (local) { close(); return take(local, meal, cb); }
       out.innerHTML = `<p class="k-mut">Recherche du produit ${code}…</p>`;
       try {
-        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_fr,brands,nutriments,serving_quantity`);
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_fr,brands,nutriments,serving_quantity,categories_tags`);
         const j = await r.json();
         if (!j.product) { out.innerHTML = `<p class="k-mut">Produit ${code} introuvable dans Open Food Facts. Tu peux le créer en aliment perso.</p>`; done = false; return }
-        const p = j.product, n = offToN(p.nutriments || {});
+        const p = j.product, nm = p.nutriments || {}, prep = nm["energy-kcal_100g"] == null && nm["energy-kcal_prepared_100g"] != null;
+        const water = (p.categories_tags || []).includes("en:waters") && !(nm["energy-kcal_100g"] > 0), n = offToN(nm, prep, water);
+        if (water) for (const c of ["kcal", "prot", "carb", "fat"]) n[c] ||= [0, "z"];
         if (n.na && !n.salt) n.salt = [r1(n.na[0] * 2.5 / 1000), "e"];
-        const x = {id: "off:" + code, name: p.product_name_fr || p.product_name || "Produit " + code, sub: p.brands || "", src: "off", n, serving: +p.serving_quantity || null};
+        const x = {id: "off:" + code, name: p.product_name_fr || p.product_name || "Produit " + code, sub: (p.brands || "") + (prep ? " · valeurs du produit préparé" : ""), src: "off", n, serving: +p.serving_quantity || null};
         if (!n.kcal) { out.innerHTML = `<p class="k-mut">Ce produit n'a pas de valeurs nutritionnelles dans Open Food Facts.</p>`; done = false; return }
         close(); take(x, meal, cb);
       } catch { out.innerHTML = `<p class="k-mut">Pas de connexion à Open Food Facts.</p>`; done = false; }
@@ -1251,8 +1317,8 @@ function lineGrams(L, x) {
   if (L.unit === "cl") return {g: L.q * 10};
   if (L.unit === "l") return {g: L.q * 1000};
   if (L.unit) { const ug = find(L.unit) ?? find(L.unit === "scoop" ? "dose" : "") ?? GENERIC[L.unit]; return {g: (L.q || 1) * ug, u: find(L.unit) ? L.unit : null, uc: L.q || 1}; }
-  if (L.q != null) { const pc = U.find(u => ["œuf", "pièce", "scoop", "dose", "pot", "tranche", "blanc d'œuf", "jaune d'œuf"].includes(u[0])); if (pc) return {g: L.q * pc[1], u: pc[0], uc: L.q}; return {g: L.q > 10 ? L.q : L.q * 100, guess: L.q <= 10}; }
-  const pc = U.find(u => ["œuf", "pièce", "scoop", "pot"].includes(u[0])); if (pc) return {g: pc[1], u: pc[0], uc: 1};
+  if (L.q != null) { const pc = U.find(u => ["œuf", "pièce", "portion", "scoop", "dose", "pot", "tranche", "blanc d'œuf", "jaune d'œuf"].includes(u[0])); if (pc) return {g: L.q * pc[1], u: pc[0], uc: L.q}; return {g: L.q > 10 ? L.q : L.q * 100, guess: L.q <= 10}; }
+  const pc = U.find(u => ["œuf", "pièce", "portion", "scoop", "pot"].includes(u[0])); if (pc) return {g: pc[1], u: pc[0], uc: 1};
   return {g: 100, guess: true};
 }
 function openVoice(meal, listen) {
