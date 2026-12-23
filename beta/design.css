@@ -1,120 +1,4 @@
-/* Nouveau design de Rep (bêta) : un seul bloc fort par page, noir côté Perfs, blanc côté Calories.
-   Source : appli-gym/tools/design_beta/design.css, copié par build_beta.py */
-/* accueil */
-body[data-view=home] .mhd h1.mega{margin-bottom:22px}
-.n-today{background:#111114;color:#fff;border-radius:24px;padding:20px;margin:0 0 10px;animation:rise .5s cubic-bezier(.2,.9,.25,1) both}
-.n-today .k{font-size:14px;font-weight:600;color:#b4b4bf}
-.n-today h2{font:800 52px/1 var(--hf);letter-spacing:-.05em;margin:8px 0 16px;overflow-wrap:anywhere;color:#fff}
-.n-today h2.long{font-size:38px}
-.n-ex{list-style:none;margin:0;padding:0}
-.n-ex li,.n-ex button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:10px 0;font-size:15px;line-height:22px;font-weight:500;color:#fff;text-align:left}
-.n-ex li{border-top:1px solid #ffffff24}.n-ex li:has(button){padding:0}.n-ex button{min-height:46px}
-.n-ex span:first-child{min-width:0;overflow-wrap:anywhere}
-.n-ex span+span{flex:none;color:#b4b4bf;font-weight:400;font-variant-numeric:tabular-nums}
-.n-today .cap{font-size:13px;color:#b4b4bf;margin:0;padding-top:6px}
-.n-today .big{width:100%;min-height:60px;margin:16px 0 0!important;border-radius:16px!important;background:#6a4cff!important;color:#fff!important;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center}
-.n-today .big svg{width:20px;height:20px;flex:none}
-.n-card{display:block;width:100%;text-align:left;color:#111114;background:#fff;border:1.4px solid #111114;border-radius:20px;padding:16px;margin:0 0 10px;animation:rise .5s .06s cubic-bezier(.2,.9,.25,1) both}
-.n-card h3{font:800 24px/1.1 var(--hf);letter-spacing:-.03em;margin:0}
-.n-hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.n-hd>:first-child{min-width:0}
-.n-sub{display:block;color:#62636f;font-size:14px;line-height:20px;margin-top:4px}
-.n-pill{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:#ece7ff;color:#4b2fe0;font-weight:700;font-size:14px;white-space:nowrap}
-.n-rec{position:relative}
-.n-rec .st{position:absolute;right:-6px;top:-14px;width:40px;height:40px;color:#6a4cff}.n-rec .st svg{width:100%;height:100%;fill:currentColor;display:block}
-.n-rec .v{flex:none;padding-right:22px;text-align:right;font-size:13px;line-height:18px;color:#62636f}
-.n-rec .v b{display:block;font:800 52px/.95 var(--hf);letter-spacing:-.05em;color:#111114;margin-bottom:4px}
-.n-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px;text-align:center}
-.n-wk>div{cursor:pointer;min-width:0}
-.n-wk i{display:grid;place-items:center;height:42px;border-radius:12px;background:#eceae4}
-.n-wk svg{width:18px;height:18px}
-.n-wk .p i{background:#d9cfff}.n-wk .d i{background:#16a36a;color:#fff}.n-wk .n i{box-shadow:0 0 0 2px #fff,0 0 0 4px #111114}
-.n-wk b{display:block;font-size:13px;font-weight:600;line-height:16px;margin-top:8px}
-.n-wk small{display:block;font-size:11px;letter-spacing:-.02em;margin:0 -3px;line-height:16px;color:#62636f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.n-wk .p small,.n-wk .d small{color:#111114;font-weight:600}
-.n-pct{flex:none;font:800 40px/1 var(--hf);letter-spacing:-.04em;color:#6a4cff;white-space:nowrap}.n-pct.neg{color:#c8324a}
-.n-card #gch{display:block;width:100%;height:150px;margin-top:12px}
-.n-card #gch text{font:400 13px Inter,sans-serif;fill:#62636f}
-.n-card #gnote{margin:6px 0 0;font-size:14px;line-height:20px}
-.calc{margin-top:0;padding:16px;border-radius:20px}.calc h3{font-size:24px}
-#gch .ln{filter:none}
-/* 1er lancement : même bloc noir */
-.td2{background:#111114;border:0;padding:20px;margin:6px 0 10px;color:#fff}
-.td2 .k,.td2 .sub{color:#b4b4bf}.td2 .sub b{color:#fff}.td2 h2{color:#fff;font-size:52px}
-.td2 .disc,.td2 .hb3{background:#ffffff1f;color:#fff}
-/* séance finie : bouton Modifier */
-.n-edit{min-height:42px;padding:0 14px;border-radius:12px;background:#ece7ff;color:#4b2fe0;font-weight:700;font-size:14px}
-.n-edit[aria-pressed=true]{background:#6a4cff;color:#fff}
-.fab,.endb,.nxs,.big,.item,.ex,.exc,.pgc,.ckc,.bk,.ico,.ck,.seg::before,.mswitch,.item .d,.sw,.tm,nav,.xdot{box-shadow:none!important}
-.ex::before,.chart::before,.wk::before{display:none!important}
-.fab,.endb{background:#6a4cff!important}
-/* listes de séances regroupées */
-.list{background:#fff;border:1.4px solid #111114;border-radius:20px;padding:0 16px;display:block!important}
-.list .item{background:none!important;border:0!important;border-radius:0!important;padding:12px 0!important;margin:0!important;display:flex;align-items:center;gap:12px;width:100%}
-.list .item+.item{border-top:1px solid #1111141f!important}
-.list .item .d{width:48px!important;height:48px!important;border-radius:12px!important;background:#eceae4!important;color:#111114!important;flex:none}
-.list .item .d small{color:#62636f!important}
-.list .item .mut{white-space:nowrap;font-size:14px}
-.mhd small{color:#62636f}
-/* historique */
-.bk{border-radius:20px!important;margin-top:12px!important}
-
-/* séance en cours : l'exo ouvert est le bloc noir */
-body.insess .ex.open{background:#111114!important;border:0!important;color:#fff;border-radius:24px!important;padding:20px!important}
-body.insess .ex.open h3{color:#fff!important;font-size:34px!important;letter-spacing:-.04em}
-body.insess .ex.open .exs{color:#b4b4bf!important}.ex.open .cnt{background:#ffffff1f!important;color:#fff!important}
-body.insess .ex.open .exp{background:#ffffff24!important}
-body.insess .ex.open .row{background:none!important;border-color:#ffffff24!important;margin:0!important;padding-left:0!important;padding-right:0!important}
-body.insess .ex.open .row .n{color:#b4b4bf!important}
-body.insess .ex.open .fld{background:#ffffff14!important;border-color:transparent!important}
-body.insess .ex.open .fld input{color:#fff!important;background:none!important;border-color:transparent!important;-webkit-text-fill-color:#fff}
-body.insess .ex.open .fld input::placeholder{color:#b4b4bf!important;-webkit-text-fill-color:#b4b4bf;opacity:1}
-body.insess .ex.open .fld u{color:#b4b4bf!important}
-body.insess .ex.open .row.cur .fld{background:#fff!important}
-body.insess .ex.open .row.cur .fld input{color:#111114!important;-webkit-text-fill-color:#111114}
-body.insess .ex.open .row.cur .fld input::placeholder{-webkit-text-fill-color:#62636f;color:#62636f!important}
-body.insess .ex.open .row.cur .fld u{color:#62636f!important}
-body.insess .ex.open .ck{background:#ffffff14!important;border-color:transparent!important;color:#b4b4bf!important}
-body.insess .ex.open .row.done .ck{background:#16a36a!important;color:#fff!important}
-body.insess .ex.open .lastl{color:#b4b4bf!important}
-body.insess .ex.open .exnote{border:0!important;background:none!important;color:#b9abff!important;padding-left:0!important;justify-content:flex-start}
-body.insess .ex.open .exf2{border-color:#ffffff24!important}
-body.insess .ex.open .exf2 .ico{background:#ffffff1f!important;color:#fff!important;border:0!important}
-.ex .ico.exg{background:#6a4cff!important;box-shadow:none!important}
-body.insess .exc{border:1.4px solid #111114!important;border-radius:20px!important;background:#fff!important}
-body.insess .exc::before,body.insess .exc::after{display:none!important}
-body.insess .exc .tg{background:none!important;color:#62636f!important;padding:0!important;font-weight:500!important}
-body.insess .exc .excp{display:none!important}
-.nxs{background:#6a4cff!important;color:#fff!important}
-/* détail d'une séance finie */
-#exs.fin .ex{border:1.4px solid #111114!important;border-radius:20px!important;background:#fff!important}
-#exs.fin .exp,#exs.fin:not(.edit) .exnote.empty,#exs.fin:not(.edit) .exf2{display:none!important}
-#exs.fin .cnt{background:#dcf3e7!important;color:#0b6b45!important}
-#exs.fin .row{min-height:44px!important;padding-top:4px!important;padding-bottom:4px!important}
-#exs.fin .row .ck{width:32px!important;height:32px!important;min-width:32px;border-radius:10px!important;background:#16a36a!important}
-#exs.fin .row .fld input{color:#111114!important;-webkit-text-fill-color:#111114}
-/* progrès */
-.mgc{background:#111114!important;color:#fff!important;border:0!important;border-radius:24px!important;padding:20px!important}
-.mgc .ckh,.mgc .ckh span,.mgc .mgn{color:#b4b4bf!important}.mgc .mgw b{color:#fff!important}.mgc .mgw button{background:#ffffff1f!important;color:#fff!important}
-.mgc .mgr span,.mgc .mgr em{color:#fff!important}.mgc .mgr i{background:#ffffff1f!important}.mgc .mgr i b{background:#8b74ff!important}
-.mgc .mgr.z{display:none!important}.mgc .zz{color:#b4b4bf;font-size:14px;line-height:20px;margin-top:12px}
-.mgc .gt{font:800 52px/1 "Inter Tight",Inter;letter-spacing:-.05em;margin:8px 0 14px}
-.mgc .mgfix{background:#ffffff1f!important;color:#fff!important}
-.pgc{border-radius:20px!important}.pgc .bars i:not(.top){background:#eceae4!important}.pgc .bars i.top{background:#6a4cff!important}
-.pgc .bars>div>span:last-child{white-space:nowrap}
-/* fenêtres : programme, chronos, courbe */
-.seg::before,.seg button.on{background:#6a4cff!important;box-shadow:none!important}.seg button.on{color:#fff!important}
-.pses{background:#ece7ff!important;color:#4b2fe0!important;box-shadow:none!important}.pses.rest{background:none!important;color:#62636f!important}
-.prow{border:0!important;border-radius:0!important;border-top:1px solid #1111141f!important;margin:0!important;background:none!important;padding-left:0!important;padding-right:0!important}
-.prow:first-child{border-top:0!important}
-.pdays{gap:0!important}
-.prow.td{background:#111114!important;border-radius:16px!important;border:0!important;padding-left:16px!important;padding-right:12px!important;color:#fff}.prow.td b{color:#fff!important}.prow.td small{color:#b4b4bf!important}
-.prow.td .pses{background:#6a4cff!important;color:#fff!important}.prow.td+.prow{border-top-color:transparent!important}
-.pnext i{background:#eceae4!important}.pnext .s i{background:#6a4cff!important}
-.dlg .lbl{font:700 17px/1.2 "Inter Tight",Inter!important;letter-spacing:-.02em!important;color:#111114!important}
-.padd{background:#dcf3e7!important;color:#0b6b45!important}
-.ckb,.ckp{box-shadow:none!important}
-
+/* Design côté Calories : bloc fort blanc. Source : tools/design/design_calories.css, copié par build_beta.py */
 /* ===== CALORIES : même règle, inversée. Le bloc fort est blanc ===== */
 .calx .k-cc{border-radius:20px}
 .calx .k-hero{background:#f2f1ed!important;color:#111114!important;border:0!important;border-radius:24px!important;padding:20px!important}
@@ -144,37 +28,10 @@ body.insess .exc .excp{display:none!important}
 .pan .k-splr .k-wbt{background:#8b74ff2e!important;color:#c9beff!important}
 .pan .k-presets .k-btn{background:#8b74ff2e!important;color:#c9beff!important}
 .k-mt{border-radius:20px}
-/* corrections après relecture */
-#exs .ex,#exs .ex.open,#exs .exc,.prow,.prow.td,.hc{box-shadow:none!important}
-#app #exs.fin .ex.alldone,#app #exs.fin .ex{border-color:#111114!important;outline:0!important}
-body.insess #app #exs .ex.open .row:not(.cur) .fld,body.insess #app #exs .ex.open .row:not(.cur) .fld input{border-color:transparent!important;box-shadow:none!important}
-body.insess #app #exs .exc{min-height:0!important;padding-bottom:14px!important}
 .calx .k-setb{background:#8b74ff38!important;color:#d3caff!important}
-.mgc .mgfix{background:#8b74ff45!important;color:#dcd5ff!important}
-.pgh{gap:10px}.pgh .hv{flex:none}.pgh .hv b{font-size:42px!important}
-.xch2{flex-wrap:nowrap!important;gap:6px!important}.xch2 button{padding-left:4px!important;padding-right:4px!important;font-size:13px!important;white-space:nowrap;flex:1}
 .k-hero .u{font:700 22px/1 "Inter Tight",Inter;letter-spacing:-.02em;color:#62636f;margin-left:6px}
-.pses-ex .h b{background:#ece7ff!important;color:#4b2fe0!important;box-shadow:none!important}
-
 /* calendrier de pesée, resté noir dans le bloc blanc */
 .calx .k-hero .k-calp{color:#f2f1ed}
 .calx .k-hero .k-calp .k-ar{background:#ffffff1a!important;color:#f2f1ed!important}
 .calx .k-hero .k-calp .k-note{color:#a5a5b0!important}
 .calx .k-hero .k-big.k-neg{color:#c8324a}
-body.insess .ex.open [data-rows]{margin:0!important}
-#sum+label,.mut:has(>#sum)>label{white-space:nowrap}
-/* repos : la barre d'avancement était un carré violet dans le coin */
-.timer .bar{height:4px!important;min-height:0!important;padding:0!important;margin:0!important;background:#8b74ff!important;box-shadow:none!important}
-/* plus de dégradés : violet à plat ; choix d'un jour en pastilles pâles, choisi = violet */
-:root{--grad:#6a4cff}
-[style*="--tg"]{--tg:#6a4cff!important}
-.pch .tpchips button:not(.rest),.tpchips button.imore{background:#ece7ff!important;color:#4b2fe0!important;box-shadow:none!important}
-.pch .tpchips button.on{background:#6a4cff!important;color:#fff!important}
-.pch .tpchips button.rest.on{background:#111114!important;color:#fff!important}
-.pch .tpchips button.on{outline:0!important}
-.pmod button{background:#ece7ff!important;color:#4b2fe0!important}
-.pback{background:#ece7ff!important;color:#4b2fe0!important;box-shadow:none!important}
-.pnew button{background:#16a36a!important;color:#fff!important;box-shadow:none!important}
-.teas{background:#fff;color:#111114;border:1.4px solid #111114;border-radius:20px;margin-top:0}
-.teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
-@media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
