@@ -81,13 +81,15 @@ function hit(k, alts) {
 /* ---------- données ---------- */
 // tables en plus de CIQUAL ; CHAIN : tables officielles des chaînes de restauration
 const TABS = {bls: "table BLS 4.0 (Max Rubner-Institut, Allemagne)", usda: "FoodData Central (USDA, États-Unis)", ch: "Base de données suisse des valeurs nutritives (OSAV)", mcd: "brochure nutrition McDonald's France 2025", fgy: "table nutrition Five Guys France 2026", quk: "déclaration nutritionnelle Quick France, août 2026", bk: "valeurs publiées par Burger King France, décembre 2026"};
+// dossier des données : vide dans la bêta, "calories/" dans l'appli publique (tools/build_publique.py)
+const BASE = window.REP_CAL || "";
 const CHAIN = {mcd: 1, fgy: 1, quk: 1, bk: 1};
 let DB = null, loading = null;
 function loadDB() {
   if (DB) return Promise.resolve(DB);
   return loading ||= Promise.all([
-    fetch("data/aliments.json?v=" + V).then(r => r.json()),
-    fetch("data/complements.json?v=" + V).then(r => r.json())
+    fetch(BASE + "data/aliments.json?v=" + V).then(r => r.json()),
+    fetch(BASE + "data/complements.json?v=" + V).then(r => r.json())
   ]).then(([a, s]) => {
     const list = [];
     for (const f of a.foods) list.push({id: f.id, name: f.fr, sub: f.sgrp || f.grp || "", src: "ciq", tab: f.s, n: f.n, imp: f.imp, serving: f.p || null});
@@ -101,7 +103,7 @@ let PR = null, PIX = null, prLoading = null;
 // PBAD : fiches refusées au contrôle (tools/controle.py) ; pr2 : réserve de produits plus rares, chargée à la demande
 let PBAD = new Set(), pr2 = null;
 const indexProd = (r, i) => { r.k = " " + clean(r[1] + " " + r[2]) + " "; PIX.set("off:" + r[0], i); };
-const loadRare = () => pr2 ||= loadProds().then(() => fetch("data/produits2.json?v=" + PV)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+const loadRare = () => pr2 ||= loadProds().then(() => fetch(BASE + "data/produits2.json?v=" + PV)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
   const n = PR.length; PR = PR.concat(j.items);
   for (let i = n; i < PR.length; i++) indexProd(PR[i], i);
   pr2.ok = true;
@@ -109,7 +111,7 @@ const loadRare = () => pr2 ||= loadProds().then(() => fetch("data/produits2.json
 const PCODES = ["kcal", "prot", "carb", "fat", "sugar", "sfa", "fiber", "salt"];
 function loadProds() {
   if (PR) return Promise.resolve(PR);
-  return prLoading ||= fetch("data/produits.json?v=" + PV).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+  return prLoading ||= fetch(BASE + "data/produits.json?v=" + PV).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
     PR = j.items; PIX = new Map();
     PR.forEach(indexProd); PBAD = new Set(j.bad);
     fixEst();
@@ -1086,7 +1088,7 @@ function doubt(x, code) {
 }
 // scan : détecteur natif du navigateur s'il existe, sinon ZXing (chargé seulement à la 1re utilisation)
 let zxingP = null;
-const loadZXing = () => zxingP ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "vendor/zxing.min.js?v=1"; sc.onload = () => ok(window.ZXing); sc.onerror = ko; document.head.append(sc); });
+const loadZXing = () => zxingP ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = BASE + "vendor/zxing.min.js?v=1"; sc.onload = () => ok(window.ZXing); sc.onerror = ko; document.head.append(sc); });
 function openBarcode(meal, cb) {
   sheet("Code-barres", `<div class="k-scan"><video id="cam" playsinline muted autoplay></video><div class="k-scanf"><i></i></div><p id="cst">Ouverture de l'appareil photo…</p></div>
     <label>Ou tape les chiffres</label><div class="k-row" style="gap:8px"><input id="code" inputmode="numeric" placeholder="Ex. 3017620422003"><button class="k-btn k-acc" id="go">Chercher</button></div><div id="out" style="margin-top:12px"></div>`, (bd, close, sh) => {
@@ -1562,8 +1564,10 @@ document.addEventListener("click", e => { if (e.target.closest("#bkai")) { e.sto
 let warmed = false;
 function warm() {
   if (warmed || !navigator.serviceWorker?.controller || navigator.connection?.saveData) return;
+  // rien à télécharger tant que la partie Calories n'a jamais servi
+  if (localStorage.getItem(MKEY) !== "cal" && !localStorage.getItem("rep.cal.v1")) return;
   warmed = true;
-  for (const f of ["aliments", "complements", "produits"]) fetch(`data/${f}.json?v=${f === "produits" ? PV : V}`).catch(() => { warmed = false; });
+  for (const f of ["aliments", "complements", "produits"]) fetch(`${BASE}data/${f}.json?v=${f === "produits" ? PV : V}`).catch(() => { warmed = false; });
 }
 navigator.serviceWorker?.addEventListener("controllerchange", () => setTimeout(warm, 4000));
 

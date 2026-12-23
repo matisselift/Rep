@@ -1153,8 +1153,8 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
 @media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
 </style>
-<link rel="stylesheet" href="calories.css?v=32">
-<link rel="stylesheet" href="design.css?v=32">
+<link rel="stylesheet" href="calories.css?v=33">
+<link rel="stylesheet" href="design.css?v=33">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1442,6 +1442,8 @@ function pFx(){const r=dc.querySelector('.pln');if(!r)return;if(pFlash!=null){co
 function pLater(el,fn,cls){if(RM.matches||!el)return fn();el.classList.add(cls||'pick');setTimeout(fn,170)}
 function openPlan(ds){if(!PLAN)PLAN={days:[null,null,null,null,null,null,null],start:MON0,tpl:{}};if(!PLAN.tpl)PLAN.tpl={};pEdit=typeof ds==="string"?pIdx(ds):null;pAnim=pEdit!=null?"pnR":"st";pMore=false;dlg.classList.add("sheet");drawPlan();if(!dlg.open)dlg.showModal();dlg.onclose=()=>{dlg.classList.remove("sheet");if(view==="home")renderHome()}}
 function drawPlan(){
+  if(PLAN.mode!=="cycle"&&PLAN.days.length!==7){const d=PLAN.days.slice(0,7);while(d.length<7)d.push(null);PLAN.days=d;savePlan()}
+  if(pEdit>=PLAN.days.length)pEdit=null;
   const L=PLAN.days.length,wk=PLAN.mode!=="cycle",td=today(),ti=pIdx(td);
   if(pEdit!=null)return drawChoose();
   const rows=PLAN.days.map((t,i)=>{let k=((i-ti)%L+L)%L;const dt=pd(addD(td,k));
@@ -1481,11 +1483,11 @@ function drawChoose(){
 }
 function planClick(t){
   if(t.id==="pok"){if(RM.matches){dlg.close();return true}dlg.classList.add("closing");clearTimeout(dlgT);dlgT=setTimeout(()=>{dlg.close();dlg.classList.remove("closing")},230);return true}
-  if(t.id==="pmore"){pMore=!pMore;if(!pMore&&!RM.matches){const bx=dc.querySelector(".ibox");if(bx){bx.classList.add("out");const v=$("#pnm").value;setTimeout(()=>{drawPlan();$("#pnm").value=v},200);return true}}const v=$("#pnm").value;drawPlan();$("#pnm").value=v;return true}
+  if(t.id==="pmore"){pMore=!pMore;if(!pMore&&!RM.matches){const bx=dc.querySelector(".ibox");if(bx){bx.classList.add("out");const v=$("#pnm").value;setTimeout(()=>{drawPlan();if($("#pnm"))$("#pnm").value=v},200);return true}}const v=$("#pnm").value;drawPlan();$("#pnm").value=v;return true}
   if(t.id==="pbk"){pAnim="pnL";pEdit=null;pMore=false;drawPlan();return true}
   if(t.dataset.pday!=null){pLater(t,()=>{pAnim="pnR";pEdit=+t.dataset.pday;drawPlan()},"prs");return true}
-  if(t.dataset.pset!=null){const i=pEdit;PLAN.days[i]=t.dataset.pset||null;savePlan();pLater(t,()=>{pAnim="pnL";pFlash=i;pEdit=null;pMore=false;drawPlan()});return true}
-  if(t.id==="pnb"){const v=$("#pnm").value.trim().slice(0,30);if(!v){$("#pnm").focus();return true}const ex=sesNames().find(x=>same(x,v));const i=pEdit;PLAN.days[i]=ex||v;pAnim="pnL";pFlash=i;pEdit=null;pMore=false;savePlan();drawPlan();return true}
+  if(t.dataset.pset!=null){const i=pEdit;if(i==null)return true;PLAN.days[i]=t.dataset.pset||null;savePlan();pLater(t,()=>{pAnim="pnL";pFlash=i;pEdit=null;pMore=false;drawPlan()});return true}
+  if(t.id==="pnb"){const v=$("#pnm").value.trim().slice(0,30);if(!v){$("#pnm").focus();return true}const ex=sesNames().find(x=>same(x,v));const i=pEdit;if(i==null)return true;PLAN.days[i]=ex||v;pAnim="pnL";pFlash=i;pEdit=null;pMore=false;savePlan();drawPlan();return true}
   if(t.dataset.pmode){const td=today(),ti=pIdx(td);
     if(t.dataset.pmode==="c"&&PLAN.mode!=="cycle"){PLAN.mode="cycle";PLAN.start=addD(td,-ti)}
     else if(t.dataset.pmode==="w"&&PLAN.mode==="cycle"){PLAN.mode="week";const d=PLAN.days.slice(0,7);while(d.length<7)d.push(null);PLAN.days=d;PLAN.start=MON0}
@@ -1544,7 +1546,7 @@ function hCards(){
 function emptyCards(){return PRESETS.slice(0,3).map((p,i)=>{const ns=[...new Set(p.d.filter(Boolean))];return`<button class="hc pre" data-hpre="${i}" style="--tg:${p.tg}"><span class="tg c" style="background:${p.tg}">${p.s}</span><h3>${p.n}</h3>${exList(ns,3)}</button>`}).join("")+
   `<button class="hc pre free" data-new="1"><span class="tg">quand tu veux</span><h3>Séance libre</h3><small class="mini">Pas de programme, tu notes au fil de l'eau.</small></button>`}
 const CHK_T=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`;
-function calCard(){let on=false;try{on=localStorage.getItem("rep.calint")==="1"}catch{}
+function calCard(){return"";let on=false;try{on=localStorage.getItem("rep.calint")==="1"}catch{}
   return`<button class="calc${on?" on":""}" id="calint" aria-pressed="${on}"><span class="cic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.5 6 6.6 6 10.5A6 6 0 0 1 6 13.5C6 9.6 9 6.5 12 3z"/><path d="M12 20a2.6 2.6 0 0 1-2.6-2.6c0-1.6 1.3-2.9 2.6-4.4 1.3 1.5 2.6 2.8 2.6 4.4A2.6 2.6 0 0 1 12 20z"/></svg></span><span><h3>Calories<span class="soon">bientôt</span></h3><span class="mini">Suivre ce que tu manges, à côté de tes séances.</span></span><span class="cgo">${on?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Noté':"Ça m'intéresse"}</span></button>`}
 function calTap(t){let on=false;try{on=localStorage.getItem("rep.calint")==="1"}catch{}
   if(on){toast(CHK_T,"C'est noté","Tu verras la nouveauté ici dès qu'elle arrive.");return}
@@ -2751,6 +2753,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=32"></script>
+<script src="calories.js?v=33"></script>
 </body>
 </html>
