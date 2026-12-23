@@ -4,7 +4,7 @@
    Stockage local : localStorage "rep.cal.v1". Valeurs pour 100 g.
    Une valeur absente = inconnue, jamais comptée comme 0 sans le dire. */
 (() => {
-const V = "2", PV = "2"; // versions des fichiers de données (aliments et compléments, produits)
+const V = "3", PV = "3"; // versions des fichiers de données (aliments et compléments, produits)
 const KEY = "rep.cal.v1", MKEY = "rep.mode";
 const MEALS0 = [["pdj", "Petit-déjeuner"], ["dej", "Déjeuner"], ["din", "Dîner"], ["col", "Collations"]];
 // repas choisis par l'utilisateur (nombre et noms), sinon les 4 classiques
@@ -80,8 +80,8 @@ function hit(k, alts) {
 
 /* ---------- données ---------- */
 // tables en plus de CIQUAL ; CHAIN : tables officielles des chaînes de restauration
-const TABS = {bls: "table BLS 4.0 (Max Rubner-Institut, Allemagne)", usda: "FoodData Central (USDA, États-Unis)", ch: "Base de données suisse des valeurs nutritives (OSAV)", mcd: "brochure nutrition McDonald's France 2025", fgy: "table nutrition Five Guys France 2026"};
-const CHAIN = {mcd: 1, fgy: 1};
+const TABS = {bls: "table BLS 4.0 (Max Rubner-Institut, Allemagne)", usda: "FoodData Central (USDA, États-Unis)", ch: "Base de données suisse des valeurs nutritives (OSAV)", mcd: "brochure nutrition McDonald's France 2025", fgy: "table nutrition Five Guys France 2026", quk: "déclaration nutritionnelle Quick France, août 2026", bk: "valeurs publiées par Burger King France, décembre 2026"};
+const CHAIN = {mcd: 1, fgy: 1, quk: 1, bk: 1};
 let DB = null, loading = null;
 function loadDB() {
   if (DB) return Promise.resolve(DB);
@@ -98,12 +98,20 @@ function loadDB() {
 }
 // produits de marque (Open Food Facts, les plus scannés en France), chargés à la 1re recherche
 let PR = null, PIX = null, prLoading = null;
+// PBAD : fiches refusées au contrôle (tools/controle.py) ; pr2 : réserve de produits plus rares, chargée à la demande
+let PBAD = new Set(), pr2 = null;
+const indexProd = (r, i) => { r.k = " " + clean(r[1] + " " + r[2]) + " "; PIX.set("off:" + r[0], i); };
+const loadRare = () => pr2 ||= loadProds().then(() => fetch("data/produits2.json?v=" + PV)).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+  const n = PR.length; PR = PR.concat(j.items);
+  for (let i = n; i < PR.length; i++) indexProd(PR[i], i);
+  pr2.ok = true;
+}).catch(e => { pr2 = null; throw e; });
 const PCODES = ["kcal", "prot", "carb", "fat", "sugar", "sfa", "fiber", "salt"];
 function loadProds() {
   if (PR) return Promise.resolve(PR);
   return prLoading ||= fetch("data/produits.json?v=" + PV).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
     PR = j.items; PIX = new Map();
-    PR.forEach((r, i) => { r.k = " " + clean(r[1] + " " + r[2]) + " "; PIX.set("off:" + r[0], i); });
+    PR.forEach(indexProd); PBAD = new Set(j.bad);
     fixEst();
     return PR;
   }).catch(e => { prLoading = null; throw e; });
@@ -124,9 +132,9 @@ function fixEst() {
 function prodItem(r) {
   const n = {};
   PCODES.forEach((c, i) => { if (r[4 + i] != null) n[c] = [r[4 + i], "e"]; });
-  for (const c in r[12] || {}) n[c] = [r[12][c], "e"];
+  for (const c in r[12] || {}) if (c !== "y" && c !== "v") n[c] = [r[12][c], "e"];
   if (n.salt) n.na = [Math.round(n.salt[0] * 400), "e"];
-  return {id: "off:" + r[0], name: r[1], sub: r[2], src: "off", n, serving: r[3] || null};
+  return {id: "off:" + r[0], name: r[1], sub: r[2], src: "off", n, serving: r[3] || null, yr: r[12]?.y, lab: r[12]?.v};
 }
 function searchProds(q) {
   const t = tokens(q);
@@ -184,7 +192,7 @@ const TSP = "petite cuillère", TBSP = "grande cuillère";
 function unitsFor(x) {
   if (!x) return [];
   if (x.src === "rec") return x.part ? [["part", x.part]] : [];
-  if (/^(mcd|fgy):/.test(x.id) && x.serving) return [["portion", x.serving]];
+  if (/^(mcd|fgy|quk|bk):/.test(x.id) && x.serving) return [["portion", x.serving]];
   const k = norm((x.name || "") + " " + (x.sub || "")), nm = norm(x.name || ""), U = [];
   const has = r => r.test(k), add = (l, g) => { if (g > 0 && !U.some(u => u[0] === l)) U.push([l, Math.round(g * 10) / 10]); };
   const powder = /whey|proteine|isolat|caseine|gainer|poudre|cacao|farine|maizena|fecule/.test(k);
@@ -294,7 +302,7 @@ function openSettings() {
     <div class="k-row k-presets"><button type="button" class="k-btn k-soft" data-preset="simple">Mode simple</button><button type="button" class="k-btn k-soft" data-preset="all">Tout activer</button></div>
     ${OPTS.map(([g, L]) => `<p class="k-mg">${g}</p><div class="k-cc k-setl">${L.map(([k, l, d]) => `<label class="k-sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${on(k) ? " checked" : ""}><i></i></label>`).join("")}</div>`).join("")}
     <p class="k-mg">Sauvegarde</p><div class="k-cc"><p class="k-mut" style="margin:0 0 10px">Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. ${lastCopy()}</p><div class="k-row" style="gap:8px"><button type="button" class="k-btn k-ok" data-bkx style="flex:1">Faire une copie</button><button type="button" class="k-btn k-soft" data-bki style="flex:1">Restaurer</button></div></div>
-    <p class="k-note">Produits de marque : Open Food Facts et ses contributeurs, licence ODbL. Aliments : CIQUAL 2025 (ANSES), BLS 4.0 (Max Rubner-Institut, CC BY 4.0), USDA FoodData Central, Base de données suisse des valeurs nutritives (OSAV). Chaînes : tables officielles McDonald's et Five Guys.</p>
+    <p class="k-note">Produits de marque : Open Food Facts et ses contributeurs, licence ODbL. Aliments : CIQUAL 2025 (ANSES), BLS 4.0 (Max Rubner-Institut, CC BY 4.0), USDA FoodData Central, Base de données suisse des valeurs nutritives (OSAV). Chaînes : tables officielles des enseignes.</p>
     <p class="k-mg">Un bug ? Une idée ?</p><button type="button" class="k-btn k-acc k-full" data-fb>Nous écrire</button>`;
   sheet("Réglages", draw(), bd => {
     bd.addEventListener("change", e => { const x = e.target.closest("[data-opt]"); if (!x) return; C.set ||= {}; if (x.checked) delete C.set[x.dataset.opt]; else C.set[x.dataset.opt] = false; save(); renderCal(); });
@@ -924,18 +932,23 @@ function openAdd(meal, cb) {
     let perr = false;
     loadDB().then(() => { q.value ? run() : showRecents(); return loadProds().then(() => { if (q.value.trim()) run(); }, () => { perr = true; if (q.value.trim()) run(); }); })
       .catch(() => { rs.innerHTML = `<p class="k-mut">Impossible de charger la base d'aliments.</p>` });
-    let tm;
+    let tm, rare = "";
     const run = () => {
       if (!DB) return;
       const r0 = search(q.value).filter(x => !cb || x.src !== "rec"), P = searchProds(q.value), r = r0.filter(x => isFav(x.id)).concat(r0.filter(x => !isFav(x.id)));
       const cut = !all && P.length && r.length > 15 ? r.slice(0, 12) : r;
       rs.innerHTML = q.value.trim() ? (r.length || P.length || (!PR && !perr) ? cut.map(resRow).join("") + (cut.length < r.length ? `<button type="button" class="k-btn k-soft k-full k-mall" data-all>Voir ${r.length - cut.length} autres aliments</button>` : "")
-        + (P.length ? `<small class="k-mut k-prh">Produits de marque</small>` + P.map(resRow).join("") : !PR && !perr ? `<p class="k-mut">Chargement des produits de marque…</p>` : "") : `<p class="k-mut">Rien trouvé. Essaie un autre mot, le code-barres ou un aliment perso.</p>`) : "";
+        + (P.length ? `<small class="k-mut k-prh">Produits de marque</small>` + P.map(resRow).join("") : !PR && !perr ? `<p class="k-mut">Chargement des produits de marque…</p>` : "") : `<p class="k-mut">Rien trouvé. Essaie un autre mot, le code-barres ou un aliment perso.</p>`)
+        + (PR && !pr2?.ok ? `<button type="button" class="k-btn k-soft k-full k-mall" data-rare>${rare || "Chercher dans les produits plus rares"}</button>` : "") : "";
       if (!q.value.trim()) showRecents();
     };
     q.addEventListener("input", () => { all = false; clearTimeout(tm); tm = setTimeout(run, 120) });
     rs.addEventListener("click", e => {
       if (e.target.closest("[data-all]")) { all = true; return run(); }
+      if (e.target.closest("[data-rare]")) {
+        rare = "Chargement…"; run();
+        return loadRare().then(() => { rare = ""; run(); }, () => { rare = "Pas de connexion, réessayer"; run(); });
+      }
       const er = e.target.closest("[data-edrec]"); if (er) { close(); return setTimeout(() => openRecipe(meal, C.recipes.find(r => r.id === er.dataset.edrec)), 120); }
       const p = e.target.closest("[data-pick]"); if (!p) return;
       const id = p.dataset.pick;
@@ -971,6 +984,7 @@ function openQty(it, meal, idx, food) {
     <div class="k-seg" id="kgch" style="margin-top:8px"></div>
     <label>Repas</label><div class="k-seg" id="ml">${mealsList().map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join("")}</div>
     <div id="pv" style="margin:6px 0 14px">${itemPreview(it.n, it.g)}</div>
+    ${(food || findFood(it.id))?.lab === 0 ? `<p class="k-labw">La photo de l'étiquette montre des chiffres un peu différents, compare avec ton paquet.</p>` : ""}
     <button class="k-btn k-ok k-full" id="ok">${edit ? "Enregistrer" : "Ajouter"}</button>
     <div class="k-row" style="margin-top:10px"><button class="k-btn k-gh" id="fi" style="flex:1">Voir la fiche complète</button>${edit ? `<button class="k-btn k-red" id="del" style="flex:1">Retirer</button>` : ""}</div>`,
   (bd, close) => {
@@ -1025,7 +1039,7 @@ function openFiche(x, focus) {
     const sec = (title, codes) => { const known = codes.filter(([c]) => n[c] && n[c][1] !== "p").length; return `<details class="k-cc k-fsec"${known || codes.some(z => z[0] === edit) || title === "Énergie et macros" ? " open" : ""}><summary><h3>${title}</h3><small>${known}/${codes.length} connues</small></summary>${codes.map(row).join("")}</details>`; };
     const src = TABS[x.tab] || (x.src === "ciq" ? "Table CIQUAL 2025 (ANSES)" + (x.imp ? ", complétée par " + Object.keys(x.imp).map(k => k === "bls" ? "BLS 4.0 (Allemagne)" : "USDA (États-Unis)").join(" et ") : "")
       : x.src === "sup" ? "Étiquette du produit (Open Food Facts)" + (Object.values(x.n).some(v => v[1] === "i") ? " + profil type pour les valeurs absentes" : "")
-      : x.src === "off" ? "Étiquette du produit (Open Food Facts)" : x.src === "rec" ? "Calculé avec tes ingrédients (≥ : un ingrédient n'a pas cette valeur, c'est un minimum)" : "Saisi par toi");
+      : x.src === "off" ? (["Fiche Open Food Facts. La photo de l'étiquette montre des chiffres différents : compare avec ton paquet", "Étiquette du produit (Open Food Facts), chiffres vérifiés sur la photo", "Chiffres relus sur la photo de l'étiquette (Open Food Facts)"][x.lab] || "Étiquette du produit (Open Food Facts)") + (x.yr ? `, photographiée en ${x.yr} : la recette a pu changer` : "") : x.src === "rec" ? "Calculé avec tes ingrédients (≥ : un ingrédient n'a pas cette valeur, c'est un minimum)" : "Saisi par toi");
     bd.innerHTML = `<p class="k-mut" style="margin-top:0">Pour 100 g · <b style="color:var(--c-ink)">${cnt}</b> valeurs connues, <span style="color:#fbbf24">${unknown} inconnues</span> sur les ${NUT.length} suivies</p>
       <p class="k-note" style="margin:0 0 10px">Une valeur inconnue n'est jamais comptée comme 0. Si elle est sur l'étiquette, touche « Compléter ».</p>
       ${sec("Énergie et macros", NUT.filter(z => z[3] === "m"))}${sec("Vitamines", NUT.filter(z => z[3] === "vit"))}${sec("Minéraux", NUT.filter(z => z[3] === "min"))}${sec("Acides gras", NUT.filter(z => z[3] === "ag"))}${sec("Acides aminés", NUT.filter(z => z[3] === "aa"))}
@@ -1061,6 +1075,15 @@ function offToN(nm, prep, water) {
   if (more.length >= 9 && (n.cu || n.mn || n.se) && !n.b7) for (const c of more) delete n[c];
   return n;
 }
+// fiche scannée absente de la liste : elle a été refusée au contrôle, ou ses chiffres ne tiennent pas debout
+function doubt(x, code) {
+  const v = c => x.n[c]?.[0] || 0, k = v("kcal"), sum = v("prot") + v("carb") + v("fat");
+  const e = 4 * v("prot") + 4 * v("carb") + 9 * v("fat") + 2 * v("fiber") + 7 * v("alcohol");
+  if (!x.n.prot || !x.n.carb || !x.n.fat) return "";
+  if (sum > 102 || k > 905 || v("sugar") > v("carb") + 2 || v("sfa") > v("fat") + 1.5) return "valeurs impossibles";
+  if (Math.abs(e - k) > Math.max(15, k * 0.2)) return `${fmt(k)} kcal affichées, environ ${fmt(e)} d'après les macros`;
+  return PBAD.has(code) || PBAD.has(code.padStart(13, "0")) ? "valeurs douteuses, ou contredites par la photo de son étiquette" : "";
+}
 // scan : détecteur natif du navigateur s'il existe, sinon ZXing (chargé seulement à la 1re utilisation)
 let zxingP = null;
 const loadZXing = () => zxingP ||= new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "vendor/zxing.min.js?v=1"; sc.onload = () => ok(window.ZXing); sc.onerror = ko; document.head.append(sc); });
@@ -1087,6 +1110,12 @@ function openBarcode(meal, cb) {
         if (n.na && !n.salt) n.salt = [r1(n.na[0] * 2.5 / 1000), "e"];
         const x = {id: "off:" + code, name: p.product_name_fr || p.product_name || "Produit " + code, sub: (p.brands || "") + (prep ? " · valeurs du produit préparé" : ""), src: "off", n, serving: +p.serving_quantity || null};
         if (!n.kcal) { out.innerHTML = `<p class="k-mut">Ce produit n'a pas de valeurs nutritionnelles dans Open Food Facts.</p>`; done = false; return }
+        const why = doubt(x, code);
+        if (why) {
+          out.innerHTML = `<p class="k-mut"><b>${esc(x.name)}</b> : la fiche Open Food Facts a l'air fausse (${why}). Compare avec l'étiquette, ou recopie-la en aliment perso.</p><button class="k-btn k-soft k-full" id="anyway">L'étiquette dit pareil, continuer</button>`;
+          out.querySelector("#anyway").onclick = () => { close(); take(x, meal, cb); };
+          done = false; return;
+        }
         close(); take(x, meal, cb);
       } catch { out.innerHTML = `<p class="k-mut">Pas de connexion à Open Food Facts.</p>`; done = false; }
     };
