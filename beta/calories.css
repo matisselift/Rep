@@ -377,3 +377,11 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx .k-scanb{width:100%;margin-top:10px;height:56px;gap:12px;background:#7a5cff;color:#fff;font-size:16.5px;font-weight:800}
 .calx .k-scanb svg{flex:none}
 .k-popc .k-popb+.k-popn{margin-bottom:4px!important}
+
+/* besoins en micronutriments */
+.calx .k-mibtn{justify-content:space-between;text-align:left;margin-top:18px}.calx .k-mibtn small{display:block;font-weight:500;font-size:13px;opacity:.8;margin-top:2px}.calx .k-mibtn i{font-style:normal;font-size:22px}
+.calx label.k-mi{margin:0;padding:8px 0;color:var(--c-ink);font-weight:600}.calx label.k-mi small{display:block;font-weight:500}.calx label.k-mi input{width:96px;text-align:right}.calx label.k-mi em{width:24px;font-style:normal;font-size:13px;opacity:.6}
+.calx input.k-bad{border-color:#ff5d6c}
+.calx .k-misave{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:12px -16px calc(-24px - env(safe-area-inset-bottom));padding:12px 16px calc(24px + env(safe-area-inset-bottom));background:#121215;border-top:1px solid #ffffff1f}
+.calx .k-aw{margin:0 0 14px;font-size:16px;line-height:1.45}
+.calx .k-awl{margin:0 0 16px;max-height:34vh;overflow:auto}.calx .k-awl div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff1f}.calx .k-awl s{opacity:.5;font-weight:500;margin-right:4px}
