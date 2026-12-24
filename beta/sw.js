@@ -1,6 +1,6 @@
 // Rep bêta : tout marche hors ligne, calories comprises. Écrit par tools/build_beta.py.
-const C="repb-v33",D="repb-data";
-const CORE=["./","index.html","calories.css?v=33","design.css?v=33","calories.js?v=33","manifest.webmanifest?v=b1","vendor/zxing.min.js?v=1","../fiches.json","../icon-192.png","../icon-180.png","../GLTFLoader.js"];
+const C="repb-v34",D="repb-data";
+const CORE=["./","index.html","calories.css?v=34","design.css?v=34","calories.js?v=34","manifest.webmanifest?v=b1","vendor/zxing.min.js?v=1","../fiches.json","../icon-192.png","../icon-180.png","../GLTFLoader.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"no-cache"})))).then(()=>self.skipWaiting()))});
 // n'efface que les anciennes versions de la bêta, jamais le cache de l'appli publique
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("repb-v")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
