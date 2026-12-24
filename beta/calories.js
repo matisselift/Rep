@@ -25,6 +25,63 @@ const GRPS = [["m", "Sucres, fibres, graisses, sel"], ["vit", "Vitamines"], ["mi
 const REF = {fiber:[30,30],vit_a:[750,650],vit_d:[15,15],vit_e:[10,9],vit_k1:[79,79],vit_c:[110,110],b1:[1.1,0.9],b2:[1.6,1.6],b3:[17.4,14],b5:[6,5],b6:[1.7,1.6],b7:[40,40],b9:[330,330],b12:[4,4],ca:[950,950],fe:[11,11],mg:[380,300],p:[550,550],k:[3500,3500],zn:[11.7,9.3],cu:[1.9,1.5],mn:[3,3],se:[70,70],i:[150,150]};
 const QL = {a:"mesurée",c:"calculée par la source",t:"traces","<":"sous la limite de détection",z:"zéro naturel",i:"estimée d'un aliment équivalent",e:"étiquette du produit",im:"importée d'une autre appli"};
 
+/* ---------- coffre : double de toutes les données (Perfs et Calories) dans IndexedDB ----------
+   Le stockage simple (localStorage) peut perdre les dernières écritures si le téléphone tue l'appli, ou être vidé.
+   Chaque enregistrement est recopié ici ; à l'ouverture, si le coffre est plus récent, on remet tout.
+   rep.vs = numéro du dernier enregistrement, présent des deux côtés. */
+const VS = "rep.vs", vkey = k => /^(gymlog|rep)\./.test(k) && k !== VS;
+const vault = (() => {
+  const P = Storage.prototype, put0 = P.setItem, del0 = P.removeItem;
+  let db = null, seq = 0, ready = false, timer = 0, told = false, last = {};
+  const lsSeq = () => +localStorage.getItem(VS) || 0;
+  const open = () => new Promise((ok, ko) => {
+    const r = indexedDB.open("rep-coffre", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ko(r.error);
+  });
+  const read = () => new Promise((ok, ko) => { const r = db.transaction("s").objectStore("s").get("tout"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const flush = () => {
+    clearTimeout(timer); timer = 0;
+    if (!db || !ready || lsSeq() < seq) return; // stockage vidé sous nos pieds : on garde le bon double
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (vkey(k)) data[k] = localStorage.getItem(k); }
+    last = data;
+    try { const t = db.transaction("s", "readwrite", {durability: "strict"}); t.objectStore("s").put({seq: lsSeq(), at: Date.now(), data}, "tout"); t.commit?.(); }
+    catch { db = null; open().then(d => { db = d; }).catch(() => { }); }
+  };
+  const touch = () => {
+    if (lsSeq() < seq) for (const k in last) if (localStorage.getItem(k) == null) try { put0.call(localStorage, k, last[k]); } catch { }
+    seq = Math.max(seq, lsSeq()) + 1;
+    try { put0.call(localStorage, VS, seq); } catch { }
+    if (!timer) timer = setTimeout(flush, 60);
+  };
+  P.setItem = function (k, v) {
+    if (this !== localStorage || !vkey(String(k))) return put0.call(this, k, v);
+    try { put0.call(this, k, v); }
+    catch (e) { if (!told) { told = true; setTimeout(() => impToast("Enregistrement impossible : le stockage du téléphone est plein ou bloqué."), 0); } throw e; }
+    if (ready) touch();
+  };
+  P.removeItem = function (k) { del0.call(this, k); if (ready && this === localStorage && vkey(String(k))) touch(); };
+  const parse = x => { try { return JSON.parse(x) || {}; } catch { return {}; } };
+  (async () => {
+    try {
+      db = await open();
+      const v = await read();
+      if (v && v.seq > lsSeq()) {
+        const old = parse(localStorage.getItem("gymlog.v1"));
+        for (const k in v.data) put0.call(localStorage, k, v.data[k]);
+        // une séance notée entre-temps par l'autre version de l'appli n'est jamais écrasée
+        if (Object.keys(old).length) put0.call(localStorage, "gymlog.v1", JSON.stringify({...old, ...parse(v.data["gymlog.v1"])}));
+        put0.call(localStorage, VS, v.seq);
+        return location.reload();
+      }
+    } catch { }
+    ready = true; touch();
+  })();
+  addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+  return {flush};
+})();
+
 /* ---------- état ---------- */
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } };
 let C = load();
@@ -229,6 +286,8 @@ const uLabel = (u, n) => { const c = +n; return `${String(c).replace(".", ",")} 
 const qtyTxt = it => it.u && it.uc ? `${uLabel(it.u, it.uc)} (${fmt(it.g)} g)` : `${fmt(it.g)} g`;
 const isFav = id => C.fav.some(f => f.id === id);
 const star = on => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
+// code-barres dans un cadre de visée
+const barI = `<svg viewBox="0 0 32 24" width="36" height="27" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7V4a2 2 0 0 1 2-2h3M25 2h3a2 2 0 0 1 2 2v3M30 17v3a2 2 0 0 1-2 2h-3M7 22H4a2 2 0 0 1-2-2v-3"/><g stroke-linecap="butt"><path d="M8 7v10M15 7v10M24 7v10" stroke-width="2.4"/><path d="M11.5 7v10M18.5 7v10M21 7v10" stroke-width="1.3"/></g></svg>`;
 const mic = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>`;
 const snap = (x, food) => ({id: x.id, name: x.name, sub: food?.sub || x.sub || "", src: x.src, n: x.n, serving: x.serving || food?.serving || null, type: food?.type || x.type});
 function copyItems(from, to, keys) {
@@ -912,7 +971,8 @@ const take = (x, meal, cb) => setTimeout(() => cb ? cb(x) : openQty({id: x.id, n
 function openAdd(meal, cb) {
   sheet(cb ? "Ajouter un ingrédient" : "Ajouter un aliment", `
     <div class="k-qrow"><input id="q" type="search" placeholder="Aliment ou marque" autocomplete="off">${on("voix") && !cb ? `<button type="button" class="k-mic" id="vo" aria-label="Dire ce que j'ai mangé">${mic}</button>` : ""}</div>
-    <div class="k-row k-3b" style="margin:10px 0"><button class="k-btn k-gh" id="bc" style="flex:1">Code-barres</button><button class="k-btn k-gh" id="pe" style="flex:1">Aliment perso</button>${on("recette") && !cb ? `<button class="k-btn k-gh" id="re" style="flex:1">Recette</button>` : ""}</div>
+    <button class="k-btn k-scanb" id="bc">${barI}<span>Scanner un code-barres</span></button>
+    <div class="k-row k-3b" style="margin:8px 0 10px"><button class="k-btn k-gh" id="pe" style="flex:1">Aliment perso</button>${on("recette") && !cb ? `<button class="k-btn k-gh" id="re" style="flex:1">Recette</button>` : ""}</div>
     <div id="rs"><p class="k-mut">Chargement de la base…</p></div>
     ${on("rapide") && !cb ? `<button type="button" class="k-quick" id="qa">Ajout rapide : juste des kcal et des macros</button>` : ""}`, (bd, close) => {
     const q = bd.querySelector("#q"), rs = bd.querySelector("#rs");
@@ -1531,8 +1591,35 @@ function impToast(t) {
   requestAnimationFrame(() => d.classList.add("on")); setTimeout(() => { d.classList.remove("on"); setTimeout(() => d.remove(), 400); }, 3200);
 }
 try { const tt = sessionStorage.getItem("rep.imptoast"); if (tt) { sessionStorage.removeItem("rep.imptoast"); setTimeout(() => impToast(tt), 900); } } catch { }
+// iPhone, ouvert dans un navigateur : l'icône de l'écran d'accueil a sa propre mémoire, à part de celle de Safari.
+// On prévient avant que des données soient notées au mauvais endroit (une fois par semaine au plus).
+function tabPop() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios || navigator.standalone || matchMedia("(display-mode: standalone)").matches) return false;
+  if (document.querySelector(".csheet, .k-pop, dialog[open]")) return true;
+  if (Date.now() - (+localStorage.getItem("rep.tabpop") || 0) < 7 * 864e5) return false;
+  localStorage.setItem("rep.tabpop", Date.now());
+  const has = Object.keys(C.days).some(d => Object.values(C.days[d].meals || {}).flat().length) || Object.keys(C.weights).length || (localStorage.getItem("gymlog.v1") || "{}").length > 2;
+  const o = document.createElement("div");
+  o.className = "k-pop" + (document.body.classList.contains("calmode") ? "" : " lt");
+  o.innerHTML = `<div class="k-popc" role="dialog" aria-modal="true" aria-labelledby="ktt">
+    <span class="k-popi"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M7 11H5v10h14V11h-2"/></svg></span>
+    <small class="k-popt">Important</small>
+    <h2 id="ktt">Installe Rep<span>.</span></h2>
+    <p>Dans Safari, touche Partager puis « Sur l'écran d'accueil ». Ouvre ensuite toujours Rep par son icône : ce que tu notes ici, dans le navigateur, n'y apparaît pas.</p>
+    ${has ? `<button class="k-popb" data-tx>Copier mes données d'ici</button><p class="k-popn">Enregistre le fichier, puis, dans l'appli ouverte par l'icône : Historique, « Importer ».</p>` : ""}
+    <button class="k-popl" data-pno>${has ? "Plus tard" : "J'ai compris"}</button></div>`;
+  document.body.append(o);
+  requestAnimationFrame(() => o.classList.add("on"));
+  o.addEventListener("click", e => {
+    if (e.target.closest("[data-tx]")) return bkExport();
+    if (e.target.closest("[data-pno]") || e.target === o) { o.classList.remove("on"); setTimeout(() => o.remove(), 300); }
+  });
+  return true;
+}
 // gros pop-up à la 1re ouverture de chaque mode (clé nouvelle = réaffiché une fois pour tout le monde)
 function impPop(m) {
+  if (tabPop()) return;
   const K = "rep.imppop." + m;
   try { if (localStorage.getItem(K)) return; } catch { return; }
   if ((localStorage.getItem(MKEY) || "perf") !== m || document.querySelector(".csheet, .k-pop, dialog[open]")) return;

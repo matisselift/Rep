@@ -372,3 +372,8 @@ body.calmode,body.calmode html{background:#0d0e10}
 .calx .k-bil .k-wset{color:#b9a8ff!important}
 
 .calx .k-labw{margin:0 0 12px;font:600 12.5px/1.4 Inter,sans-serif;color:#fbbf24}
+
+/* bouton de scan : le geste le plus courant, bien visible */
+.calx .k-scanb{width:100%;margin-top:10px;height:56px;gap:12px;background:#7a5cff;color:#fff;font-size:16.5px;font-weight:800}
+.calx .k-scanb svg{flex:none}
+.k-popc .k-popb+.k-popn{margin-bottom:4px!important}
