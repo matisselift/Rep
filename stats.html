@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rep · stats</title><meta name="robots" content="noindex">
+<title>Lest · stats</title><meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ td span{display:inline-block;min-width:44px;padding:4px 6px;border-radius:999px;
 <div class="top"><div><h1>Stats<i>.</i></h1></div><button class="rf" id="rf"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>Actualiser</button></div>
 <p class="sub" id="sub">Chargement…</p>
 <div id="out"></div>
-<p class="note">Un « appareil » = un téléphone (ou un navigateur) où Rep a été ouvert, avec les stats activées. Ton propre téléphone compte aussi. Seuls des chiffres agrégés sont affichés ici : aucune séance, aucun exercice, aucune charge n'est jamais envoyé.</p>
+<p class="note">Un « appareil » = un téléphone (ou un navigateur) où Lest a été ouvert, avec les stats activées. Ton propre téléphone compte aussi. Seuls des chiffres agrégés sont affichés ici : aucune séance, aucun exercice, aucune charge n'est jamais envoyé.</p>
 </main>
 <script>
 const U="https://ljsdtvtktspkyufoteeu.supabase.co/rest/v1/rpc/rep_stats",K="sb_publishable_5ZN56r13Myss4weSrihJLQ_E559JQw6";
@@ -55,7 +55,7 @@ function draw(d){
   const rows=C.map(c=>{const[a,b,e]=c.w.split("-").map(Number);const start=new Date(a,b-1,e);const age=Math.round((wk0-start)/(7*864e5));
     return`<tr><td>${dl(c.w)}</td><td>${c.n}</td>${c.ret.map((r,k)=>{if(k+1>age)return`<td class="na">—</td>`;const p=c.n?r/c.n:0;const h=p===0?0:p<.34?1:p<.67?2:3;return`<td><span class="h${h}">${r}/${c.n}</span></td>`}).join("")}</tr>`}).join("");
   $("#out").innerHTML=`<div class="g">
-    <div class="c v"><small>actifs ces 7 jours</small><b>${d.actifs7}</b><p>appareils qui ont ouvert Rep</p></div>
+    <div class="c v"><small>actifs ces 7 jours</small><b>${d.actifs7}</b><p>appareils qui ont ouvert Lest</p></div>
     <div class="c"><small>aujourd'hui</small><b>${d.aujourdhui}</b><p>ouvertures uniques</p></div>
     <div class="c"><small>installés au total</small><b>${d.total}</b><p>appareils déjà vus</p></div>
     <div class="c k"><small>fidèles</small><b>${d.fideles}</b><p>ont fini une séance sur 3 semaines différentes ou plus</p></div>

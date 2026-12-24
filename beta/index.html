@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rep bêta</title>
-<link rel="manifest" href="manifest.webmanifest?v=b1">
+<title>Lest bêta</title>
+<link rel="manifest" href="manifest.webmanifest?v=b2">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Rep">
+<meta name="apple-mobile-web-app-title" content="Lest">
 <meta name="theme-color" content="#f2f1ed">
-<meta name="claude:search" content="Rep, carnet de musculation pour suivre ses séances à la salle : exercices, séries, répétitions et charges, avec fiches d'exercice (technique, muscles, avis, études PubMed), reps en réserve (RIR) facultatives, minuteur de repos et reconnaissance de l'exercice à partir d'une photo. Il garde l'historique des séances et montre la progression de chaque exercice (meilleure charge, 1RM estimé). Interface mobile claire (blanc cassé, cartes à bord noir, gros titres) avec accent violet et barre d'onglets en bas, avec une courbe de progression globale, comme une appli de suivi d'entraînement ou un workout log.">
+<meta name="claude:search" content="Lest, carnet de musculation pour suivre ses séances à la salle : exercices, séries, répétitions et charges, avec fiches d'exercice (technique, muscles, avis, études PubMed), reps en réserve (RIR) facultatives, minuteur de repos et reconnaissance de l'exercice à partir d'une photo. Il garde l'historique des séances et montre la progression de chaque exercice (meilleure charge, 1RM estimé). Interface mobile claire (blanc cassé, cartes à bord noir, gros titres) avec accent violet et barre d'onglets en bas, avec une courbe de progression globale, comme une appli de suivi d'entraînement ou un workout log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1009,7 +1009,7 @@ body.onb nav,body.onb .fab{display:none!important}
 .stsw input{position:absolute;opacity:0;pointer-events:none}.stsw i{width:48px;height:28px;border-radius:999px;background:#d3d1ca;position:relative;transition:background .2s;flex:none}
 .stsw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
 .stsw input:checked+i{background:#6a4cff}.stsw input:checked+i::after{transform:translateX(20px)}
-/* ===== design de Rep : un seul bloc fort par page, noir côté Perfs (source : tools/design/, inséré par build_pwa.py) ===== */
+/* ===== design de Lest : un seul bloc fort par page, noir côté Perfs (source : tools/design/, inséré par build_pwa.py) ===== */
 /* accueil */
 body[data-view=home] .mhd h1.mega{margin-bottom:22px}
 .n-today{background:#111114;color:#fff;border-radius:24px;padding:20px;margin:0 0 10px;animation:rise .5s cubic-bezier(.2,.9,.25,1) both}
@@ -1153,13 +1153,13 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
 @media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
 </style>
-<link rel="stylesheet" href="calories.css?v=34">
-<link rel="stylesheet" href="design.css?v=34">
+<link rel="stylesheet" href="calories.css?v=35">
+<link rel="stylesheet" href="design.css?v=35">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
 <header>
-  <div class="hd"><div><small id="today"></small><h1>Rep<span class="hdot">.</span></h1></div><span class="status" id="st">Chargement…</span></div>
+  <div class="hd"><div><small id="today"></small><h1>Lest<span class="hdot">.</span></h1></div><span class="status" id="st">Chargement…</span></div>
 </header>
 <main id="app"><p class="mut">Chargement de tes séances…</p></main>
 <div class="timer" id="tm" hidden><span class="bar" id="tmb"></span><div class="in"><span>Repos</span><b id="tmt">1:30</b><span class="sp"></span><button id="tmm">−15 s</button><button id="tmp">+15 s</button><button id="tmx">Passer</button></div></div>
@@ -1340,13 +1340,13 @@ function bkCal(n){const obj=x=>x&&typeof x==="object"&&!Array.isArray(x),c=bkGet
   localStorage.setItem("rep.cal.v1",JSON.stringify(c))}
 function bkExport(){const old=localStorage.getItem("rep.lastexport");localStorage.setItem("rep.lastexport",Date.now());setTimeout(()=>{const e=document.querySelector(".bkn");if(e)e.remove()},800);const d={app:"rep",v:1,at:new Date().toISOString(),sessions:lsAll(),plan:(()=>{try{return JSON.parse(localStorage.getItem("gymlog.plan")||"null")}catch{return null}})(),rest:localStorage.getItem("gymlog.rest"),restauto:localStorage.getItem("gymlog.restauto"),musc:bkGet("gymlog.musc"),cal:bkGet("rep.cal.v1")};
   const b=new Blob([JSON.stringify(d)],{type:"application/json"});const f=new File([b],"rep-sauvegarde-"+today()+".json",{type:"application/json"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Sauvegarde Rep"}).catch(()=>{old?localStorage.setItem("rep.lastexport",old):localStorage.removeItem("rep.lastexport")});return}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Sauvegarde Lest"}).catch(()=>{old?localStorage.setItem("rep.lastexport",old):localStorage.removeItem("rep.lastexport")});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function bkImport(){const i=document.createElement("input");i.type="file";i.accept="application/json,.json";i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;
   try{const d=JSON.parse(await f.text());if(!d||!/^(rep|carnet-muscu)$/.test(d.app)||typeof d.sessions!=="object")throw 0;
     const ns=Object.keys(d.sessions).length,nd=Object.values(d.cal&&d.cal.days||{}).filter(x=>x&&Object.values(x.meals||{}).flat().length).length;
     ask("Restaurer cette sauvegarde ?",[ns||!nd?ns+(ns>1?" séances":" séance"):"",nd?nd+(nd>1?" jours de calories":" jour de calories"):""].filter(Boolean).join(" et ")+" dans ce fichier. Ce qui est déjà sur ce téléphone est gardé.","Restaurer",()=>{const a=lsAll();for(const k in d.sessions){const x=d.sessions[k];if(!a[k]&&x&&typeof x==="object"&&Array.isArray(x.exercises))a[k]=x}localStorage.setItem(LS,JSON.stringify(a));if(d.plan&&!localStorage.getItem("gymlog.plan"))localStorage.setItem("gymlog.plan",JSON.stringify(d.plan));if(d.musc&&!localStorage.getItem("gymlog.musc"))localStorage.setItem("gymlog.musc",JSON.stringify(d.musc));if(d.cal)bkCal(d.cal);location.reload()})}
-  catch{toast("!","Fichier non reconnu","Choisis une sauvegarde de Rep")}};i.click()}
+  catch{toast("!","Fichier non reconnu","Choisis une sauvegarde de Lest")}};i.click()}
 if(window.__PWA){fetch("../fiches.json").then(r=>r.json()).then(j=>{window.__FICHES=j}).catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(reg=>{const up=()=>reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")up()});setInterval(up,20*60e3)}).catch(()=>{});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had){had=true;return}const go=()=>document.querySelector(".csheet")?setTimeout(go,3000):location.reload();const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))a.addEventListener("blur",go,{once:true});else go()})});}
@@ -1377,14 +1377,14 @@ function repFeedback(app){
   x.addEventListener("input",()=>{err.hidden=true});
   w.addEventListener("click",async e=>{
     if(e.target===w||e.target.closest("[data-fbx]"))return close();
-    const k=e.target.closest("[data-fbk]");if(k){kind=k.dataset.fbk;w.querySelectorAll("[data-fbk]").forEach(b=>b.classList.toggle("on",b===k));if(kind==="idee")x.placeholder="Ton idée pour améliorer Rep";else if(kind==="bug")x.placeholder="Raconte ce qui s'est passé (quel écran, ce que tu as fait…)";else x.placeholder="Ton message";return}
+    const k=e.target.closest("[data-fbk]");if(k){kind=k.dataset.fbk;w.querySelectorAll("[data-fbk]").forEach(b=>b.classList.toggle("on",b===k));if(kind==="idee")x.placeholder="Ton idée pour améliorer Lest";else if(kind==="bug")x.placeholder="Raconte ce qui s'est passé (quel écran, ce que tu as fait…)";else x.placeholder="Ton message";return}
     if(e.target.closest("#fbgo")){
       const msg=x.value.trim();if(msg.length<3){err.textContent="Écris quelques mots avant d'envoyer.";err.hidden=false;return x.focus()}
       go.disabled=true;go.textContent="Envoi…";
       const info=[location.pathname.includes("/beta/")?"beta":"web1",innerWidth+"x"+innerHeight,navigator.userAgent].join(" | ").slice(0,300);
       try{const r=await fetch("https://ljsdtvtktspkyufoteeu.supabase.co/rest/v1/rep_feedback",{method:"POST",headers:{apikey:"sb_publishable_5ZN56r13Myss4weSrihJLQ_E559JQw6","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({device:stDev(),app:app==="cal"?"cal":"perf",kind,msg,contact:w.querySelector("#fbc").value.trim()||null,info})});
         if(!r.ok)throw 0;
-        w.querySelector(".fbp").innerHTML=`<div class="fbok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Merci, c'est reçu</h3><p class="fbm">${w.querySelector("#fbc")?.value?"On te répond dès que possible.":"Ton message nous aide à améliorer Rep."}</p><div class="fbb"><button type="button" class="fb1" data-fbx>Fermer</button></div>`;
+        w.querySelector(".fbp").innerHTML=`<div class="fbok"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h3>Merci, c'est reçu</h3><p class="fbm">${w.querySelector("#fbc")?.value?"On te répond dès que possible.":"Ton message nous aide à améliorer Lest."}</p><div class="fbb"><button type="button" class="fb1" data-fbx>Fermer</button></div>`;
       }catch{go.disabled=false;go.textContent="Envoyer";err.textContent="Pas envoyé : vérifie ta connexion et réessaie.";err.hidden=false}
     }
   });
@@ -1521,7 +1521,7 @@ function recap(s){const done=s.exercises.filter(e=>doneSets(e).length);let prs=0
   if(!dlg.open)dlg.showModal();dlg.onclose=()=>dlg.classList.remove("sheet");$("#rok").onclick=()=>dlg.close();setTimeout(confetti,250)}
 
 const STAR_S="<svg viewBox='0 0 100 100'><path d='M50 0C53 42 58 47 100 50C58 53 53 58 50 100C47 58 42 53 0 50C42 47 47 42 50 0Z'/></svg>";
-function megaHead(w,sm){const d=new Date();return`<div class="mhd"><small>${JL[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}</small><h1 class="mega${sm?" sm":""}">${sm?esc(w):`Rep<span class="hdot">.</span>${w?`<br><span class="mw">${esc(w)}</span>`:""}`}</h1></div>`}
+function megaHead(w,sm){const d=new Date();return`<div class="mhd"><small>${JL[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}</small><h1 class="mega${sm?" sm":""}">${sm?esc(w):`Lest<span class="hdot">.</span>${w?`<br><span class="mw">${esc(w)}</span>`:""}`}</h1></div>`}
 function lastRecord(){let best={},rec=null,heavy=null;
   for(const s of [...S.values()].filter(s=>nSets(s)).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.startedAt||0)-(b.startedAt||0)))for(const e of s.exercises)for(const x of doneSets(e)){const w=num(x.w),r=num(x.r);if(!w)continue;const v=rm(w,r);
     if(!heavy||w>heavy.w)heavy={name:e.name,w,r,date:s.date};
@@ -1576,7 +1576,7 @@ function needOnb(){return isNewbie()&&!planOn()&&!obGet()}
 function renderOnb(){document.body.classList.add("onb");if(!OB)OB={st:0,n:0,days:[],names:{},ex:"later",bk:false};
   const st=OB.st,bar=st?`<div class="obt"><button class="obb" data-ob="back" aria-label="Retour"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="obp">${[1,2,3,4].map(i=>`<i class="${i<=st?"on":""}"></i>`).join("")}</div></div>`:"";
   let body="";
-  if(st===0)body=`<div class="anim"><p class="obk">Bienvenue</p><h1>Rep<span class="hdot">.</span></h1><p class="obq">Tu suis un programme&nbsp;?</p><p class="obs">Dis-nous tes jours d'entraînement, l'appli te prépare la séance du jour.</p></div>
+  if(st===0)body=`<div class="anim"><p class="obk">Bienvenue</p><h1>Lest<span class="hdot">.</span></h1><p class="obq">Tu suis un programme&nbsp;?</p><p class="obs">Dis-nous tes jours d'entraînement, l'appli te prépare la séance du jour.</p></div>
     <div class="obsp"></div><button class="obgo" data-ob="yes">Oui, je le crée</button><button class="obl" data-ob="skip">Pas maintenant, je commence direct</button>`;
   else if(st===1)body=`<div class="anim"><p class="obk">Étape 1 sur 4</p><h1>Combien de jours par semaine&nbsp;?</h1><div class="obn">${[2,3,4,5,6,7].map(n=>`<button class="${OB.n===n?"on":""}" data-obn="${n}" aria-pressed="${OB.n===n}">${n}</button>`).join("")}</div></div>
     <div class="obsp"></div><button class="obgo" data-ob="next"${OB.n?"":" disabled"}>Suivant</button>`;
@@ -1779,7 +1779,7 @@ function renderHist(){
   const all=sorted();
   const byM={};for(const s of all){const d=pd(s.date);const k=MO[d.getMonth()]+" "+d.getFullYear();(byM[k]=byM[k]||[]).push(s)}
   app.innerHTML=`${megaHead("Historique",1)}<p class="mut" style="margin:-4px 0 6px">${all.length} séance${all.length>1?"s":""}</p>`+
-   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div><div class="bk stt"><b>Statistiques anonymes</b><span>Pour améliorer Rep, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</span><label class="stsw"><span>Partager ces stats</span><input type="checkbox" id="stsw"${stOn()?" checked":""}><i></i></label></div><div class="bk fbbk"><b>Un bug ? Une idée ?</b><span>Écris-nous directement depuis l'appli, on lit tout.</span><div><button class="fbo" id="fbo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M4 5h16v11H8l-4 4z"/></svg> Nous écrire</button></div></div>`:"")+`<button class="revt" data-tour="1">Revoir la visite de l'appli</button>`;
+   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div><div class="bk stt"><b>Statistiques anonymes</b><span>Pour améliorer Lest, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</span><label class="stsw"><span>Partager ces stats</span><input type="checkbox" id="stsw"${stOn()?" checked":""}><i></i></label></div><div class="bk fbbk"><b>Un bug ? Une idée ?</b><span>Écris-nous directement depuis l'appli, on lit tout.</span><div><button class="fbo" id="fbo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M4 5h16v11H8l-4 4z"/></svg> Nous écrire</button></div></div>`:"")+`<button class="revt" data-tour="1">Revoir la visite de l'appli</button>`;
 }
 
 /* ---------- séries par muscle ---------- */
@@ -2753,6 +2753,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=34"></script>
+<script src="calories.js?v=35"></script>
 </body>
 </html>
