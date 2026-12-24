@@ -1,6 +1,6 @@
 // Lest : tout marche hors ligne, calories comprises. Écrit par tools/build_publique.py.
-const C="rep-v32",D="rep-data";
-const CORE=["./","index.html","calories/calories.css?v=32","calories/design.css?v=32","calories/calories.js?v=32","manifest.webmanifest","calories/vendor/zxing.min.js?v=1","fiches.json","icon-192.png","icon-180.png","GLTFLoader.js"];
+const C="rep-v33",D="rep-data";
+const CORE=["./","index.html","calories/calories.css?v=33","calories/design.css?v=33","calories/calories.js?v=33","manifest.webmanifest","calories/vendor/zxing.min.js?v=1","fiches.json","icon-192.png","icon-180.png","GLTFLoader.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"no-cache"})))).then(()=>self.skipWaiting()))});
 // n'efface que les anciennes versions de l'appli publique, jamais ceux de la bêta
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("rep-v")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

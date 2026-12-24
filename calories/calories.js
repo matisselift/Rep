@@ -452,7 +452,9 @@ function repere(c, si) {
   return v;
 }
 // repère d'un micronutriment : celui saisi par l'utilisateur, sinon celui de la source
-const refOf = (c, si) => +C.profile?.micro?.[c] || repere(c, si);
+// (gardé dans C.micro tant que les objectifs ne sont pas enregistrés, puis dans le profil)
+const microSet = () => C.profile?.micro || C.micro || {};
+const refOf = (c, si) => +microSet()[c] || repere(c, si);
 const sexIdx = () => C.profile?.sex === "f" ? 1 : 0;
 
 /* ---------- interface : interrupteur Perfs | Calories ---------- */
@@ -550,14 +552,14 @@ const minBtn = id => `<button class="k-min" data-min="${id}" aria-label="Réduir
 let mopen = {};
 function microsHTML(t, T) {
   const si = sexIdx();
-  let h = `<p class="k-note" style="margin-top:0">Barres : part ${C.profile?.micro && Object.keys(C.profile.micro).length ? "de tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "du repère adulte" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
+  let h = `<p class="k-note" style="margin-top:0">Barres : part ${Object.keys(microSet()).length ? "de tes objectifs (repère ANSES pour ceux que tu n'as pas saisis)" : "du repère adulte" + (C.profile ? "" : " (homme par défaut)")}. En jaune : aliments dont la valeur est inconnue, le total est donc un minimum.</p>`;
   h += `<details class="k-more k-srcs"><summary>D'où viennent les repères</summary><p class="k-note">Vitamines, minéraux et fibres : ANSES (B1 et B3 calculées sur tes calories, zinc pour une alimentation moyenne en phytates). Manganèse : EFSA. Repères pour adultes en bonne santé, hors grossesse et allaitement.</p></details>`;
   for (const [gk, gl] of GRPS) {
     const codes = NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]));
     h += `<details class="k-cc k-fsec"${gk === "vit" || gk === "min" ? " open" : ""}><summary><h3>${gl}</h3></summary>`;
     for (const [c, l, u] of codes) {
       const v = t[c], ref = refOf(c, si), un = T.unk[c] || 0;
-      h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${fmt(ref, u)}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${c === "fe" && si && !C.profile?.micro?.fe ? `<button type="button" class="k-fe16" data-fe16>${C.fe16 ? "Repère pour règles abondantes. Revenir à 11 mg" : "Règles abondantes ? Repère à 16 mg"}</button>` : ""}${un ? `<button class="k-un" data-unk="${c}">${un} aliment${un > 1 ? "s" : ""} sans valeur ${uopen === c ? "▴" : "▾"}</button>${uopen === c ? `<div class="k-unl">${T.who[c].map(it => `<button data-ufic="${esc(it.id)}">${esc(it.name)}<span>Compléter</span></button>`).join("")}</div>` : ""}` : ""}</div>`;
+      h += `<div class="k-nut"><span>${l}</span><span class="k-v">${v == null ? "?" : fmt(v, u)} ${u}${ref ? ` <span class="k-mut">/ ${fmt(ref, u)}</span>` : ""}</span>${ref ? bar(v || 0, ref, (v || 0) >= ref ? "var(--c-ok)" : "#8b74ff") : ""}${c === "fe" && si && !microSet().fe ? `<button type="button" class="k-fe16" data-fe16>${C.fe16 ? "Repère pour règles abondantes. Revenir à 11 mg" : "Règles abondantes ? Repère à 16 mg"}</button>` : ""}${un ? `<button class="k-un" data-unk="${c}">${un} aliment${un > 1 ? "s" : ""} sans valeur ${uopen === c ? "▴" : "▾"}</button>${uopen === c ? `<div class="k-unl">${T.who[c].map(it => `<button data-ufic="${esc(it.id)}">${esc(it.name)}<span>Compléter</span></button>`).join("")}</div>` : ""}` : ""}</div>`;
     }
     h += `</details>`;
   }
@@ -636,13 +638,11 @@ const EQMAIN = [
 ];
 function renderObj() {
   const p = Object.assign({mode: "calc", sex: "m", age: 25, height: 178, weight: 75, act: 1.55, goal: 0, pkg: 2, fkg: 0.9, eq: "mifflin", bf: "", mk: "", mp: "", mc: "", mf: "", micro: {}, wgoal: C.wgoal || ""}, C.profile || {});
-  p.micro ||= {};
   const g = goals(), si = p.sex === "f" ? 1 : 0;
   const seg = (name, opts, cur) => `<div class="k-seg" data-seg="${name}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join("")}</div>`;
   const eqName = id => EQS.find(e => e[0] === id)[1].replace(/, masse maigre$/, " · masse maigre");
   const eqBtn = (id, desc) => `<button type="button" data-v="${id}" aria-pressed="${id === p.eq}"><b>${eqName(id)}</b>${desc ? `<span>${desc}</span>` : ""}</button>`;
   const others = EQS.filter(e => !EQMAIN.some(m => m[0] === e[0]));
-  const microIn = GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input name="mi_${c}" type="number" inputmode="decimal" step="any" placeholder="${repere(c, si) ?? "—"}" value="${esc(p.micro[c] || "")}"></div>`).join("")).join("");
   root.innerHTML = `<div class="k-mhd"><div class="k-row"><small>Ton besoin du jour</small><span class="k-sp"></span>${setBtn}</div><h1 class="k-mega sm">Objectifs<span>.</span></h1></div>${g ? `<div class="k-cc k-hero"><small>Ton objectif par jour</small><div class="k-big">${fmt(g.kcal, "kcal")}<span class="u">kcal</span></div><div class="k-macros">${[["Protéines", g.prot], ["Glucides", g.carb], ["Lipides", g.fat]].map(([l, v]) => `<div><small>${l}</small><b>${fmt(v)}</b><span class="k-mut"> g</span></div>`).join("")}</div></div>` : ""}<form class="k-cc" id="objf" novalidate>
     ${seg("mode", [["calc", "Calculer mon besoin"], ["manu", "Je saisis mes besoins"]], p.mode).replace('class="k-seg"', 'class="k-seg k-tabs"')}
     <div data-part="calc"${p.mode === "calc" ? "" : " hidden"}>
@@ -663,8 +663,8 @@ function renderObj() {
       <div class="k-grid3"><div><label>Protéines (g)</label><input name="mp" type="number" inputmode="decimal" value="${esc(p.mp)}" placeholder="obligatoire"></div><div><label>Glucides (g)</label><input name="mc" type="number" inputmode="decimal" value="${esc(p.mc)}" placeholder="obligatoire"></div><div><label>Lipides (g)</label><input name="mf" type="number" inputmode="decimal" value="${esc(p.mf)}" placeholder="obligatoire"></div></div>
       <p class="k-note" id="mchk" style="margin:8px 0 0"></p>
       <label>Sexe (pour les repères micros)</label>${seg("sex", [["m", "Homme"], ["f", "Femme"]], p.sex).replace('data-seg="sex"', 'data-seg="sex2"')}
-      <details class="k-more"${Object.keys(p.micro).length ? " open" : ""}${on("micro") ? "" : " hidden"}><summary>Micronutriments (facultatif)</summary><p class="k-note">Remplis seulement ceux que tu suis. Vide = repère ANSES (en gris) quand il existe.</p>${microIn}</details>
     </div>
+    ${on("micro") ? `<button type="button" class="k-btn k-soft k-full k-mibtn" id="mibtn"><span>Modifier mes besoins en micronutriments<small></small></span><i>›</i></button>` : ""}
     <details class="k-more k-ext"${p.tr || p.wgoal ? " open" : ""}><summary>Jours d'entraînement et eau</summary>
       <label>Objectif différent les jours d'entraînement</label>${seg("tr", [["", "Non, le même"], ["1", "Oui"]], p.tr ? "1" : "")}
       <div data-part="tr"${p.tr ? "" : " hidden"}><div class="k-grid2"><div><label>Entraînement (+ kcal)</label><input name="trp" type="number" inputmode="numeric" value="${esc(p.trp || "")}" placeholder="0"></div><div><label>Repos (− kcal)</label><input name="trm" type="number" inputmode="numeric" value="${esc(p.trm || "")}" placeholder="0"></div></div>
@@ -683,6 +683,8 @@ function renderObj() {
     f.querySelector("#mchk").textContent = m ? `Tes macros font ${Math.round(m)} kcal${k && Math.abs(m - k) / k > 0.05 ? ` (écart de ${Math.round(m - k)} kcal avec tes calories)` : ""}.` : "";
   };
   mchk(); f.addEventListener("input", mchk);
+  const mib = f.querySelector("#mibtn"), miTxt = () => { const n = Object.keys(microSet()).length; mib.querySelector("small").textContent = n ? `${n} modifié${n > 1 ? "s" : ""} par toi` : "Repères conseillés pour l'instant"; };
+  if (mib) { miTxt(); mib.addEventListener("click", () => openMicroGoals(f.querySelector(`[data-seg=${part("manu").hidden ? "sex" : "sex2"}] [aria-pressed=true]`)?.dataset.v === "f" ? 1 : 0, miTxt)); }
   f.addEventListener("click", e => {
     const b = e.target.closest("[data-seg] button"); if (!b) return;
     const box = b.closest("[data-seg]");
@@ -701,7 +703,7 @@ function renderObj() {
   f.addEventListener("submit", e => {
     e.preventDefault();
     const pick = n => f.querySelector(`[data-seg=${n}] [aria-pressed=true]`)?.dataset.v;
-    const np = {mode: pick("mode"), micro: {}};
+    const np = {mode: pick("mode"), micro: microSet()};
     for (const k of ["age", "height", "weight", "pkg", "fkg", "bf", "mk", "mp", "mc", "mf"]) np[k] = val(k);
     np.tr = !!pick("tr"); np.trp = Math.abs(+val("trp") || 0); np.trm = Math.abs(+val("trm") || 0);
     np.wgoal = +String(val("wgoal")).replace(",", ".") > 0 ? +String(val("wgoal")).replace(",", ".") : "";
@@ -712,16 +714,48 @@ function renderObj() {
     if (C.profile?.tdee) { np.tdee = C.profile.tdee; np.useTdee = C.profile.useTdee; }
     for (const k of ["act", "goal", "eq"]) np[k] = pick(k);
     np.sex = pick(np.mode === "manu" ? "sex2" : "sex");
-    f.querySelectorAll("[name^=mi_]").forEach(i => { if (+i.value > 0) np.micro[i.name.slice(3)] = +i.value; });
     let err = "";
     if (np.mode === "manu") { if (!(+np.mk > 0 && +np.mp > 0 && +np.mc >= 0 && np.mc !== "" && +np.mf > 0)) err = "Renseigne tes calories et tes trois macros."; }
     else if (!(+np.age > 0 && +np.height > 0 && +np.weight > 0)) err = "Renseigne ton âge, ta taille et ton poids.";
     else if (EQS.find(x => x[0] === np.eq)[3] && !(+np.bf > 2 && +np.bf < 70)) err = "Cette équation a besoin de ta masse grasse.";
     const eb = f.querySelector("#oerr"); eb.hidden = !err; eb.textContent = err;
     if (err) return;
-    C.profile = np;
+    C.profile = np; delete C.micro;
     if (np.mode === "calc" && np.weight) C.weights[iso(new Date())] ||= +np.weight;
     save(); cview = "jour"; renderCal(); window.scrollTo(0, 0);
+  });
+}
+
+// besoins en micronutriments : tous modifiables, avec un avertissement avant d'enregistrer
+function openMicroGoals(si, after) {
+  const list = NUT.filter(n => !MAIN.includes(n[0])), num = x => String(x).replace(".", ","), cur = microSet();
+  sheet("Mes besoins en micronutriments", `<p class="k-mut" style="margin-top:0">Par jour. En gris : le repère conseillé. Tape un chiffre pour le remplacer, laisse vide pour garder le repère.</p>
+    ${GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + list.filter(n => n[3] === gk).map(([c, l, u]) => { const r = repere(c, si); return `<label class="k-mi"><span>${l}<small>${r ? `repère ${fmt(r, u)} ${u}` : "pas de repère"}</small></span><input data-mic="${c}" type="text" inputmode="decimal" autocomplete="off" placeholder="${r ? num(r) : "—"}" value="${cur[c] ? num(cur[c]) : ""}"><em>${u}</em></label>`; }).join("")).join("")}
+    ${Object.keys(cur).length ? `<button type="button" class="k-btn k-gh k-full" data-mir style="margin-top:18px">Tout remettre aux repères</button>` : ""}
+    <div class="k-misave"><p class="k-err" hidden></p><button type="button" class="k-btn k-acc k-full" data-mis>Enregistrer</button></div>`, (bd, close) => {
+    const inputs = [...bd.querySelectorAll("[data-mic]")], err = bd.querySelector(".k-err");
+    const done = m => { if (C.profile) C.profile.micro = m; else C.micro = m; save(); close(); after?.(); };
+    bd.addEventListener("input", e => { e.target.classList.remove("k-bad"); err.hidden = true; });
+    bd.querySelector("[data-mir]")?.addEventListener("click", () => inputs.forEach(i => { i.value = ""; }));
+    bd.querySelector("[data-mis]").addEventListener("click", () => {
+      const m = {}; let bad = null;
+      for (const i of inputs) {
+        const s = i.value.trim().replace(/\s/g, "").replace(",", "."); if (!s) continue;
+        if (/^\d*\.?\d+$/.test(s) && +s > 0) m[i.dataset.mic] = +s; else { i.classList.add("k-bad"); bad ||= i; }
+      }
+      if (bad) { err.textContent = "Mets un chiffre au-dessus de 0, ou laisse vide."; err.hidden = false; bad.focus(); return; }
+      // revenir au repère n'a pas besoin d'avertissement
+      const ch = list.filter(([c]) => m[c] && m[c] !== +cur[c] && m[c] !== repere(c, si));
+      for (const [c] of list) if (m[c] === repere(c, si) && !cur[c]) delete m[c];
+      if (!ch.length) return done(m);
+      sheet("Attention", `<p class="k-aw">Ces besoins sont déjà calculés pour toi : la plupart selon ton sexe (repères de l'ANSES), les vitamines B1 et B3 selon tes calories.</p>
+        <div class="k-awl">${ch.map(([c, l, u]) => { const o = +cur[c] || repere(c, si); return `<div><span>${l}</span><b>${o ? `<s>${fmt(o, u)}</s> ` : ""}${num(m[c])} ${u}</b></div>`; }).join("")}</div>
+        <p class="k-aw"><b>Es-tu sûr de vouloir les modifier ?</b></p>
+        <button type="button" class="k-btn k-acc k-full" data-awy>Oui, modifier</button><button type="button" class="k-btn k-gh k-full" data-awn style="margin-top:8px">Non, revenir</button>`, (b2, c2) => {
+        b2.querySelector("[data-awy]").addEventListener("click", () => { c2(); done(m); });
+        b2.querySelector("[data-awn]").addEventListener("click", c2);
+      });
+    });
   });
 }
 
