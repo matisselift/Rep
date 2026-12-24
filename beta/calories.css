@@ -1,4 +1,4 @@
-/* Rep bêta : partie calories (mode noir). Design volontairement simple pour l'instant. */
+/* Lest bêta : partie calories (mode noir). Design volontairement simple pour l'instant. */
 .mswitch{position:fixed;z-index:40;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;padding:4px;border-radius:999px;background:#111114;box-shadow:0 10px 30px #11111440;gap:2px}
 .mswitch button{position:relative;z-index:1;border:0;background:none;color:#a3a3ae;font:700 14px/1 Inter,system-ui,sans-serif;padding:11px 20px;border-radius:999px;cursor:pointer;transition:color .25s}
 .mswitch button[aria-pressed=true]{color:#111114}

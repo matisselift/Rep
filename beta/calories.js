@@ -1,4 +1,4 @@
-/* Rep bêta : partie calories.
+/* Lest bêta : partie calories.
    Données : data/aliments.json (CIQUAL 2025 complétée BLS/USDA), data/complements.json
    (étiquettes Open Food Facts), code-barres en direct via Open Food Facts.
    Stockage local : localStorage "rep.cal.v1". Valeurs pour 100 g.
@@ -1472,7 +1472,7 @@ function openVoice(meal, listen) {
 
 /* ---------- import depuis une autre appli (captures → IA de l'utilisateur → texte collé ici) ---------- */
 const upI = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg>`;
-const impPrompt = () => `Tu vas m'aider à transférer mes anciennes données dans l'appli Rep. Je t'envoie des captures d'écran de mon ancienne appli (nutrition comme FatSecret ou MyFitnessPal, et/ou musculation comme Hevy ou Strong).
+const impPrompt = () => `Tu vas m'aider à transférer mes anciennes données dans l'appli Lest. Je t'envoie des captures d'écran de mon ancienne appli (nutrition comme FatSecret ou MyFitnessPal, et/ou musculation comme Hevy ou Strong).
 
 Recopie UNIQUEMENT ce qui est visible sur les captures. N'invente rien, n'estime rien : si une valeur n'est pas visible, ne mets pas le champ.
 Réponds avec un seul bloc JSON, sans aucun texte autour, au format suivant :
@@ -1571,7 +1571,7 @@ function openImport(kind) {
         ${data.w.length ? `<div class="k-ipr"><b>${data.w.length} pesée${data.w.length > 1 ? "s" : ""}</b><span>${rng(data.w.map(x => x.date))}</span></div>` : ""}
         ${data.s.length ? `<div class="k-ipr"><b>${data.s.length} séance${data.s.length > 1 ? "s" : ""}, ${sets} séries</b><span>${rng(data.s.map(x => x.date))}</span></div>${data.s.slice(-3).map(x => `<div class="k-ipl"><span>${dShort(x.date)} · ${esc(x.title)}</span><b>${x.ex.length} exo${x.ex.length > 1 ? "s" : ""}</b></div>`).join("")}` : ""}
         ${data.bad ? `<p class="k-note" style="color:#fbbf24">${data.bad} ligne${data.bad > 1 ? "s" : ""} ignorée${data.bad > 1 ? "s" : ""} (date ou valeur manquante).</p>` : ""}
-        <p class="k-note">Rien n'est remplacé : ce qui existe déjà dans Rep est gardé, les doublons sont sautés. Les micronutriments de ces aliments resteront inconnus.</p>
+        <p class="k-note">Rien n'est remplacé : ce qui existe déjà dans Lest est gardé, les doublons sont sautés. Les micronutriments de ces aliments resteront inconnus.</p>
         <button class="k-btn k-ok k-full" id="igo">Importer</button></div>`;
       res.querySelector("#igo").addEventListener("click", () => {
         const r = impMerge(data); close();
@@ -1605,8 +1605,8 @@ function tabPop() {
   o.innerHTML = `<div class="k-popc" role="dialog" aria-modal="true" aria-labelledby="ktt">
     <span class="k-popi"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M7 11H5v10h14V11h-2"/></svg></span>
     <small class="k-popt">Important</small>
-    <h2 id="ktt">Installe Rep<span>.</span></h2>
-    <p>Dans Safari, touche Partager puis « Sur l'écran d'accueil ». Ouvre ensuite toujours Rep par son icône : ce que tu notes ici, dans le navigateur, n'y apparaît pas.</p>
+    <h2 id="ktt">Installe Lest<span>.</span></h2>
+    <p>Dans Safari, touche Partager puis « Sur l'écran d'accueil ». Ouvre ensuite toujours Lest par son icône : ce que tu notes ici, dans le navigateur, n'y apparaît pas.</p>
     ${has ? `<button class="k-popb" data-tx>Copier mes données d'ici</button><p class="k-popn">Enregistre le fichier, puis, dans l'appli ouverte par l'icône : Historique, « Importer ».</p>` : ""}
     <button class="k-popl" data-pno>${has ? "Plus tard" : "J'ai compris"}</button></div>`;
   document.body.append(o);
