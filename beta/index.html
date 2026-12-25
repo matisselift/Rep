@@ -132,6 +132,13 @@ dialog::backdrop{background:#1d1b3a1c;backdrop-filter:blur(4px)}
 .picks button{text-align:left;padding:12px 14px;border-radius:12px;background:var(--card2);min-height:46px;border:1px solid transparent}
 .picks button:hover{border-color:#9d8cff44}
 .picks button small{color:var(--mut);margin-left:6px}
+.pkf{display:flex;gap:8px;overflow-x:auto;margin:0 -4px;padding:2px 4px;scrollbar-width:none;flex:none}.pkf::-webkit-scrollbar{display:none}
+.pkf button{flex:none;height:40px;padding:0 15px;border-radius:999px;background:#ece7ff;color:#4b2fe0;font-weight:700;font-size:14px;transition:background .18s,color .18s}
+.pkf button[aria-pressed=true]{background:#6a4cff;color:#fff}
+.pkl{align-content:start;grid-auto-rows:max-content;min-height:min(320px,50vh)}
+.pkl button{display:flex;align-items:center;gap:8px;min-width:0}.pkl button span{min-width:0}.pkl button small{margin-left:0;white-space:nowrap}
+.pkt{margin-left:auto;flex:none;font-style:normal;font-size:11.5px;font-weight:700;color:#4b2fe0;background:#ece7ff;border-radius:999px;padding:3px 9px}
+.pkh{margin:12px 0 2px;font-weight:800;font-size:15px}.pkh:first-child{margin-top:2px}.picks .pkn{border:1.4px dashed #6a4cff;color:#4b2fe0}
 .bars{display:grid;gap:6px;margin-top:12px}
 .bars div{display:grid;grid-template-columns:62px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px}
 .bars i{display:block;height:12px;border-radius:99px;background:#14141a14}
@@ -1153,8 +1160,8 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
 @media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
 </style>
-<link rel="stylesheet" href="calories.css?v=39">
-<link rel="stylesheet" href="design.css?v=39">
+<link rel="stylesheet" href="calories.css?v=40">
+<link rel="stylesheet" href="design.css?v=40">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1173,7 +1180,297 @@ body.insess .ex.open [data-rows]{margin:0!important}
 <script>window.__PWA=true;</script>
 <script>
 {
-const DEF=["Développé couché","Développé couché haltères","Développé couché Smith","Développé incliné haltères","Développé incliné barre","Développé incliné Smith","Squat Smith","Développé militaire","Squat","Soulevé de terre","Soulevé de terre roumain","Presse à cuisses","Fentes","Leg extension","Leg curl","Hip thrust","Mollets debout","Tractions","Tirage vertical","Rowing barre","Rowing haltère","Tirage horizontal poulie","Dips","Pompes","Élévations latérales","Oiseau","Face pull","Curl biceps","Curl marteau","Extension triceps poulie","Barre au front","Gainage","Crunch"];
+/* ---------- liste d'exercices ----------
+   Une ligne = nom | muscles comptés | vidéo | mots de recherche. Le nom sert de clé dans les séances : ne jamais le renommer.
+   Muscles : p pecs, e épaules, d dorsaux, t trapèzes, b bras, q quadriceps, i ischios, f fessiers (mollets et abdos ne sont pas comptés).
+   Vidéo : seulement si le mouvement ET le matériel sont les bons, sinon vide (le bouton vidéo disparaît). */
+const EXT=`
+# Pecs
+Développé couché|p|bench|bench press dc barre plat développé couché barre
+Développé couché haltères|p|bench|dumbbell bench press db
+Développé couché Smith|p|bench|smith machine bench press guidé développé couché à la smith machine
+Développé couché machine|p||chest press machine convergente presse pectorale
+Développé couché prise serrée|pb||close grip bench press triceps
+Développé incliné barre|p|incline|incline bench press développé incliné
+Développé incliné haltères|p|incline|incline dumbbell press db
+Développé incliné Smith|p|incline|smith machine incline press guidé
+Développé incliné machine|p||incline chest press machine convergente
+Développé décliné barre|p||decline bench press
+Développé décliné haltères|p||decline dumbbell press
+Développé décliné Smith|p||smith machine decline press guidé
+Développé décliné machine|p||decline chest press machine convergente
+Développé couché au sol|p||floor press
+Développé haltères prise neutre|p||hex press squeeze press
+Développé pecs à la poulie|p||cable chest press câble vis à vis
+Écarté couché haltères|p||dumbbell fly flyes écartés
+Écarté incliné haltères|p||incline dumbbell fly flyes écartés
+Écarté poulie vis-à-vis|p||cable fly crossover cable cross câble écartés
+Écarté poulie basse|p||low to high cable fly crossover câble haut des pecs
+Écarté poulie haute|p||high to low cable fly crossover câble bas des pecs
+Écarté couché à la poulie|p||lying cable fly câble banc
+Pec deck|p||pec fly machine butterfly écarté machine peck deck
+Pull-over barre|pd||barbell pullover pull over
+Pull-over haltère|pd||dumbbell pullover pull over
+Pompes|p|pushup|push up pushup
+Pompes serrées|pb||diamond push up diamant triceps
+Pompes sur les genoux|p||knee push up débutant
+Pompes surélevées|p||decline push up pieds surélevés
+Pompes inclinées|p||incline push up mains surélevées
+Pompes lestées|p|pushup|weighted push up gilet
+Pompes TRX|p||suspension push up sangles
+Dips|pb|dips|barres parallèles
+Dips lestés|pb|dips|weighted dips ceinture
+Dips machine assistée|pb||assisted dips
+Dips aux anneaux|pb||ring dips
+# Dos
+Tractions|d|pullup|pull up pullup pronation
+Tractions lestées|d|pullup|weighted pull up ceinture
+Tractions supination|db||chin up chinup
+Tractions prise neutre|d||neutral grip pull up marteau
+Tractions assistées|d||assisted pull up machine élastique
+Tirage vertical|d|latpull|lat pulldown poulie haute tirage poitrine
+Tirage vertical prise serrée|d||close grip v bar pulldown triangle poulie haute
+Tirage vertical supination|d||reverse grip underhand pulldown poulie haute
+Tirage vertical prise neutre|d||neutral grip pulldown poulie haute
+Tirage vertical unilatéral|d||one arm single arm pulldown poulie haute un bras
+Tirage vertical nuque|d||behind the neck pulldown
+Tirage vertical machine|d||machine pulldown convergente
+Tirage bras tendus poulie|d||straight arm pulldown pullover poulie
+Pull-over machine|d||machine pullover nautilus
+Tirage horizontal poulie|td|cablerow|seated cable row poulie basse tirage assis triangle
+Tirage horizontal prise large|td||wide grip seated cable row poulie basse
+Tirage horizontal unilatéral|td||one arm single arm cable row poulie basse un bras
+Rowing barre|td|row|barbell bent over row buste penché
+Rowing barre supination|td||underhand yates row
+Rowing Pendlay|td||pendlay row barre
+Rowing haltère|td|row|one arm dumbbell row db un bras unilatéral
+Rowing haltères buste penché|td|row|bent over dumbbell row deux bras
+Rowing haltères sur banc incliné|td||chest supported dumbbell row seal row appuyé
+Rowing T-bar|td||t bar row
+Rowing T-bar appuyé|td||chest supported t bar row
+Rowing machine|td||machine row hammer strength convergente
+Rowing Smith|td||smith machine row guidé
+Rowing landmine unilatéral|td||meadows row un bras
+Rowing inversé|td||inverted row australian pull up traction australienne
+Rowing TRX|td||suspension row sangles tirage trx
+Shrug barre|t||barbell shrug haussement d'épaules trapèzes
+Shrug haltères|t||dumbbell shrug haussement d'épaules trapèzes
+Shrug Smith|t||smith machine shrug haussement d'épaules trapèzes
+Shrug poulie|t||cable shrug haussement d'épaules trapèzes
+Extension au banc à 45°|if||back extension hyperextension roman chair banc à lombaires
+Extension lombaire machine|||back extension machine lombaires
+Superman|||superman lombaires sol
+# Épaules
+Développé militaire|e|ohp|overhead press ohp strict press barre debout
+Développé militaire assis|e||seated overhead press barre assis
+Développé militaire Smith|e||smith machine shoulder press guidé
+Développé épaules haltères|e||seated dumbbell shoulder press assis développé haltères assis
+Développé épaules haltères debout|e||standing dumbbell shoulder press
+Développé épaules machine|e||machine shoulder press convergente
+Développé Arnold|e||arnold press haltères
+Développé nuque|e||behind the neck press barre
+Développé landmine|e||landmine press
+Push press|e||push press barre
+Élévations latérales|e|lateral|lateral raise haltères
+Élévations latérales poulie|e||cable lateral raise câble
+Élévations latérales machine|e||machine lateral raise
+Élévations latérales assis|e||seated lateral raise haltères
+Élévations latérales penché|e||leaning lateral raise un bras
+Élévations frontales haltères|e||front raise
+Élévations frontales poulie|e||cable front raise câble
+Élévations frontales disque|e||plate front raise barre
+Élévations en Y|et||y raise banc incliné
+Oiseau|e||reverse fly rear delt fly bent over haltères arrière d'épaule
+Oiseau poulie|e||cable reverse fly rear delt câble arrière d'épaule
+Pec deck inversé|e||reverse pec deck rear delt machine oiseau machine arrière d'épaule
+Face pull|et||rear delt poulie corde arrière d'épaule
+Tirage menton barre|et||upright row barbell
+Tirage menton haltères|et||dumbbell upright row
+Tirage menton poulie|et||cable upright row câble
+Rotation externe poulie|||external rotation coiffe des rotateurs câble élastique
+Rotation interne poulie|||internal rotation coiffe des rotateurs câble élastique
+Pompes piquées|e||pike push up épaules
+Pompes en équilibre|e||handstand push up hspu
+# Biceps
+Curl biceps|b|curl|dumbbell curl haltères
+Curl marteau|b|curl|hammer curl haltères
+Curl barre|b||barbell curl barre droite
+Curl barre EZ|b||ez bar curl
+Curl alterné haltères|b||alternating dumbbell curl
+Curl incliné haltères|b||incline dumbbell curl banc incliné
+Curl concentré|b||concentration curl haltère
+Curl pupitre haltère|b||dumbbell preacher curl larry scott
+Curl pupitre barre|b||barbell ez preacher curl larry scott
+Curl pupitre machine|b||machine preacher curl larry scott
+Curl pupitre poulie|b||cable preacher curl larry scott câble
+Curl machine|b||machine biceps curl
+Curl poulie|b||cable curl poulie basse câble
+Curl poulie bras en arrière|b||bayesian curl behind the back cable curl câble
+Curl poulie haute|b||high cable curl double biceps câble
+Curl araignée|b||spider curl banc incliné
+Curl marteau poulie|b||rope hammer curl corde câble
+Curl marteau pupitre|b||hammer preacher curl haltère
+Curl inversé|b||reverse curl barre pronation
+Curl Zottman|b||zottman curl haltères
+Drag curl|b||drag curl barre
+# Triceps
+Extension triceps poulie|b|triceps|triceps pushdown push down barre
+Extension triceps corde|b||rope pushdown push down poulie
+Extension triceps unilatérale poulie|b||single arm pushdown un bras câble
+Extension triceps au-dessus de la tête poulie|b||overhead cable triceps extension corde nuque câble
+Extension nuque haltère|b||overhead dumbbell triceps extension
+Extension nuque barre|b||overhead barbell triceps extension ez french press
+Barre au front|b|skull|skull crusher lying triceps extension ez
+Haltères au front|b||dumbbell skull crusher lying triceps extension
+Barre au front poulie|b||cable skull crusher lying triceps extension câble
+Kickback triceps haltère|b||dumbbell triceps kickback
+Kickback triceps poulie|b||cable triceps kickback câble
+Extension triceps machine|b||machine triceps extension
+Dips sur banc|b||bench dips
+Dips machine triceps|b||machine dips seated dip
+JM press|b||jm press barre
+# Avant-bras
+Curl poignets barre|||wrist curl flexion avant bras
+Curl poignets haltères|||dumbbell wrist curl flexion avant bras
+Extension poignets|||reverse wrist curl avant bras
+Suspension à la barre|||dead hang grip poigne
+Enrouleur de poignets|||wrist roller avant bras
+# Quadriceps
+Squat|qf|squat|back squat barre squat barre
+Squat Smith|qf|squat|smith machine squat guidé squat à la smith machine
+Front squat|qf||squat avant barre
+Goblet squat|qf||goblet haltère kettlebell
+Squat haltères|qf||dumbbell squat
+Squat sumo haltère|qf||plié squat sumo squat
+Box squat|qf||squat sur caisse banc barre
+Squat pause|qf||pause squat barre
+Squat overhead|qf||overhead squat barre au-dessus de la tête
+Squat Zercher|qf||zercher squat barre
+Squat landmine|qf||landmine squat
+Squat ceinture|qf||belt squat
+Squat au poids du corps|qf||air squat bodyweight
+Pistol squat|qf||squat une jambe
+Hack squat|qf||hack squat machine
+Pendulum squat|qf||squat pendule machine
+V-squat machine|qf||v squat machine
+Sissy squat|q||sissy squat
+Presse à cuisses|q|legpress|leg press machine
+Presse à cuisses unilatérale|q||single leg press une jambe
+Presse à cuisses horizontale|q||horizontal seated leg press machine
+Leg extension|q|legext|extension de jambes machine quadriceps
+Leg extension unilatérale|q||single leg extension une jambe machine
+Fentes|qf|lunge|lunge haltères
+Fentes marchées|qf||walking lunge
+Fentes arrière|qf||reverse lunge
+Fentes latérales|qf||lateral side lunge
+Fentes barre|qf||barbell lunge
+Fentes Smith|qf||smith machine lunge guidé
+Squat bulgare|qf||bulgarian split squat fente bulgare
+Squat bulgare Smith|qf||smith machine bulgarian split squat fente bulgare
+Split squat|qf||split squat fente statique
+Step-up|qf||step up montée sur banc
+Reverse nordic|q||reverse nordic curl
+Chaise contre le mur|q||wall sit
+# Ischios
+Soulevé de terre|if|dead|deadlift sdt barre
+Soulevé de terre roumain|if|rdl|romanian deadlift rdl sdt barre
+Soulevé de terre roumain haltères|if|rdl|dumbbell romanian deadlift rdl sdt
+Soulevé de terre roumain unilatéral|if||single leg rdl sdt une jambe
+Soulevé de terre roumain Smith|if||smith machine rdl sdt guidé
+Soulevé de terre jambes tendues|if||stiff leg deadlift sdt barre
+Soulevé de terre sumo|if||sumo deadlift sdt barre
+Soulevé de terre trap bar|if||hex bar deadlift sdt barre hexagonale
+Soulevé de terre en déficit|if||deficit deadlift sdt barre
+Rack pull|if||rack pull sdt partiel barre
+Good morning|i||good morning barre
+Leg curl|i||hamstring curl ischio machine
+Leg curl allongé|i||lying prone leg curl ischio machine
+Leg curl assis|i|legcurl|seated leg curl ischio machine
+Leg curl debout|i||standing leg curl ischio machine
+Leg curl swiss ball|i||swiss ball leg curl ischio ballon
+Nordic curl|i||nordic hamstring ischio poids du corps
+Glute-ham raise|if||ghr glute ham raise ischio
+Tirage entre les jambes poulie|if||cable pull through câble
+# Fessiers
+Hip thrust|f|hipthrust|hip thrust barre
+Hip thrust machine|f||machine hip thrust
+Hip thrust Smith|f||smith machine hip thrust guidé
+Hip thrust unilatéral|f||single leg hip thrust une jambe
+Pont fessier barre|f||barbell glute bridge
+Pont fessier au sol|f||glute bridge poids du corps
+Kickback fessier poulie|f||cable glute kickback câble
+Kickback fessier machine|f||machine glute kickback
+Abduction machine|f||hip abduction machine abducteurs
+Abduction poulie|f||cable hip abduction câble
+Abduction allongé sur le côté|f||side lying hip abduction
+Abduction élastique|f||banded abduction monster walk
+Clamshell|f||clamshell coquille élastique
+Frog pump|f||frog pump
+# Adducteurs
+Adduction machine|||hip adduction machine adducteurs
+Adduction poulie|||cable hip adduction câble adducteurs
+Adduction Copenhague|||copenhagen plank adduction adducteurs
+# Mollets
+Mollets debout||calf|standing calf raise
+Mollets debout machine|||machine standing calf raise
+Mollets assis|||seated calf raise machine soléaire
+Mollets à la presse|||leg press calf raise
+Mollets Smith|||smith machine calf raise guidé
+Mollets une jambe|||single leg calf raise unilatéral
+Mollets âne|||donkey calf raise
+Relevés de pointes|||tibialis raise tibial antérieur
+# Abdos
+Crunch||crunch|crunch sol abdos
+Crunch poulie|||cable crunch câble corde
+Crunch machine|||machine crunch abdos
+Crunch décliné|||decline crunch banc
+Crunch inversé|||reverse crunch
+Crunch vélo|||bicycle crunch
+Crunch swiss ball|||swiss ball crunch ballon
+Sit-up|||sit up redressement assis
+Relevé de genoux suspendu|||hanging knee raise barre
+Relevé de jambes suspendu|||hanging leg raise barre
+Relevé de jambes allongé|||lying leg raise sol
+Relevé de genoux à la chaise|||captain's chair knee raise chaise romaine
+Roue abdominale|||ab wheel rollout
+Rollout swiss ball|||swiss ball rollout ballon
+Pike swiss ball|||swiss ball pike ballon
+Gainage||plank|plank planche
+Gainage lesté||plank|weighted plank
+Gainage latéral|||side plank planche obliques
+Gainage TRX|||suspension plank sangles
+Hollow hold|||hollow body hold
+Bird dog|||bird dog
+Dead bug|||dead bug
+Russian twist|||russian twist obliques
+Bûcheron poulie|||woodchop cable câble obliques rotation
+Pallof press|||pallof press anti rotation poulie élastique
+Flexion latérale haltère|||side bend obliques
+Mountain climbers|||mountain climber
+V-up|||v up portefeuille
+Dragon flag|||dragon flag
+# Corps entier
+Swing kettlebell|if||kettlebell swing russian swing
+Marche du fermier|||farmer walk carry
+Épaulé|||power clean clean barre
+Épaulé-jeté|||clean and jerk haltérophilie barre
+Arraché|||snatch power snatch haltérophilie barre
+Thruster|qfe||thruster front squat développé
+Turkish get-up|||turkish get up kettlebell
+Burpees|||burpee
+Traîneau poussé|q||sled push prowler
+Kettlebell clean and press|e||kettlebell clean press
+Sauts sur caisse|||box jump
+`;
+const mKey=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+const EXG=[],EXO=new Map();
+{const M={p:"pecs",e:"epaules",d:"dorsaux",t:"traps",b:"bras",q:"quads",i:"ischios",f:"fessiers"};
+ for(const l of EXT.trim().split("\n")){if(l[0]==="#"){EXG.push([l.slice(2),[]]);continue}
+  const[n,m,a,s]=l.split("|"),x={n,g:EXG.length-1,m:[...m].map(c=>M[c]),a,s};EXG[x.g][1].push(x);EXO.set(mKey(n),x)}}
+// autres façons courantes d'écrire un exercice de la liste
+const EXA={"developpe couche barre":"Développé couché","developpe couche a la smith machine":"Développé couché Smith","developpe incline":"Développé incliné barre","squat barre":"Squat","squat a la smith machine":"Squat Smith","lat pulldown":"Tirage vertical","tirage poitrine":"Tirage vertical","curl haltere":"Curl biceps","curl halteres":"Curl biceps"};
+const exo=n=>{const k=mKey(n);return EXO.get(k)||EXO.get(mKey(EXA[k]))||null};
+const DEF=[...EXO.values()].map(x=>x.n);
 const LS="gymlog.v1",REST_KEY="gymlog.rest";
 const $=s=>document.querySelector(s);
 const app=$("#app");
@@ -1235,7 +1532,7 @@ const setsTxt=e=>doneSets(e).map(x=>(num(x.w)?fmt(num(x.w))+" kg × ":"")+num(x.
 function allNames(){
   const c={};for(const s of S.values())for(const e of s.exercises)c[e.name]=(c[e.name]||0)+1;
   const used=Object.keys(c).sort((a,b)=>c[b]-c[a]);
-  return[...used,...DEF.filter(d=>!c[d])];
+  const k=new Set(used.map(mKey));return[...used,...DEF.filter(d=>!k.has(mKey(d)))];
 }
 function dateLbl(s){const d=pd(s.date);return{j:d.getDate(),m:MO[d.getMonth()],w:JO[d.getDay()]}}
 const dur=s=>s.endedAt&&s.startedAt?Math.round((s.endedAt-s.startedAt)/60000):null;
@@ -1784,13 +2081,12 @@ function renderHist(){
 
 /* ---------- séries par muscle ---------- */
 const MG=[["pecs","Pecs"],["epaules","Épaules"],["dorsaux","Dorsaux"],["traps","Trapèzes"],["bras","Bras"],["quads","Quadriceps"],["ischios","Ischios"],["fessiers","Fessiers"]];
-const mKey=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 let MUSO={};try{MUSO=JSON.parse(localStorage.getItem("gymlog.musc")||"{}")||{}}catch{}
 function musc(n){const o=MUSO[mKey(n)];if(Array.isArray(o))return o.slice();return muscAuto(n)}
-function muscAuto(n){const x=" "+mKey(n).replace(/[.,;:()\/_-]+/g," ").replace(/\s+/g," ")+" ",g=new Set(),t=(re,k)=>{if(re.test(x))g.add(k)};
+function muscAuto(n){const x=" "+mKey(n).replace(/[.,;:()\/_-]+/g," ").replace(/\s+/g," ")+" ",g=new Set(),t=(re,k)=>{if(re.test(x))g.add(k)},ex=exo(n);if(ex)return ex.m.slice();
   const leg=/leg curl|curl (allonge|assis|ischio|jambe)|ischio|nordic|hamstring/.test(x),calf=/mollet|calf|calves|releve de jambe|leg raise|genou/.test(x);
   t(/developpe (couche|incline|decline)|\bdc\b|\bdi\b|bench|pompe|push ?up|ecarte|pec ?deck|pec fly|\bfly\b|butterfly|dips|chest|chess|vis a vis|crossover|cable cross|pectora|\bpecs?\b|(flat|incline|decline) (press|bench|db|haltere)|press (flat|incline|decline|couche|incline)|chest press|presse (pectorale|poitrine)/,"pecs");
-  t(/militaire|overhead|\bohp\b|developpe (epaule|assis|arnold|militaire)|arnold|shoulder|oiseau|face ?pull|rear delt|reverse fly|delto|\bdelts?\b|epaule|lateral|\blat raise|front raise|y raise|tirage menton|upright/,"epaules");
+  t(/militaire|overhead|\bohp\b|developpe (epaule|assis|arnold|militaire)|arnold|shoulder|oiseau|face ?pull|rear delt|reverse fly|delto|\bdelts?\b|epaule|\blateral|\blat raise|front raise|y raise|tirage menton|upright/,"epaules");
   if(!calf)t(/\belev\b|elevations? (laterale|frontale|lat|front|buste penche|poulie|haltere|cable)|elevation laterale|elevations laterales|\braise\b/,"epaules");
   t(/shrug|haussement|trapeze|\btraps?\b|tirage menton|upright|face ?pull|rowing|\brow\b|tirage horizontal/,"traps");
   t(/traction|pull ?up|chin ?up|tirage (?!menton)|lat ?pull|pulldown|pull down|rowing|\brow\b|pull ?over|t ?bar|dorsa|(?<!elev |elevation )\blats?\b(?! raise)|\bdos\b|\bback\b(?! squat)/,"dorsaux");
@@ -1929,13 +2225,30 @@ function ask(title,text,ok,fn,no){
 }
 function pick(cb){
   const names=allNames();
-  dc.innerHTML=`<h2>Ajouter un exercice</h2>${camOK&&cb===addEx?`<button class="big" id="pcam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Prendre en photo<small>Claude reconnaît l'exercice</small></span></button><p class="lbl" style="margin:4px 0 0">Ou choisis dans la liste</p>`:""}<input class="search" id="q" placeholder="Chercher (ex. squat) ou créer" autocomplete="off"><div class="picks" id="pl"></div><button class="btn" id="dno">Fermer</button>`;
+  dc.innerHTML=`<h2>Ajouter un exercice</h2>${camOK&&cb===addEx?`<button class="big" id="pcam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Prendre en photo<small>Claude reconnaît l'exercice</small></span></button><p class="lbl" style="margin:4px 0 0">Ou choisis dans la liste</p>`:""}<input class="search" id="q" placeholder="Chercher (ex. squat) ou créer" autocomplete="off"><div class="pkf" id="pf" role="group" aria-label="Muscle"></div><div class="picks pkl" id="pl"></div><button class="btn" id="dno">Fermer</button>`;
   const pc=$("#pcam");if(pc)pc.onclick=()=>{dlg.close();$("#camf").click()};
-  const q=$("#q"),pl=$("#pl");
-  const draw=()=>{const t=q.value.trim(),tl=t.toLowerCase();const f=names.filter(n=>n.toLowerCase().includes(tl));
-    const exact=names.some(n=>n.toLowerCase()===tl);
-    pl.innerHTML=(t&&!exact?`<button data-n="${esc(t)}"><b>Créer « ${esc(t)} »</b></button>`:"")+f.slice(0,60).map(n=>{const l=lastFor(n);return`<button data-n="${esc(n)}">${esc(n)}${l?`<small>${esc(setsTxt(l.e).split(" · ")[0])}</small>`:""}</button>`}).join("")};
-  q.oninput=draw;draw();
+  const q=$("#q"),pl=$("#pl"),pf=$("#pf");let gr=-1;
+  const last=new Map();for(const s of sorted())for(const e of s.exercises)if(!last.has(e.name)&&doneSets(e).length)last.set(e.name,setsTxt(e).split(" · ")[0]);
+  const used=new Set();for(const s of S.values())for(const e of s.exercises)used.add(e.name);
+  const words=t=>mKey(t).replace(/[^a-z0-9°]+/g," ").trim().split(" ").filter(w=>w&&!/^(a|l|d|la|le|les|au|aux|de|du|des|en|avec)$/.test(w)).map(w=>w.length>3?w.replace(/s$/,""):w);
+  const tr=n=>typeof LG==="undefined"?n:LG.t(n);
+  const all=names.map(n=>{const x=EXO.get(mKey(n)),nm=" "+words(n+" "+tr(n)).join(" ");return{n,x,nm,hay:nm+" "+(x?words(x.s+" "+EXG[x.g][0]).join(" "):"")}});
+  // un exercice créé à la main se range dans les groupes de ses muscles
+  const MGR={pecs:["Pecs"],dorsaux:["Dos"],traps:["Dos"],epaules:["Épaules"],bras:["Biceps","Triceps"],quads:["Quadriceps"],ischios:["Ischios"],fessiers:["Fessiers"]};
+  const inG=(o,g)=>o.x?o.x.g===g:musc(o.n).some(m=>(MGR[m]||[]).includes(EXG[g][0]));
+  const row=o=>`<button data-n="${esc(o.n)}"><span>${esc(o.n)}</span>${last.has(o.n)?`<small>${esc(last.get(o.n))}</small>`:""}${window.__FICHES&&window.__FICHES[slug(o.n)]?'<i class="pkt">Fiche</i>':""}</button>`;
+  const sec=(t,l)=>l.length?`<p class="pkh">${esc(t)}</p>`+l.map(row).join(""):"";
+  pf.innerHTML=[["Tous"],...EXG].map(([l],i)=>`<button data-g="${i-1}" aria-pressed="${i===0}">${esc(l)}</button>`).join("");
+  const draw=()=>{const t=q.value.trim(),w=words(t);
+    pf.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.g===gr)));
+    if(!t)pl.innerHTML=gr<0?sec("Tes exercices",all.filter(o=>used.has(o.n)).slice(0,8))+EXG.map(([l],g)=>sec(l,all.filter(o=>o.x&&o.x.g===g))).join(""):sec(EXG[gr][0],all.filter(o=>inG(o,gr)));
+    else{const sc=o=>w.every(x=>o.nm.includes(" "+x))?0:w.every(x=>o.nm.includes(x))?1:2;
+      const f=w.length?all.filter(o=>w.every(x=>o.hay.includes(x))).map((o,i)=>[sc(o),i,o]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]):[];
+      const exact=names.some(n=>mKey(n)===mKey(t)||mKey(tr(n))===mKey(t));
+      pl.innerHTML=f.slice(0,60).map(row).join("")+(exact?"":`<button class="pkn" data-n="${esc(t)}"><b>Créer « ${esc(t)} »</b></button>`)}
+    pl.scrollTop=0};
+  q.oninput=()=>{gr=-1;draw()};draw();
+  pf.onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;gr=+b.dataset.g;q.value="";draw();b.scrollIntoView({inline:"center",block:"nearest",behavior:RM.matches?"auto":"smooth"})};
   pl.onclick=e=>{const b=e.target.closest("[data-n]");if(b){pl.onclick=null;dlg.close();cb(b.dataset.n)}};
   $("#dno").onclick=()=>dlg.close();dlg.showModal();
 }
@@ -1993,7 +2306,6 @@ lateral:{front:1,eq:["db"],cues:["Monte les bras jusqu'aux épaules","Redescends
 crunch:{eq:["mat"],cues:["Enroule le buste, souffle","Redescends sans relâcher"],a:{h:[0,8],t:178,hd:[-30,30],ft:[48,0],eb:-1,kb:1,rel:[0,6]},b:{h:[0,8],t:140,hd:[-30,30],ft:[48,0],eb:-1,kb:1,rel:[0,6]}},
 plank:{eq:["mat"],cues:["Corps aligné, ventre serré","Respire, tiens la position"],a:{h:[0,24],t:4,hd:[52,0],ft:[-80,2],eb:-1,kb:1,fore:1},b:{h:[0,26],t:4,hd:[52,0],ft:[-80,2],eb:-1,kb:1,fore:1}},
 };
-const MAP={"Développé couché":"bench","Développé incliné haltères":"incline","Développé incliné barre":"incline","Développé incliné Smith":"incline","Développé couché Smith":"bench","Développé couché haltères":"bench","Squat Smith":"squat","Développé militaire":"ohp","Squat":"squat","Soulevé de terre":"dead","Soulevé de terre roumain":"rdl","Presse à cuisses":"legpress","Fentes":"lunge","Leg extension":"legext","Leg curl":"legcurl","Hip thrust":"hipthrust","Mollets debout":"calf","Tractions":"pullup","Tirage vertical":"latpull","Rowing barre":"row","Rowing haltère":"row","Tirage horizontal poulie":"cablerow","Dips":"dips","Pompes":"pushup","Élévations latérales":"lateral","Oiseau":"lateral","Face pull":"cablerow","Curl biceps":"curl","Curl marteau":"curl","Extension triceps poulie":"triceps","Barre au front":"skull","Gainage":"plank","Crunch":"crunch"};
 const lerp=(a,b,k)=>Array.isArray(a)?a.map((v,i)=>v+(b[i]-v)*k):a+(b-a)*k;
 function mix(A,B,k){const o={};for(const key in A)o[key]=typeof A[key]==="number"||Array.isArray(A[key])?(key==="eb"||key==="kb"?(k<.5?A[key]:B[key]):lerp(A[key],B[key],k)):A[key];return o}
 function joints(p,front){
@@ -2047,13 +2359,11 @@ function draw(svg,key,t,trail,eo){
   return k;
 }
 function trailFor(key){const pr=P[key]||P.bench;if(pr.front)return"";const pts=[];for(let i=0;i<=20;i++){const J=joints(mix(pr.a,pr.b,i/20));pts.push(J.ha)}return`<polyline points="${pts.map(p=>p[0]+","+(230-p[1])).join(" ")}" class="trail"/>`}
-return{P,MAP,draw,trailFor};
+return{P,draw,trailFor};
 })();
 
 const AKEYS=Object.keys(AN.P);
-function animKey(name,f){if(AN.MAP[name])return AN.MAP[name];if(f&&AN.P[f.anim])return f.anim;const n=name.toLowerCase();
-  const G=[[/couch|bench|chest press|pec/,"bench"],[/inclin/,"incline"],[/militaire|épaule|shoulder press|overhead/,"ohp"],[/squat|hack|goblet/,"squat"],[/roumain|rdl|good morning/,"rdl"],[/soulev|deadlift/,"dead"],[/hip thrust|pont|glute/,"hipthrust"],[/fente|lunge|bulgar/,"lunge"],[/presse/,"legpress"],[/extension.*jambe|leg ext/,"legext"],[/leg curl|ischio/,"legcurl"],[/mollet|calf/,"calf"],[/traction|pull.?up|chin/,"pullup"],[/tirage vertical|pulldown|lat/,"latpull"],[/tirage|seated row|poulie basse/,"cablerow"],[/rowing|row/,"row"],[/dips/,"dips"],[/pompe|push.?up/,"pushup"],[/curl/,"curl"],[/front|skull/,"skull"],[/triceps|pushdown|extension/,"triceps"],[/latéral|oiseau|élévation|raise|fly/,"lateral"],[/crunch|abdo|relevé/,"crunch"],[/gainage|planche|plank/,"plank"]];
-  for(const[r,k]of G)if(r.test(n))return k;return null}
+function animKey(name,f){const x=exo(name);return x?x.a||null:f&&AN.P[f.anim]?f.anim:null}
 let rafId=0;
 function equipFor(name,f){const n=name.toLowerCase();if(/smith|guid/.test(n))return"smith";if(/halt[eè]re|dumbbell/.test(n))return"db";if(/barre|barbell/.test(n))return"bar";const e=f&&String(f.equip||"").toLowerCase();return e==="smith"?"smith":/halt/.test(e)?"db":/barre/.test(e)?"bar":null}
 function startVid2D(name,f){
@@ -2409,7 +2719,7 @@ return{X,loadThree,loadBot,mount};
 })();
 
 let v3m=null;
-function vidBtn(name,f){const box=$("#vid");if(!box||box.dataset.k)return;box.classList.add("vclosed");
+function vidBtn(name,f){const box=$("#vid");if(!box||box.dataset.k)return;box.hidden=!animKey(name,f);if(box.hidden)return;box.classList.add("vclosed");
   box.innerHTML=`<button class="vopen" id="vopen"><span class="vpl"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span><span><b>Voir la vidéo exemple</b><small>Mouvement en 3D, étape par étape</small></span></button>`;
   $("#vopen").onclick=()=>{box.classList.remove("vclosed");startVid(name,f)}}
 async function startVid(name,f){
@@ -2778,6 +3088,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=39"></script>
+<script src="calories.js?v=40"></script>
 </body>
 </html>
