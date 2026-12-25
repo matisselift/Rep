@@ -279,8 +279,6 @@ body.calmode,body.calmode html{background:#0d0e10}
 .csheet .pan.k-lite .k-cc{background:#fff;border-color:#111}
 .csheet .pan.k-lite .k-btn.k-acc{background:#6a4cff}
 .csheet .pan.k-lite .k-more summary{color:#6a4cff}
-.bk2.bkai{background:#6a4cff!important;color:#fff!important;border-color:#6a4cff!important}
-.bk div:has(.bkai){flex-wrap:wrap}.bk .bkai{flex-basis:100%}
 /* pop-up import (1re ouverture) */
 .k-pop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:#000b;opacity:0;transition:opacity .3s}
 .k-pop.on{opacity:1}

@@ -1667,7 +1667,7 @@ function tabPop() {
     <small class="k-popt">Important</small>
     <h2 id="ktt">Installe Lest<span>.</span></h2>
     <p>Dans Safari, touche Partager puis « Sur l'écran d'accueil ». Ouvre ensuite toujours Lest par son icône : ce que tu notes ici, dans le navigateur, n'y apparaît pas.</p>
-    ${has ? `<button class="k-popb" data-tx>Copier mes données d'ici</button><p class="k-popn">Enregistre le fichier, puis, dans l'appli ouverte par l'icône : Historique, « Importer ».</p>` : ""}
+    ${has ? `<button class="k-popb" data-tx>Copier mes données d'ici</button><p class="k-popn">Enregistre le fichier, puis, dans l'appli ouverte par l'icône : Réglages, « Restaurer ».</p>` : ""}
     <button class="k-popl" data-pno>${has ? "Plus tard" : "J'ai compris"}</button></div>`;
   document.body.append(o);
   requestAnimationFrame(() => o.classList.add("on"));
@@ -1694,18 +1694,14 @@ function impPop(m) {
     <div class="k-pops"><span><b>1</b>Tes captures</span><i></i><span><b>2</b>Ton IA</span><i></i><span><b>3</b>Tu valides</span></div>
     <button class="k-popb" data-pgo>Importer mes données</button>
     <button class="k-popl" data-pno>Plus tard</button>
-    <p class="k-popn">Toujours possible ensuite depuis ${perf ? "l'Historique" : "Objectifs"}.</p></div>`;
+    <p class="k-popn">Toujours possible ensuite depuis ${perf ? "les Réglages" : "Objectifs"}.</p></div>`;
   document.body.append(o);
   requestAnimationFrame(() => o.classList.add("on"));
   const close = go => { o.classList.remove("on"); setTimeout(() => o.remove(), 300); if (go) setTimeout(() => openImport(m), 150); };
   o.addEventListener("click", e => { if (e.target.closest("[data-pgo]")) close(true); else if (e.target.closest("[data-pno]") || e.target === o) close(false); });
 }
-// côté Perfs : un bouton à côté de Exporter / Importer
-new MutationObserver(() => {
-  const b = document.getElementById("bki");
-  if (b && !document.getElementById("bkai")) { const x = document.createElement("button"); x.id = "bkai"; x.className = "bk2 bkai"; x.innerHTML = upI + " Depuis une autre appli"; b.after(x); }
-}).observe(document.body, {childList: true, subtree: true});
-document.addEventListener("click", e => { if (e.target.closest("#bkai")) { e.stopPropagation(); openImport("perf"); } }, true);
+// côté Perfs : bouton « Depuis une autre appli » des Réglages (tools/design/reglages_perfs.js)
+window.repImport = openImport;
 
 /* ---------- hors ligne : les bases sont mises en cache en fond, sans gêner l'ouverture ---------- */
 let warmed = false;
