@@ -1153,8 +1153,8 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
 @media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
 </style>
-<link rel="stylesheet" href="calories.css?v=38">
-<link rel="stylesheet" href="design.css?v=38">
+<link rel="stylesheet" href="calories.css?v=39">
+<link rel="stylesheet" href="design.css?v=39">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -2682,10 +2682,31 @@ document.addEventListener("focusin",ev=>{if(ev.target.matches(".row input"))ev.t
 let rest=90,tEnd=0,tInt=null;try{rest=+localStorage.getItem(REST_KEY)||90}catch{}
 const tm=$("#tm"),tmt=$("#tmt"),tmb=$("#tmb");
 let restAuto=localStorage.getItem("gymlog.restauto")!=="off";
-function startT(auto){if(auto&&!restAuto)return;document.body.classList.add("tmon");tEnd=Date.now()+rest*1000;tm.hidden=false;clearInterval(tInt);tInt=setInterval(tick,250);tick()}
-function stopT(){clearInterval(tInt);tm.hidden=true;document.body.classList.remove("tmon")}
-function tick(){const l=Math.max(0,Math.round((tEnd-Date.now())/1000));tmt.textContent=Math.floor(l/60)+":"+String(l%60).padStart(2,"0");tmb.style.width=(100-l/rest*100)+"%";if(l<=0){tmt.textContent="Go !";clearInterval(tInt);setTimeout(()=>{if(Date.now()>=tEnd)stopT()},4000)}}
-function adj(d){tEnd+=d*1000;rest=Math.max(15,rest+d);try{localStorage.setItem(REST_KEY,rest)}catch{}if(!tInt||Date.now()<tEnd){clearInterval(tInt);tInt=setInterval(tick,250)}tick()}
+/* son de fin de repos + écran allumé pendant la séance (25/12) */
+let sndOn=localStorage.getItem("gymlog.restsnd")!=="off",awakeOn=localStorage.getItem("gymlog.awake")!=="off";
+let actx=null,ring=false,wl=null,wlBusy=false,lastTouch=Date.now();
+// iOS n'autorise le son qu'après un appui : on prépare le contexte audio pendant l'appui
+function sndReady(){if(!sndOn)return;try{
+  if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+    try{if(navigator.audioSession)navigator.audioSession.type="ambient"}catch{} // se mélange à la musique, ne la coupe pas
+    actx=new A()}
+  if(actx.state!=="running"){const p=actx.resume();if(p&&p.catch)p.catch(()=>{})}}catch{}}
+function beep(){if(!sndOn||!actx)return;const play=()=>{try{const t0=actx.currentTime+.03;
+  [[0,880,.13],[.2,880,.13],[.4,1319,.4]].forEach(([d,f,l])=>{const o=actx.createOscillator(),g=actx.createGain(),t=t0+d;o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.012);g.gain.setValueAtTime(.9,t+l*.6);g.gain.exponentialRampToValueAtTime(.0001,t+l);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+l+.02)})}catch{}};
+  if(actx.state==="running")play();else{const t=Date.now();try{actx.resume().then(()=>{if(Date.now()-t<1500)play()}).catch(()=>{})}catch{}}}
+// écran : allumé tant qu'une séance en cours est affichée ; relâché après 10 min sans toucher (hors repos) pour la batterie
+function awakeWant(){const s=view==="sess"&&S.get(openId);return!!(awakeOn&&s&&!s.endedAt&&!s.pausedAt&&document.visibilityState==="visible"&&!document.body.classList.contains("calmode")&&(Date.now()<tEnd||Date.now()-lastTouch<6e5))}
+async function awake(){if(!navigator.wakeLock||wlBusy)return;const w=awakeWant();if(w===!!wl)return;wlBusy=true;
+  try{if(w){const l=await navigator.wakeLock.request("screen");wl=l;l.addEventListener("release",()=>{if(wl===l)wl=null})}else{const l=wl;wl=null;await l.release()}}catch{}wlBusy=false}
+document.addEventListener("click",()=>{lastTouch=Date.now();if(Date.now()<tEnd&&!tm.hidden)sndReady();setTimeout(awake,300)},true);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){lastTouch=Date.now();if(Date.now()<tEnd&&!tm.hidden)sndReady()}awake()});
+setInterval(awake,5000);
+function startT(auto){if(auto&&!restAuto)return;sndReady();ring=true;document.body.classList.add("tmon");tEnd=Date.now()+rest*1000;tm.hidden=false;clearInterval(tInt);tInt=setInterval(tick,250);tick()}
+function stopT(){ring=false;tEnd=Math.min(tEnd,Date.now());clearInterval(tInt);tm.hidden=true;document.body.classList.remove("tmon")}
+function tick(){const l=Math.max(0,Math.round((tEnd-Date.now())/1000));tmt.textContent=Math.floor(l/60)+":"+String(l%60).padStart(2,"0");tmb.style.width=(100-l/rest*100)+"%";if(l<=0){tmt.textContent="Go !";clearInterval(tInt);if(ring){ring=false;if(Date.now()-tEnd<2000)beep()}setTimeout(()=>{if(Date.now()>=tEnd)stopT()},4000)}}
+function adj(d){tEnd+=d*1000;if(tEnd>Date.now())ring=true;rest=Math.max(15,rest+d);try{localStorage.setItem(REST_KEY,rest)}catch{}if(!tInt||Date.now()<tEnd){clearInterval(tInt);tInt=setInterval(tick,250)}tick()}
 $("#tmm").onclick=()=>adj(-15);$("#tmp").onclick=()=>adj(15);$("#tmx").onclick=stopT;
 
 
@@ -2701,11 +2722,13 @@ function drawClock(){const s=S.get(openId);const w=$("#tpw");if(!s||!w)return;co
    <div class="ckn" id="tpbig">${hms(elapsed(s))}</div>
    <div class="ckr"><button class="ckb k" data-c="pause">${p?PL+"Reprendre":PI+"Pause"}</button><button class="ckb o" data-c="reset">${RS}Remise à 0</button></div>
    <div class="ckr q"><button class="ckp m" data-c="-300">−5 min</button><button class="ckp m" data-c="-60">−1 min</button><button class="ckp p" data-c="60">+1 min</button><button class="ckp p" data-c="300">+5 min</button></div>
-   <div class="tsw"><span>Afficher le chrono en haut<small>Sinon, il tourne quand même en fond</small></span><button class="sw ${show?"on":""}" data-c="show" aria-label="Afficher le chrono"></button></div></div>
+   <div class="tsw"><span>Afficher le chrono en haut<small>Sinon, il tourne quand même en fond</small></span><button class="sw ${show?"on":""}" data-c="show" aria-label="Afficher le chrono"></button></div>${navigator.wakeLock?`
+   <div class="tsw"><span>Garder l'écran allumé<small>Pour entendre la fin du repos</small></span><button class="sw ${awakeOn?"on":""}" data-c="awake" aria-label="Garder l'écran allumé"></button></div>`:""}</div>
   <div class="ckc dk"><div class="ckh"><span>repos entre les séries</span></div>
    <div class="ckrow"><b class="ckn w">${fmtR(rest)}</b><span class="ckpm"><button data-c="r-15">−15 s</button><button data-c="r15">+15 s</button></span></div>
    <div class="ckch">${[30,60,90,120,180,240,300].map(v=>`<button class="${v===rest?"on":""}" data-c="rv${v}">${fmtR(v)}</button>`).join("")}</div>
-   <div class="tsw"><span>Lancer après chaque série<small>Quand tu coches une série</small></span><button class="sw ${restAuto?"on":""}" data-c="auto" aria-label="Minuteur automatique"></button></div></div>
+   <div class="tsw"><span>Lancer après chaque série<small>Quand tu coches une série</small></span><button class="sw ${restAuto?"on":""}" data-c="auto" aria-label="Minuteur automatique"></button></div>
+   <div class="tsw"><span>Son à la fin du repos<small>Par-dessus ta musique. Rien si l'iPhone est en silencieux ou verrouillé</small></span><button class="sw ${sndOn?"on":""}" data-c="snd" aria-label="Son à la fin du repos"></button></div></div>
   <div class="ckr"><button class="ckb v" data-c="now">${PL}Lancer le repos</button><button class="ckb k" data-c="close">C'est bon</button></div>`;
   w.onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c,s=S.get(openId);if(!s)return;
     if(c==="pause")return togPause(s);
@@ -2713,6 +2736,8 @@ function drawClock(){const s=S.get(openId);const w=$("#tpw");if(!s||!w)return;co
     if(/^-?\d+$/.test(c)){const d=+c*1000;const now=s.pausedAt||Date.now();s.startedAt=Math.min(now,s.startedAt-d);save(s);updEl();return drawClock()}
     if(c==="show"){localStorage.setItem("gymlog.clock",localStorage.getItem("gymlog.clock")==="off"?"on":"off");updEl();return drawClock()}
     if(c==="auto"){restAuto=!restAuto;localStorage.setItem("gymlog.restauto",restAuto?"on":"off");return drawClock()}
+    if(c==="snd"){sndOn=!sndOn;localStorage.setItem("gymlog.restsnd",sndOn?"on":"off");if(sndOn){sndReady();beep()}return drawClock()}
+    if(c==="awake"){awakeOn=!awakeOn;localStorage.setItem("gymlog.awake",awakeOn?"on":"off");awake();return drawClock()}
     if(c==="r-15"||c==="r15"){rest=Math.max(15,Math.min(600,rest+(c==="r15"?15:-15)));localStorage.setItem(REST_KEY,rest);return drawClock()}
     if(c.startsWith("rv")){rest=+c.slice(2);localStorage.setItem(REST_KEY,rest);return drawClock()}
     if(c==="now"){dlg.close();return startT()}
@@ -2753,6 +2778,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=38"></script>
+<script src="calories.js?v=39"></script>
 </body>
 </html>
