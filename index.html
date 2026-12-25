@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lest</title>
-<script src="lang/i18n.js?v=e0bfb16d"></script>
+<script src="lang/i18n.js?v=7bd4df72"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -1012,11 +1012,6 @@ body.onb nav,body.onb .fab{display:none!important}
 .fbok{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#16a36a;color:#fff;margin-bottom:12px}
 .fbd .fbp{background:#111114;color:#f4f3ef;border:1.4px solid #f4f3ef33;border-bottom:0}.fbd .fbm{color:#a1a1ad}.fbd .fbk button{background:#1c1c21;border-color:#ffffff22;color:#f4f3ef}.fbd .fbk button.on{background:#8b74ff;border-color:#8b74ff}.fbd .fbp textarea,.fbd .fbp input{background:#1c1c21;border-color:#ffffff2a}.fbd .fb0{background:#24242a;color:#f4f3ef}.fbd .fb1{background:#8b74ff}
 @media (prefers-reduced-motion:reduce){.fbw,.fbp{transition:none}}
-.stt span{display:block}.stsw{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-weight:700;font-size:14px;cursor:pointer}
-.stsw span{margin:0!important;color:var(--k)!important;font-size:14px!important}
-.stsw input{position:absolute;opacity:0;pointer-events:none}.stsw i{width:48px;height:28px;border-radius:999px;background:#d3d1ca;position:relative;transition:background .2s;flex:none}
-.stsw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
-.stsw input:checked+i{background:#6a4cff}.stsw input:checked+i::after{transform:translateX(20px)}
 /* ===== design de Lest : un seul bloc fort par page, noir côté Perfs (source : tools/design/, inséré par build_pwa.py) ===== */
 /* accueil */
 body[data-view=home] .mhd h1.mega{margin-bottom:22px}
@@ -1160,10 +1155,32 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .teas{background:#fff;color:#111114;border:1.4px solid #111114;border-radius:20px;margin-top:0}
 .teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
 @media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
+/* réglages côté Perfs */
+.p-setb{position:absolute;right:0;top:0;z-index:3;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 13px;border-radius:12px;border:0;background:#e4deff;color:#4b2fe0;font:700 13px Inter,sans-serif}
+.p-setb::after{content:"";position:absolute;inset:-5px}
+.ps .ps-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ps .ps-x{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#e9e7e1;color:#111114}
+.ps h3{margin:22px 0 8px;font:800 18px "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;color:#111114}
+.ps .ckc{padding:4px 16px;margin:0}
+.ps .ckc .tsw,.ps .tsw:first-child{margin:0;padding:12px 0}.ps .ckc>.tsw:first-child{border-top:0}
+.ps .tsw>span:first-child{font-weight:600;min-width:0}.ps .tsw small{font-weight:400;line-height:1.35;margin-top:2px}
+.ps .ckc p{margin:12px 0;color:#62636f;font-size:14px;line-height:1.45}
+.ps .sw{position:relative}.ps .sw::before{content:"";position:absolute;inset:-6px}
+.ps-two{display:flex;gap:8px;margin:8px 0 0}.ps .ckc .ps-two{margin:0 0 12px}
+.ps-two button{flex:1;min-height:46px;padding:8px 12px;border-radius:14px;background:#e4deff;color:#4b2fe0;font-weight:700;font-size:14.5px}
+.ps-two button.g{background:#dcf3e7;color:#0b6b45}.ps-two button.v{background:#6a4cff;color:#fff}
+.ps-pm{display:flex;gap:6px;flex:none}.ps-pm button{height:44px;padding:0 12px;border-radius:12px;background:#e4deff;color:#4b2fe0;font-weight:700;font-size:14px;white-space:nowrap}
+.ps #psr{font:800 24px/1.1 "Inter Tight",Inter,sans-serif;color:#111114;letter-spacing:-.03em}
+.ps .lgsel{margin-top:0}
+body.no-fiche .exf2 .fich,body.no-rir .exf2 .rirt,body.no-rir .rirh,body.no-rir .row .fld.q,body.no-note .exnote.empty{display:none!important}
+body.no-rir .row.rir{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 46px!important}
+.ps h3{text-transform:none}.ps-two button{font-size:14px;padding:8px 6px}
+.ps .ps-hd{position:sticky;top:0;z-index:2;background:#fff;padding:6px 0;margin-top:-6px}
+.tp.ps .ckt{font-size:38px;margin:0}
 .lgsel{width:100%;margin-top:12px;height:48px;padding:0 14px;border-radius:14px;border:1.4px solid #111114;background:#fff;color:#111114;font:600 16px Inter,sans-serif}
 </style>
-<link rel="stylesheet" href="calories/calories.css?v=39">
-<link rel="stylesheet" href="calories/design.css?v=39">
+<link rel="stylesheet" href="calories/calories.css?v=40">
+<link rel="stylesheet" href="calories/design.css?v=40">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1752,7 +1769,7 @@ const rm=(w,r)=>r>0?w*(1+r/30):0;
 function lastFor(name,excl){
   for(const s of sorted()){if(s.id===excl)continue;const e=s.exercises.find(e=>e.name===name&&doneSets(e).length);if(e)return{s,e}}return null;
 }
-const setsTxt=e=>doneSets(e).map(x=>(num(x.w)?fmt(num(x.w))+" kg × ":"")+num(x.r)+(e.rir&&String(x.q??"").trim()!==""?" (RIR "+num(x.q)+")":"")).join(" · ");
+const setsTxt=e=>doneSets(e).map(x=>(num(x.w)?fmt(num(x.w))+" kg × ":"")+num(x.r)+(pOn("rir")&&e.rir&&String(x.q??"").trim()!==""?" (RIR "+num(x.q)+")":"")).join(" · ");
 function allNames(){
   const c={};for(const s of S.values())for(const e of s.exercises)c[e.name]=(c[e.name]||0)+1;
   const used=Object.keys(c).sort((a,b)=>c[b]-c[a]);
@@ -1911,7 +1928,7 @@ function repFeedback(app){
   });
 }
 window.repFeedback=repFeedback;
-document.addEventListener("click",e=>{if(e.target.closest("#fbo"))repFeedback("perf")});
+
 /* ---------- programme (semaine ou cycle) ---------- */
 const PK="gymlog.plan",MON0="2024-01-01";
 const JLL=s=>LG.low?LG.low(s):s.toLowerCase(),JL=LG.daysLong||["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"],WL=LG.daysLong?JL.slice(1).concat(JL[0]):["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
@@ -2223,10 +2240,10 @@ renderHome=function(){
   const a=active(),past=sorted().filter(s=>s.endedAt),po=planOn(),r=lastRecord();
   const rec=r?`<button class="n-card n-rec" data-exg="${esc(r.name)}"><span class="st">${STAR_S}</span><span class="n-hd"><span><h3>${esc(r.k)}</h3><span class="n-sub">${esc(r.name)}</span></span><span class="v"><b>${fmt(r.w)}</b>kg × ${fmt(r.r)} · ${pd(r.date).getDate()} ${MO[pd(r.date).getMonth()]}</span></span></button>`
     :`<div class="n-card n-rec"><span class="st">${STAR_S}</span><h3>Ton premier record</h3><span class="n-sub">Valide une série : l'appli repère tes records toute seule.</span></div>`;
-  app.innerHTML=`${megaHead("")}${nToday(a,past,po)}${rec}${weekHtml()}
-  ${past.length>=2?`<div class="n-card"><div class="n-hd"><span><h3>Ma progression</h3><span class="n-sub">Tous exercices confondus</span></span><b class="n-pct" id="gpct"></b></div><svg id="gch" role="img" aria-label="Courbe de progression globale"></svg><p class="mut" id="gnote"></p></div>`:""}
+  app.innerHTML=`${megaHead("")}${nToday(a,past,po)}${pOn("rec")?rec:""}${weekHtml()}
+  ${past.length>=2&&pOn("prog")?`<div class="n-card"><div class="n-hd"><span><h3>Ma progression</h3><span class="n-sub">Tous exercices confondus</span></span><b class="n-pct" id="gpct"></b></div><svg id="gch" role="img" aria-label="Courbe de progression globale"></svg><p class="mut" id="gnote"></p></div>`:""}
   ${calCard()}
-  ${past.length?`<div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div><div class="list">${past.slice(0,4).map(card).join("")}</div>`:""}
+  ${past.length&&pOn("last")?`<div class="sec"><h2>Dernières séances</h2><button class="mut" data-v="hist" style="min-height:44px">Tout voir</button></div><div class="list">${past.slice(0,4).map(card).join("")}</div>`:""}
   ${mode==="db"?"":window.__PWA?bkNudge():`<p class="mut" style="margin-top:22px">Sauvegarde sur cet appareil seulement pour l'instant.</p>`}`;
   if($("#gch"))initChart();
   setTimeout(staleCheck,700);tourAuto()};
@@ -2264,6 +2281,69 @@ renderSess=function(){renderSess0();const s=S.get(openId),x=$("#exs");if(!s||!s.
   const sp=document.querySelector(".sbar>span:last-child"),b=document.createElement("button");b.className="n-edit";
   const set=()=>{const on=nEdit===s.id;x.classList.toggle("edit",on);b.textContent=on?"Terminé":"Modifier";b.setAttribute("aria-pressed",on)};
   b.onclick=()=>{nEdit=nEdit===s.id?null:s.id;set()};set();sp.replaceWith(b)};
+/* ---------- réglages côté Perfs : tout au même endroit (source : tools/design/reglages_perfs.js) ----------
+   Affichage : chaque option est active sauf si l'utilisateur l'a coupée (rep.pset {clé:false}). Ça masque, ça n'efface rien. */
+const PSK="rep.pset";
+let pset={};try{const x=JSON.parse(localStorage.getItem(PSK)||"{}");if(x&&typeof x==="object"&&!Array.isArray(x))pset=x}catch{}
+const pOn=k=>pset[k]!==false;
+const POPT=[
+  ["Accueil",[["rec","Dernier record","La carte étoilée de l'accueil"],["prog","Ma progression","La courbe globale, tous exercices confondus"],["last","Dernières séances","Tes dernières séances en bas de l'accueil"]]],
+  ["Séance",[["fiche","Fiche de l'exercice","Le bouton « Fiche » sous tes séries"],["rir","Reps en réserve (RIR)","Noter combien de reps il te restait"],["note","Rappel des réglages","La ligne « siège, prise… » quand elle est vide"]]],
+  ["Progrès",[["mus","Séries par muscle","Le total de la semaine, muscle par muscle"]]]];
+const PSIMPLE=["rec","fiche"]; // ce que le mode simple garde
+const psApply=()=>{for(const k of["fiche","rir","note"])document.body.classList.toggle("no-"+k,!pOn(k))};
+const psSave=()=>{try{localStorage.setItem(PSK,JSON.stringify(pset))}catch{}psApply()};
+psApply();
+const GEAR_I='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+const megaHead0=megaHead;
+megaHead=function(w,sm){return megaHead0(w,sm).replace('<div class="mhd">',`<div class="mhd"><button class="p-setb" data-pset="1">${GEAR_I}<span>Réglages</span></button>`)};
+const psLast=()=>{const t=+localStorage.getItem("rep.lastexport");return t?"Dernière copie : "+new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+".":"Aucune copie pour l'instant."};
+function psHtml(){
+  const sw=(k,on,l,d)=>`<div class="tsw"><span>${l}<small>${d}</small></span><button class="sw ${on?"on":""}" role="switch" aria-checked="${!!on}" data-ps="${k}" aria-label="${l}"></button></div>`;
+  return`<div class="ps-hd"><h2 class="ckt">Réglages</h2><button class="ps-x" data-pa="x" aria-label="Fermer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="xsub">Coupe ce qui ne te sert pas pour un suivi plus simple. Tes données sont gardées, tu peux tout réactiver.</p>
+  <div class="ps-two"><button data-pa="simple">Mode simple</button><button data-pa="all">Tout activer</button></div>
+  ${POPT.map(([g,L])=>`<h3>${g}</h3><div class="ckc">${L.map(([k,l,d])=>sw("o:"+k,pOn(k),l,d)).join("")}</div>`).join("")}
+  <h3>Repos et chrono</h3><div class="ckc"><div class="tsw"><span>Repos entre les séries<small id="psr">${fmtR(rest)}</small></span><span class="ps-pm"><button data-pa="r-15">−15 s</button><button data-pa="r15">+15 s</button></span></div>
+   ${sw("auto",restAuto,"Lancer après chaque série","Quand tu coches une série")}
+   ${sw("snd",sndOn,"Son à la fin du repos","Par-dessus ta musique. Rien si l'iPhone est en silencieux ou verrouillé")}
+   ${navigator.wakeLock?sw("awake",awakeOn,"Garder l'écran allumé","Pour entendre la fin du repos"):""}
+   ${sw("clock",localStorage.getItem("gymlog.clock")!=="off","Afficher le chrono en haut","Sinon, il tourne quand même en fond")}</div>
+  <h3>Mon programme</h3><div class="ckc"><p>Tes jours, le nom des séances et leurs exercices.</p><div class="ps-two"><button data-pa="plan">Modifier mon programme</button></div></div>
+  <h3>Sauvegarde</h3><div class="ckc"><p>Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. <span id="psl">${psLast()}</span></p><div class="ps-two"><button class="g" data-pa="exp">Faire une copie</button><button data-pa="imp">Restaurer</button></div>${window.repImport?`<div class="ps-two"><button data-pa="ai">Depuis une autre appli</button></div>`:""}</div>
+  ${window.LEST?`<h3>Langue</h3>${LEST.select()}`:""}
+  <h3>Statistiques anonymes</h3><div class="ckc"><p>Pour améliorer Lest, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</p><div class="tsw"><span>Partager ces stats</span><button class="sw ${stOn()?"on":""}" role="switch" aria-checked="${stOn()}" data-ps="stats" aria-label="Partager ces stats"></button></div></div>
+  <h3>Un bug ? Une idée ?</h3><div class="ps-two"><button class="v" data-pa="fb">Nous écrire</button></div>
+  <div class="ps-two"><button data-pa="tour">Revoir la visite de l'appli</button></div>`}
+function openSet(){
+  dlg.classList.add("sheet");dc.innerHTML='<div class="tp ps" id="ps"></div>';const w=$("#ps"),was=JSON.stringify(pset);w.innerHTML=psHtml();
+  // toucher à côté de la feuille la ferme, comme côté Calories
+  const out=e=>{if(e.target===dlg)dlg.close()};dlg.addEventListener("click",out);
+  let next=null;
+  dlg.onclose=()=>{dlg.classList.remove("sheet");dlg.removeEventListener("click",out);if(JSON.stringify(pset)!==was&&view!=="sess"){const y=scrollY;render();window.scrollTo(0,y)}if(next)next()};
+  const ls=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+  w.onclick=e=>{
+    const s=e.target.closest("[data-ps]"),a=e.target.closest("[data-pa]");
+    if(s){const k=s.dataset.ps,on=!s.classList.contains("on"),v=on?"on":"off";s.classList.toggle("on",on);s.setAttribute("aria-checked",on);
+      if(k.startsWith("o:")){if(on)delete pset[k.slice(2)];else pset[k.slice(2)]=false;return psSave()}
+      if(k==="auto"){restAuto=on;return ls("gymlog.restauto",v)}
+      if(k==="snd"){sndOn=on;ls("gymlog.restsnd",v);if(on){sndReady();beep()}return}
+      if(k==="awake"){awakeOn=on;ls("gymlog.awake",v);return awake()}
+      if(k==="clock"){ls("gymlog.clock",v);return updEl()}
+      if(k==="stats")return ls("rep.stats",v);return}
+    if(!a)return;const k=a.dataset.pa;
+    if(k==="x")return dlg.close();
+    if(k==="simple"||k==="all"){pset={};if(k==="simple")for(const[,L]of POPT)for(const[o]of L)if(!PSIMPLE.includes(o))pset[o]=false;psSave();
+      w.querySelectorAll('[data-ps^="o:"]').forEach(b=>{const on=pOn(b.dataset.ps.slice(2));b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});return}
+    if(k==="r-15"||k==="r15"){rest=Math.max(15,Math.min(600,rest+(k==="r15"?15:-15)));ls(REST_KEY,rest);$("#psr").textContent=fmtR(rest);return}
+    if(k==="exp"){bkExport();$("#psl").textContent=psLast();return}
+    // le sélecteur de fichier doit s'ouvrir pendant l'appui, sinon iOS le bloque
+    if(k==="imp"){dlg.close();return bkImport()}
+    next={plan:()=>openPlan(),ai:()=>window.repImport("perf"),fb:()=>repFeedback("perf"),tour:()=>startTour()}[k]||null;if(next)dlg.close()};
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+document.addEventListener("click",e=>{if(e.target.closest("[data-pset]"))openSet()});
+// options coupées : l'écran Progrès sans la carte des muscles
+const mgCard1=mgCard;mgCard=function(){return pOn("mus")?mgCard1():""};
 let gro=null,gpts=[];
 function series(){
   const base={},cur={},pts=[];
@@ -2300,7 +2380,7 @@ function renderHist(){
   const all=sorted();
   const byM={};for(const s of all){const d=pd(s.date);const k=MO[d.getMonth()]+" "+d.getFullYear();(byM[k]=byM[k]||[]).push(s)}
   app.innerHTML=`${megaHead("Historique",1)}<p class="mut" style="margin:-4px 0 6px">${all.length} séance${all.length>1?"s":""}</p>`+
-   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`)+(window.__PWA?`<div class="bk"><b>Changer de téléphone ?</b><span>Tes séances sont déjà enregistrées automatiquement ici. Pour les emmener sur un autre téléphone, exporte une copie puis importe-la là-bas.</span><div><button class="bk1" id="bkx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter</button><button class="bk2" id="bki"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg> Importer</button></div></div>${window.LEST?`<div class="bk lgc"><b>Langue</b><span>Celle du téléphone par défaut.</span>${LEST.select()}</div>`:""}<div class="bk stt"><b>Statistiques anonymes</b><span>Pour améliorer Lest, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</span><label class="stsw"><span>Partager ces stats</span><input type="checkbox" id="stsw"${stOn()?" checked":""}><i></i></label></div><div class="bk fbbk"><b>Un bug ? Une idée ?</b><span>Écris-nous directement depuis l'appli, on lit tout.</span><div><button class="fbo" id="fbo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M4 5h16v11H8l-4 4z"/></svg> Nous écrire</button></div></div>`:"")+`<button class="revt" data-tour="1">Revoir la visite de l'appli</button>`;
+   (all.length?Object.entries(byM).map(([k,l])=>`<p class="mut" style="margin:18px 0 8px;font-weight:600">${k}</p><div class="list">${l.map(card).join("")}</div>`).join(""):`<div class="empty">Ton historique apparaîtra ici après ta première séance.</div>`);
 }
 
 /* ---------- séries par muscle ---------- */
@@ -3104,7 +3184,7 @@ Réponds uniquement avec un JSON de la forme {"exercise":"nom","confidence":0.0,
     $("#why").textContent=msg;$("#dno").onclick=()=>dlg.close();$("#man").onclick=()=>{dlg.close();pick(addEx)};if(!dlg.open)dlg.showModal();
   }
 }
-document.addEventListener("change",ev=>{if(ev.target.id==="stsw"){localStorage.setItem("rep.stats",ev.target.checked?"on":"off");return}if(ev.target.id==="camf"){const f=ev.target.files&&ev.target.files[0];ev.target.value="";if(f&&sample)detect(f)}});
+document.addEventListener("change",ev=>{if(ev.target.id==="camf"){const f=ev.target.files&&ev.target.files[0];ev.target.value="";if(f&&sample)detect(f)}});
 function addEx(name){
   const s=S.get(openId);if(!s||view!=="sess")return;const l=lastFor(name,s.id);const n=l?Math.max(1,doneSets(l.e).length):3;
   const e={id:"e"+uid(),name,rir:!!(l&&l.e.rir),sets:Array.from({length:n},()=>({w:"",r:"",q:"",done:false}))};
@@ -3314,6 +3394,6 @@ render();
 }
 </script>
 <script>window.REP_CAL="calories/"</script>
-<script src="calories/calories.js?v=39"></script>
+<script src="calories/calories.js?v=40"></script>
 </body>
 </html>
