@@ -138,7 +138,7 @@ dialog::backdrop{background:#1d1b3a1c;backdrop-filter:blur(4px)}
 .pkl{align-content:start;grid-auto-rows:max-content;min-height:min(320px,50vh)}
 .pkl button{display:flex;align-items:center;gap:8px;min-width:0}.pkl button span{min-width:0}.pkl button small{margin-left:0;white-space:nowrap}
 .pkt{margin-left:auto;flex:none;font-style:normal;font-size:11.5px;font-weight:700;color:#4b2fe0;background:#ece7ff;border-radius:999px;padding:3px 9px}
-.pkh{margin:12px 0 2px;font-weight:800;font-size:15px}.pkh:first-child{margin-top:2px}.picks .pkn{border:1.4px dashed #6a4cff;color:#4b2fe0}
+.pkh{margin:12px 0 2px;font-weight:800;font-size:15px}.pkh:first-child{margin-top:2px}.picks .pkm{justify-content:center;background:#ece7ff;color:#4b2fe0;font-weight:700;font-size:14px}.picks .pkn{border:1.4px dashed #6a4cff;color:#4b2fe0}
 .bars{display:grid;gap:6px;margin-top:12px}
 .bars div{display:grid;grid-template-columns:62px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px}
 .bars i{display:block;height:12px;border-radius:99px;background:#14141a14}
@@ -1160,8 +1160,8 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
 @media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
 </style>
-<link rel="stylesheet" href="calories.css?v=40">
-<link rel="stylesheet" href="design.css?v=40">
+<link rel="stylesheet" href="calories.css?v=41">
+<link rel="stylesheet" href="design.css?v=41">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1222,6 +1222,28 @@ Dips|pb|dips|barres parallèles
 Dips lestés|pb|dips|weighted dips ceinture
 Dips machine assistée|pb||assisted dips
 Dips aux anneaux|pb||ring dips
+Développé couché Larsen|p||larsen press barre pieds levés
+Développé couché pause|p||paused bench press barre
+Développé couché Spoto|p||spoto press barre
+Développé couché avec planche|pb||board press barre
+Développé couché haltères unilatéral|p||single arm dumbbell bench press un bras
+Développé couché élastique|p||banded chest press
+Développé incliné prise inversée|p||reverse grip incline bench press barre supination
+Développé au sol haltères|p||dumbbell floor press
+Développé couché kettlebell|p||kettlebell bench press
+Svend press|p||svend press disque
+Développé debout landmine à deux mains|pe||landmine chest press
+Écarté élastique|p||banded chest fly flyes
+Écarté unilatéral poulie|p||single arm cable fly crossover un bras câble
+Écarté couché au sol haltères|p||dumbbell floor fly flyes
+Écarté TRX|p||suspension chest fly sangles anneaux
+Pompes archer|p||archer push up
+Pompes pieds et mains sur poignées|p||deficit push up déficit
+Pompes claquées|p||clap plyometric push up pliométrique
+Pompes déclinées élastique|p||banded push up
+Pompes pseudo-planche|pe||pseudo planche push up
+Pompes sur un bras|p||one arm push up
+Pompes hindoues|pe||hindu push up dand
 # Dos
 Tractions|d|pullup|pull up pullup pronation
 Tractions lestées|d|pullup|weighted pull up ceinture
@@ -1260,6 +1282,36 @@ Shrug poulie|t||cable shrug haussement d'épaules trapèzes
 Extension au banc à 45°|if||back extension hyperextension roman chair banc à lombaires
 Extension lombaire machine|||back extension machine lombaires
 Superman|||superman lombaires sol
+Tractions prise large|d||wide grip pull up
+Tractions australiennes supination|td||underhand inverted row rowing inversé
+Tractions négatives|d||negative eccentric pull up excentrique
+Tractions L-sit|d||l sit pull up
+Tractions archer|d||archer pull up
+Tractions à la serviette|d||towel pull up poigne
+Tractions scapulaires|t||scapular pull up scap
+Muscle-up|dp||muscle up barre anneaux
+Montée à la corde|db||rope climb
+Tirage vertical prise large|d||wide grip lat pulldown poulie haute
+Tirage vertical corde|d||rope lat pulldown poulie haute
+Tirage vertical élastique|d||banded lat pulldown
+Tirage vertical à genoux|d||kneeling lat pulldown poulie câble
+Tirage iliaque poulie|d||iliac lat pulldown un bras unilatéral câble
+Tirage horizontal corde|td||rope seated cable row poulie basse
+Tirage horizontal élastique|td||banded row rowing
+Rowing haute poitrine|t||high row machine poulie trapèzes
+Rowing Kroc|td||kroc row haltère un bras
+Rowing haltères renegade|td||renegade row gainage planche
+Rowing kettlebell|td||kettlebell row un bras
+Rowing gorilla|td||gorilla row kettlebell
+Rowing Helms|td||helms row haltères appuyé banc
+Rowing seal barre|td||seal row barre banc à plat ventre
+Rowing machine unilatéral|td||single arm machine row un bras
+Shrug machine|t||machine shrug haussement d'épaules trapèzes
+Shrug trap bar|t||hex bar shrug haussement d'épaules trapèzes
+Shrug penché sur banc incliné|t||incline chest supported shrug trapèzes milieu
+Reverse hyper|if||reverse hyperextension lombaires machine
+Extension lombaire au sol sur swiss ball|||swiss ball back extension ballon
+Jefferson curl|i||jefferson curl lombaires
 # Épaules
 Développé militaire|e|ohp|overhead press ohp strict press barre debout
 Développé militaire assis|e||seated overhead press barre assis
@@ -1291,6 +1343,31 @@ Rotation externe poulie|||external rotation coiffe des rotateurs câble élastiq
 Rotation interne poulie|||internal rotation coiffe des rotateurs câble élastique
 Pompes piquées|e||pike push up épaules
 Pompes en équilibre|e||handstand push up hspu
+Développé militaire à genoux|e||kneeling overhead press barre haltères
+Développé épaules unilatéral haltère|e||single arm dumbbell shoulder press un bras
+Développé épaules kettlebell|e||kettlebell shoulder overhead press
+Développé épaules élastique|e||banded shoulder press
+Développé Z|e||z press assis au sol barre
+Développé militaire depuis les barres de sécurité|e||pin press rack overhead
+Bradford press|e||bradford press barre
+Viking press|e||viking press machine landmine
+Bottoms-up press kettlebell|e||bottoms up press
+Développé cubain|e||cuban press haltères coiffe
+Élévations latérales élastique|e||banded lateral raise
+Élévations latérales sur banc incliné|e||incline lateral raise allongé côté haltère
+Élévations latérales partielles|e||partial lateral raise haltères demi
+Élévations latérales super-ROM|e||super rom lateral raise lu raise haltères
+Élévations frontales élastique|e||banded front raise
+Élévations frontales kettlebell|e||kettlebell front raise
+Oiseau élastique|e||banded reverse fly rear delt arrière d'épaule
+Oiseau sur banc incliné|e||incline chest supported reverse fly rear delt haltères arrière d'épaule
+Oiseau unilatéral poulie|e||single arm cable reverse fly rear delt câble arrière d'épaule
+Face pull élastique|et||banded face pull arrière d'épaule
+Band pull-apart|et||pull apart élastique écarté arrière d'épaule
+Rowing arrière d'épaule haltères|e||rear delt row coudes ouverts
+Tirage menton kettlebell|et||kettlebell upright row
+Rotation externe haltère|||side lying dumbbell external rotation coiffe des rotateurs
+Dislocations épaules|||shoulder dislocates bâton élastique mobilité
 # Biceps
 Curl biceps|b|curl|dumbbell curl haltères
 Curl marteau|b|curl|hammer curl haltères
@@ -1313,6 +1390,20 @@ Curl marteau pupitre|b||hammer preacher curl haltère
 Curl inversé|b||reverse curl barre pronation
 Curl Zottman|b||zottman curl haltères
 Drag curl|b||drag curl barre
+Curl barre strict|b||strict curl dos au mur
+Curl barre 21|b||21s curl
+Curl barre prise large|b||wide grip barbell curl
+Curl barre prise serrée|b||close grip barbell curl
+Curl croisé haltère|b||cross body hammer curl marteau
+Curl élastique|b||banded curl
+Curl kettlebell|b||kettlebell curl
+Curl allongé haltères|b||lying dumbbell curl banc plat
+Curl allongé poulie|b||lying cable curl câble
+Curl unilatéral poulie|b||single arm cable curl un bras câble
+Curl TRX|b||suspension curl sangles anneaux
+Curl inversé poulie|b||reverse cable curl câble
+Curl inversé barre EZ|b||reverse ez curl
+Curl waiter|b||waiter curl haltère
 # Triceps
 Extension triceps poulie|b|triceps|triceps pushdown push down barre
 Extension triceps corde|b||rope pushdown push down poulie
@@ -1329,12 +1420,28 @@ Extension triceps machine|b||machine triceps extension
 Dips sur banc|b||bench dips
 Dips machine triceps|b||machine dips seated dip
 JM press|b||jm press barre
+Extension triceps prise inversée|b||reverse grip pushdown supination poulie
+Extension triceps poignée en V|b||v bar pushdown poulie
+Extension triceps croisée poulie|b||cross body cable triceps extension câble
+Extension triceps élastique|b||banded pushdown triceps extension
+Extension nuque haltère unilatérale|b||single arm overhead dumbbell triceps extension un bras
+Extension nuque élastique|b||banded overhead triceps extension
+Extension triceps TRX|b||suspension triceps extension sangles
+Tate press|b||tate press haltères
+California press|b||california press barre
+Extension triceps roulée haltères|b||rolling dumbbell triceps extension haltères
+Pompes sphinx|b||sphinx bodyweight triceps extension poids du corps
 # Avant-bras
 Curl poignets barre|||wrist curl flexion avant bras
 Curl poignets haltères|||dumbbell wrist curl flexion avant bras
 Extension poignets|||reverse wrist curl avant bras
 Suspension à la barre|||dead hang grip poigne
 Enrouleur de poignets|||wrist roller avant bras
+Curl poignets poulie|||cable wrist curl avant bras câble
+Curl poignets derrière le dos|||behind the back wrist curl barre avant bras
+Pince à disques|||plate pinch poigne
+Gripper|||hand gripper pince poigne main
+Pronation et supination haltère|||pronation supination rotation poignet avant bras
 # Quadriceps
 Squat|qf|squat|back squat barre squat barre
 Squat Smith|qf|squat|smith machine squat guidé squat à la smith machine
@@ -1371,6 +1478,33 @@ Split squat|qf||split squat fente statique
 Step-up|qf||step up montée sur banc
 Reverse nordic|q||reverse nordic curl
 Chaise contre le mur|q||wall sit
+Squat cyclist|q||cyclist squat talons surélevés
+Squat barre basse|qf||low bar squat
+Squat tempo|qf||tempo squat lent barre
+Squat safety bar|qf||ssb safety squat bar
+Squat élastique|qf||banded squat
+Squat TRX|qf||suspension squat sangles assisté
+Squat sauté|qf||jump squat pliométrique
+Squat Anderson|qf||anderson squat pins rack
+Spanish squat|q||spanish squat élastique
+Front squat Smith|qf||smith machine front squat guidé
+Front squat haltères|qf||dumbbell front squat
+Front squat kettlebell|qf||double kettlebell front squat
+Hack squat barre|qf||barbell hack squat
+Hack squat inversé|qf||reverse hack squat machine
+Squat patineur|qf||skater shrimp squat une jambe
+Squat bulgare poulie|qf||cable bulgarian split squat câble
+Split squat pied avant surélevé|qf||ffe split squat fente pied avant surélevé
+Fentes curtsy|qf||curtsy lunge révérence croisée
+Fentes sautées|qf||jumping lunge pliométrique
+Fentes glissées|qf||slider lunge
+Fentes landmine|qf||landmine lunge
+Fentes cossack|qf||cossack squat latéral
+Step-down|qf||step down poliquin descente de marche
+Step-up latéral|qf||lateral step up
+Leg extension élastique|q||banded leg extension
+Leg extension poulie|q||cable leg extension câble
+Terminal knee extension|q||tke élastique genou
 # Ischios
 Soulevé de terre|if|dead|deadlift sdt barre
 Soulevé de terre roumain|if|rdl|romanian deadlift rdl sdt barre
@@ -1391,6 +1525,25 @@ Leg curl swiss ball|i||swiss ball leg curl ischio ballon
 Nordic curl|i||nordic hamstring ischio poids du corps
 Glute-ham raise|if||ghr glute ham raise ischio
 Tirage entre les jambes poulie|if||cable pull through câble
+Soulevé de terre pause|if||paused deadlift sdt barre
+Soulevé de terre prise d'arraché|if||snatch grip deadlift sdt barre
+Soulevé de terre haltères|if||dumbbell deadlift sdt
+Soulevé de terre kettlebell|if||kettlebell deadlift sdt
+Soulevé de terre Smith|if||smith machine deadlift sdt guidé
+Soulevé de terre valise|if||suitcase deadlift sdt un bras
+Soulevé de terre roumain poulie|if||cable romanian deadlift rdl sdt câble
+Soulevé de terre roumain landmine|if||landmine rdl sdt
+Soulevé de terre roumain pieds décalés|if||b stance staggered rdl sdt haltères
+Soulevé de terre roumain élastique|if||banded rdl sdt
+Good morning Smith|i||smith machine good morning guidé
+Good morning élastique|i||banded good morning
+Leg curl haltère|i||dumbbell leg curl ischio banc
+Leg curl unilatéral|i||single leg curl ischio machine une jambe
+Leg curl élastique|i||banded leg curl ischio
+Leg curl poulie|i||cable leg curl ischio câble
+Leg curl glissé|i||slider leg curl ischio sol serviette
+Leg curl TRX|i||suspension leg curl ischio sangles
+Pont ischios jambes longues|if||long lever hamstring bridge ischio
 # Fessiers
 Hip thrust|f|hipthrust|hip thrust barre
 Hip thrust machine|f||machine hip thrust
@@ -1406,10 +1559,26 @@ Abduction allongé sur le côté|f||side lying hip abduction
 Abduction élastique|f||banded abduction monster walk
 Clamshell|f||clamshell coquille élastique
 Frog pump|f||frog pump
+Hip thrust haltère|f||dumbbell hip thrust
+Hip thrust élastique|f||banded hip thrust
+Hip thrust pieds décalés|f||b stance hip thrust
+Hip thrust poids du corps|f||bodyweight hip thrust
+Pont fessier unilatéral|f||single leg glute bridge une jambe
+Pont fessier élastique|f||banded glute bridge
+Kickback fessier au sol|f||donkey kick quadrupède
+Kickback fessier élastique|f||banded glute kickback
+Fire hydrant|f||fire hydrant abduction quadrupède
+Abduction assis élastique|f||seated banded hip abduction
+Abduction debout machine|f||standing hip abduction machine multi hip
+Marche latérale élastique|f||banded lateral walk crab walk
+Extension de hanche au banc fessiers|f||glute focused back extension arrondi
 # Adducteurs
 Adduction machine|||hip adduction machine adducteurs
 Adduction poulie|||cable hip adduction câble adducteurs
 Adduction Copenhague|||copenhagen plank adduction adducteurs
+Adduction élastique|||banded hip adduction adducteurs
+Adduction allongé sur le côté|||side lying hip adduction adducteurs
+Serrage de ballon|||adductor ball squeeze adducteurs isométrique
 # Mollets
 Mollets debout||calf|standing calf raise
 Mollets debout machine|||machine standing calf raise
@@ -1419,6 +1588,15 @@ Mollets Smith|||smith machine calf raise guidé
 Mollets une jambe|||single leg calf raise unilatéral
 Mollets âne|||donkey calf raise
 Relevés de pointes|||tibialis raise tibial antérieur
+Mollets debout haltères||calf|dumbbell standing calf raise
+Mollets debout barre|||barbell standing calf raise
+Mollets assis haltères|||dumbbell seated calf raise soléaire
+Mollets hack squat|||hack squat calf raise machine
+Mollets à la presse unilatéral|||single leg press calf raise une jambe
+Mollets poids du corps|||bodyweight calf raise marche
+Mollets sautés|||pogo jumps rebonds pliométrique
+Corde à sauter|||jump rope skipping
+Relevés de pointes élastique|||banded tibialis raise tibial antérieur
 # Abdos
 Crunch||crunch|crunch sol abdos
 Crunch poulie|||cable crunch câble corde
@@ -1449,6 +1627,36 @@ Flexion latérale haltère|||side bend obliques
 Mountain climbers|||mountain climber
 V-up|||v up portefeuille
 Dragon flag|||dragon flag
+Crunch lesté|||weighted crunch disque
+Crunch oblique|||oblique crunch
+Crunch croisé|||cross body crunch obliques
+Toe touches|||toe touch crunch jambes levées
+Crunch grenouille|||frog crunch
+Sit-up décliné|||decline sit up banc
+Sit-up papillon|||butterfly sit up
+GHD sit-up|||ghd sit up
+Toes to bar|||toes to bar pieds à la barre suspendu
+Relevé de genoux obliques suspendu|||hanging oblique knee raise
+Essuie-glaces|||windshield wipers obliques
+Ciseaux|||scissor kicks flutter kicks battements
+Roue abdominale debout|||standing ab wheel rollout
+Rollout barre|||barbell rollout roue abdominale
+Rollout TRX|||suspension rollout fallout sangles
+Gainage bras tendus|||high plank planche haute
+Gainage RKC|||rkc plank planche
+Gainage swiss ball|||stir the pot swiss ball plank ballon planche
+Gainage dynamique|||plank up down commando planche
+Gainage touche épaules|||shoulder taps planche
+Gainage oblique avec rotation|||side plank rotation planche latérale
+Body saw|||body saw planche glissée
+Bear hold|||bear plank quadrupède
+L-sit|||l sit parallettes
+Vacuum abdominal|||stomach vacuum transverse
+Rotation landmine|||landmine rotation twist rainbow obliques
+Rotation du buste machine|||torso rotation machine obliques
+Flexion latérale au banc à 45°|||45 degree side bend obliques
+Flexion latérale poulie|||cable side bend obliques câble
+Marche valise|||suitcase carry obliques gainage
 # Corps entier
 Swing kettlebell|if||kettlebell swing russian swing
 Marche du fermier|||farmer walk carry
@@ -1461,6 +1669,34 @@ Burpees|||burpee
 Traîneau poussé|q||sled push prowler
 Kettlebell clean and press|e||kettlebell clean press
 Sauts sur caisse|||box jump
+Épaulé suspendu|||hang power clean haltérophilie barre
+Arraché suspendu|||hang power snatch haltérophilie barre
+Tirage d'épaulé|||clean pull haltérophilie barre
+High pull|et||high pull barre kettlebell
+Push jerk|||push jerk split jerk haltérophilie barre
+Arraché kettlebell|||kettlebell snatch
+Arraché haltère|||dumbbell snatch
+Épaulé kettlebell|||kettlebell clean
+Swing kettlebell un bras|if||one arm kettlebell swing
+Swing haltère|if||dumbbell swing
+Clean haltères|||dumbbell clean
+Thruster haltères|qfe||dumbbell thruster
+Wall ball|qfe||wall ball medecine ball
+Slam ball|||medicine ball slam
+Kettlebell windmill|||windmill obliques
+Kettlebell halo|||halo épaules
+Man maker|||man maker haltères
+Devil press|||devil press haltères burpee
+Marche au-dessus de la tête|||overhead carry walk
+Marche rack kettlebell|||front rack carry walk
+Traîneau tiré|||sled pull
+Traîneau en marche arrière|q||backward sled drag
+Yoke walk|||yoke walk joug strongman
+Retournement de pneu|||tire flip strongman
+Pierre d'Atlas|||atlas stone strongman
+Battle ropes|||battle rope cordes ondulatoires
+Bear crawl|||bear crawl marche de l'ours
+Sauts en longueur|||broad jump pliométrique
 `;
 const mKey=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 const EXG=[],EXO=new Map();
@@ -2241,15 +2477,16 @@ function pick(cb){
   pf.innerHTML=[["Tous"],...EXG].map(([l],i)=>`<button data-g="${i-1}" aria-pressed="${i===0}">${esc(l)}</button>`).join("");
   const draw=()=>{const t=q.value.trim(),w=words(t);
     pf.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.g===gr)));
-    if(!t)pl.innerHTML=gr<0?sec("Tes exercices",all.filter(o=>used.has(o.n)).slice(0,8))+EXG.map(([l],g)=>sec(l,all.filter(o=>o.x&&o.x.g===g))).join(""):sec(EXG[gr][0],all.filter(o=>inG(o,gr)));
+    if(!t)pl.innerHTML=gr<0?sec("Tes exercices",all.filter(o=>used.has(o.n)).slice(0,8))+EXG.map(([l,xs],g)=>{const a=all.filter(o=>o.x&&o.x.g===g);/* les classiques (ceux qui ont une vidéo) d'abord */const k=o=>used.has(o.n)?0:o.x.a?1:2;return sec(l,[...a].sort((p,q)=>k(p)-k(q)).slice(0,8))+(a.length>8?`<button class="pkm" data-more="${g}">Tout voir (${xs.length})</button>`:"")}).join(""):sec(EXG[gr][0],all.filter(o=>inG(o,gr)));
     else{const sc=o=>w.every(x=>o.nm.includes(" "+x))?0:w.every(x=>o.nm.includes(x))?1:2;
       const f=w.length?all.filter(o=>w.every(x=>o.hay.includes(x))).map((o,i)=>[sc(o),i,o]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]):[];
       const exact=names.some(n=>mKey(n)===mKey(t)||mKey(tr(n))===mKey(t));
       pl.innerHTML=f.slice(0,60).map(row).join("")+(exact?"":`<button class="pkn" data-n="${esc(t)}"><b>Créer « ${esc(t)} »</b></button>`)}
     pl.scrollTop=0};
   q.oninput=()=>{gr=-1;draw()};draw();
-  pf.onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;gr=+b.dataset.g;q.value="";draw();b.scrollIntoView({inline:"center",block:"nearest",behavior:RM.matches?"auto":"smooth"})};
-  pl.onclick=e=>{const b=e.target.closest("[data-n]");if(b){pl.onclick=null;dlg.close();cb(b.dataset.n)}};
+  const choose=b=>{gr=+b.dataset.g;q.value="";draw();b.scrollIntoView({inline:"center",block:"nearest",behavior:RM.matches?"auto":"smooth"})};
+  pf.onclick=e=>{const b=e.target.closest("[data-g]");if(b)choose(b)};
+  pl.onclick=e=>{const m=e.target.closest("[data-more]");if(m)return choose(pf.querySelector(`[data-g="${m.dataset.more}"]`));const b=e.target.closest("[data-n]");if(b){pl.onclick=null;dlg.close();cb(b.dataset.n)}};
   $("#dno").onclick=()=>dlg.close();dlg.showModal();
 }
 function exMenu(s,e){
@@ -3088,6 +3325,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=40"></script>
+<script src="calories.js?v=41"></script>
 </body>
 </html>
