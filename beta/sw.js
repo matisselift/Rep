@@ -1,6 +1,6 @@
 // Lest bêta : tout marche hors ligne, calories comprises. Écrit par tools/build_beta.py.
-const C="repb-v43",D="repb-data";
-const CORE=["./","index.html","calories.css?v=43","design.css?v=43","calories.js?v=43","manifest.webmanifest?v=b2","vendor/zxing.min.js?v=1","../fiches.json","../icon-192.png","../icon-180.png","../GLTFLoader.js"];
+const C="repb-v44",D="repb-data";
+const CORE=["./","index.html","calories.css?v=44","design.css?v=44","calories.js?v=44","manifest.webmanifest?v=b2","vendor/zxing.min.js?v=1","../fiches.json","../icon-192.png","../icon-180.png","../GLTFLoader.js",...["i18n","en","es","de","it","pt","nl"].map(x=>`../lang/${x}.js?v=e0bfb16d`)];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"no-cache"})))).then(()=>self.skipWaiting()))});
 // n'efface que les anciennes versions de la bêta, jamais le cache de l'appli publique
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("repb-v")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -12,6 +12,6 @@ self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;c
     // réseau trop lent (salle de sport) : au bout de 4 s, on ouvre la version gardée
     const slow=new Promise(ok=>setTimeout(()=>old().then(m=>m&&ok(m)),4000));
     e.respondWith(Promise.race([net,slow]).catch(()=>old().then(m=>m||Response.error())));e.waitUntil(net.catch(()=>{}));return}
-  const data=own&&(u.pathname.includes("/beta/data/"));
+  const data=own&&(u.pathname.includes("/beta/data/")||u.pathname.includes("/lang/aliments-"));
   e.respondWith(caches.open(data?D:C).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==="opaque"){const cp=res.clone();e.waitUntil((data?c.delete(r,{ignoreSearch:true}):Promise.resolve()).then(()=>c.put(r,cp)))}return res}))));
 });
