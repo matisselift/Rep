@@ -6,6 +6,8 @@
 (() => {
 const V = "3", PV = "3"; // versions des fichiers de données (aliments et compléments, produits)
 const KEY = "rep.cal.v1", MKEY = "rep.mode";
+// langue de l'affichage (lang/i18n.js) ; les données restent enregistrées avec leurs noms français
+const LG = window.LEST || {lang: "fr", dec: ",", t: s => s, food: s => s, foods: Promise.resolve()}, DEC = LG.dec;
 const MEALS0 = [["pdj", "Petit-déjeuner"], ["dej", "Déjeuner"], ["din", "Dîner"], ["col", "Collations"]];
 // repas choisis par l'utilisateur (nombre et noms), sinon les 4 classiques
 const mealsList = () => (C.mealcfg && C.mealcfg.length ? C.mealcfg : MEALS0);
@@ -146,12 +148,15 @@ function loadDB() {
   if (DB) return Promise.resolve(DB);
   return loading ||= Promise.all([
     fetch(BASE + "data/aliments.json?v=" + V).then(r => r.json()),
-    fetch(BASE + "data/complements.json?v=" + V).then(r => r.json())
+    fetch(BASE + "data/complements.json?v=" + V).then(r => r.json()),
+    LG.foods
   ]).then(([a, s]) => {
     const list = [];
     for (const f of a.foods) list.push({id: f.id, name: f.fr, sub: f.sgrp || f.grp || "", src: "ciq", tab: f.s, n: f.n, imp: f.imp, serving: f.p || null});
     for (const f of s.items) list.push({id: f.id, name: f.name, sub: f.brands, src: "sup", n: f.n, serving: +f.serving_g || null, type: f.type});
-    for (const x of list) { x.k = norm(x.name + " " + (x.src === "sup" ? x.sub : "")); x.s = skey(x.name, x.src === "sup" || CHAIN[x.tab] ? x.sub : ""); }
+    for (const x of list) { x.k = norm(x.name + " " + (x.src === "sup" ? x.sub : "")); x.s = skey(x.name, x.src === "sup" || CHAIN[x.tab] ? x.sub : "");
+      // autre langue : on cherche d'abord dans le nom traduit, le nom français marche aussi
+      const o = LG.food(x.name); if (o !== x.name) { x.l = norm(o); x.s = ` ${clean(o)} |${x.s}`; } }
     DB = list; return DB;
   });
 }
@@ -282,7 +287,7 @@ function unitsFor(x) {
   if (/amande|noix|noisette|cajou|pistache|cacahuete|arachide/.test(nm) && !/lait|beurre|puree|huile|poudre/.test(nm)) add("poignée", 30);
   return U;
 }
-const uLabel = (u, n) => { const c = +n; return `${String(c).replace(".", ",")} ${c > 1 ? u.split(" ").map(w => /^d'/.test(w) ? w : w + "s").join(" ") : u}`; };
+const uLabel = (u, n) => { const c = +n; return `${String(c).replace(".", DEC)} ${c > 1 ? u.split(" ").map(w => /^d'/.test(w) ? w : w + "s").join(" ") : u}`; };
 const qtyTxt = it => it.u && it.uc ? `${uLabel(it.u, it.uc)} (${fmt(it.g)} g)` : `${fmt(it.g)} g`;
 const isFav = id => C.fav.some(f => f.id === id);
 const star = on => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.2l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
@@ -364,6 +369,7 @@ function openSettings() {
     ${OPTS.map(([g, L]) => `<p class="k-mg">${g}</p><div class="k-cc k-setl">${L.map(([k, l, d]) => `<label class="k-sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${on(k) ? " checked" : ""}><i></i></label>`).join("")}</div>`).join("")}
     <p class="k-mg">Sauvegarde</p><div class="k-cc"><p class="k-mut" style="margin:0 0 10px">Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. ${lastCopy()}</p><div class="k-row" style="gap:8px"><button type="button" class="k-btn k-ok" data-bkx style="flex:1">Faire une copie</button><button type="button" class="k-btn k-soft" data-bki style="flex:1">Restaurer</button></div></div>
     <p class="k-note">Produits de marque : Open Food Facts et ses contributeurs, licence ODbL. Aliments : CIQUAL 2025 (ANSES), BLS 4.0 (Max Rubner-Institut, CC BY 4.0), USDA FoodData Central, Base de données suisse des valeurs nutritives (OSAV). Chaînes : tables officielles des enseignes.</p>
+    ${window.LEST ? `<p class="k-mg">Langue</p><div class="k-lg">${LEST.select()}</div>` : ""}
     <p class="k-mg">Un bug ? Une idée ?</p><button type="button" class="k-btn k-acc k-full" data-fb>Nous écrire</button>`;
   sheet("Réglages", draw(), bd => {
     bd.addEventListener("change", e => { const x = e.target.closest("[data-opt]"); if (!x) return; C.set ||= {}; if (x.checked) delete C.set[x.dataset.opt]; else C.set[x.dataset.opt] = false; save(); renderCal(); });
@@ -514,7 +520,7 @@ function renderCal() {
   if (cview === "obj") return renderObj();
   renderJour();
 }
-const dList = d => dLabel(d).replace(/^(\S{3})\S* (\d+) (\S{3})\S*$/, "$1. $2 $3.");
+const dList = d => LG.lang !== "fr" ? new Date(d + "T12:00").toLocaleDateString(LG.loc, {weekday: "short", day: "numeric", month: "short"}) : dLabel(d).replace(/^(\S{3})\S* (\d+) (\S{3})\S*$/, "$1. $2 $3.");
 const dLabel = d => {
   const t = iso(new Date()), y = iso(Date.now() - 864e5);
   const s = new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
@@ -538,7 +544,7 @@ function weekStrip(g, ref = day, nav = false) {
   const cols = ds.map((d, i) => {
     const k = ks[i], hgt = Math.round(k / max * 100), fut = d > today;
     const st = !g || !k ? "" : Math.abs(k - gk[i]) / gk[i] <= 0.05 ? " ok" : k > gk[i] ? " hi" : "";
-    return `<button class="k-wd${d === (nav ? today : day) ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(gk[i] / max * 100)}%"></em>` : ""}</span><small>${"LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", ",") + "k" : Math.round(k)) : "–"}</b></button>`;
+    return `<button class="k-wd${d === (nav ? today : day) ? " on" : ""}${fut ? " fut" : ""}" data-goday="${d}"><span class="k-wb"><i class="${st}" style="height:${hgt}%"></i>${g ? `<em style="bottom:${Math.round(gk[i] / max * 100)}%"></em>` : ""}</span><small>${LG.letters ? LG.letters[i] : "LMMJVSD"[i]}</small><b>${k ? (k >= 1000 ? (k / 1000).toFixed(1).replace(".", DEC) + "k" : Math.round(k)) : "–"}</b></button>`;
   }).join("");
   return `<div class="k-cc k-week"><div class="k-row"><h3>Semaine</h3><span class="k-sp"></span>${nav ? `<button class="k-ar k-arsm" data-wk="-7" aria-label="Semaine précédente">‹</button>` : ""}<span class="k-mut" style="font-size:13px;margin:0 6px">${dShort(ds[0])} – ${dShort(ds[6])}</span>${nav ? `<button class="k-ar k-arsm" data-wk="7"${ds[6] >= today ? " disabled" : ""} aria-label="Semaine suivante">›</button>` : ""}</div>
     <div class="k-wcols">${cols}</div>
@@ -674,7 +680,7 @@ function renderObj() {
     <p class="k-err" id="oerr" hidden></p>
     <button class="k-btn k-acc k-full" style="margin-top:16px">Enregistrer</button></form>
     <div class="k-cc k-links">${[["data-meals", "Mes repas", `${mealsList().length} par jour, renommer ou en ajouter`], on("rep") && ["data-split", "Répartition par repas", "Protéines et lipides"], ["data-import", "Importer mes données", "Depuis une autre appli"]].filter(Boolean).map(([a, l, d]) => `<button type="button" class="lk" ${a}><span>${l}<small>${d}</small></span><i>›</i></button>`).join("")}</div>
-    ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>${g.fixed ? `Ajusté avec ton bilan de la semaine (le calcul donnait ${fmt(g.calc, "kcal")} kcal)<br>` : ""}${g.real ? `Base : ta maintenance réelle, ${fmt(g.real, "kcal")} kcal (onglet Suivi)<br>` : ""}${trOn() ? `Entraînement ${C.profile.trp ? "+" + C.profile.trp : "±0"} kcal · repos ${C.profile.trm ? "−" + C.profile.trm : "±0"} kcal<br>` : ""}Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", ",")} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">${g.real ? "Calculée avec ton journal et ta balance." : "C'est une estimation de départ. Après 2 à 3 semaines de journal et de pesées, l'onglet Suivi calcule ta vraie maintenance."}</p>${g.fixed ? `<button type="button" class="k-btn k-soft k-full" data-nofix>Revenir au calcul</button>` : ""}</div>` : ""}`;
+    ${g && !g.manual ? `<div class="k-cc" id="ores"><h3>${fmt(g.kcal, "kcal")} kcal par jour</h3><p class="k-mut">Protéines ${g.prot} g · Glucides ${g.carb} g · Lipides ${g.fat} g<br>${g.fixed ? `Ajusté avec ton bilan de la semaine (le calcul donnait ${fmt(g.calc, "kcal")} kcal)<br>` : ""}${g.real ? `Base : ta maintenance réelle, ${fmt(g.real, "kcal")} kcal (onglet Suivi)<br>` : ""}${trOn() ? `Entraînement ${C.profile.trp ? "+" + C.profile.trp : "±0"} kcal · repos ${C.profile.trm ? "−" + C.profile.trm : "±0"} kcal<br>` : ""}Métabolisme de base : ${g.bmr} kcal (${esc(g.eqName)})${g.L ? `<br>Masse maigre : ${String(g.L).replace(".", DEC)} kg` : ""}</p>${g.note ? `<p class="k-note">${g.note}</p>` : ""}<p class="k-note">${g.real ? "Calculée avec ton journal et ta balance." : "C'est une estimation de départ. Après 2 à 3 semaines de journal et de pesées, l'onglet Suivi calcule ta vraie maintenance."}</p>${g.fixed ? `<button type="button" class="k-btn k-soft k-full" data-nofix>Revenir au calcul</button>` : ""}</div>` : ""}`;
   const f = root.querySelector("#objf");
   const part = n => f.querySelector(`[data-part=${n}]`);
   const val = n => f.querySelector(`[name=${n}]`).value;
@@ -728,7 +734,7 @@ function renderObj() {
 
 // besoins en micronutriments : tous modifiables, avec un avertissement avant d'enregistrer
 function openMicroGoals(si, after) {
-  const list = NUT.filter(n => !MAIN.includes(n[0])), num = x => String(x).replace(".", ","), cur = microSet();
+  const list = NUT.filter(n => !MAIN.includes(n[0])), num = x => String(x).replace(".", DEC), cur = microSet();
   sheet("Mes besoins en micronutriments", `<p class="k-mut" style="margin-top:0">Par jour. En gris : le repère conseillé. Tape un chiffre pour le remplacer, laisse vide pour garder le repère.</p>
     ${GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + list.filter(n => n[3] === gk).map(([c, l, u]) => { const r = repere(c, si); return `<label class="k-mi"><span>${l}<small>${r ? `repère ${fmt(r, u)} ${u}` : "pas de repère"}</small></span><input data-mic="${c}" type="text" inputmode="decimal" autocomplete="off" placeholder="${r ? num(r) : "—"}" value="${cur[c] ? num(cur[c]) : ""}"><em>${u}</em></label>`; }).join("")).join("")}
     ${Object.keys(cur).length ? `<button type="button" class="k-btn k-gh k-full" data-mir style="margin-top:18px">Tout remettre aux repères</button>` : ""}
@@ -774,7 +780,7 @@ function wCalendar(today) {
     <div class="k-calg">${["L", "M", "M", "J", "V", "S", "D"].map(x => `<i>${x}</i>`).join("")}${cells}</div>
     <p class="k-note" style="margin:8px 0 0"><span class="k-dot"></span> jour déjà pesé</p></div>`;
 }
-const kg = v => String(Math.round(v * 10) / 10).replace(".", ",");
+const kg = v => String(Math.round(v * 10) / 10).replace(".", DEC);
 function wChart(pts) {
   if (pts.length < 2) return "";
   const W = 320, H = 190, L = 36, R = 14, T = 22, B = 26;
@@ -1075,7 +1081,7 @@ function openQty(it, meal, idx, food) {
   const startV = u ? (edit && it.uc ? it.uc : 1) : it.g;
   sheet(esc(it.name), `
     <button type="button" class="k-favb${isFav(it.id) ? " on" : ""}" id="fv">${star(isFav(it.id))}<span>${isFav(it.id) ? "Dans tes favoris" : "Ajouter aux favoris"}</span></button>
-    ${U.length ? `<div class="k-seg k-units" id="un"><button type="button" data-u="" aria-pressed="${!u}">Grammes</button>${U.map(([l, g]) => `<button type="button" data-u="${esc(l)}" aria-pressed="${l === u}">${esc(l)}<small>≈ ${String(g).replace(".", ",")} g</small></button>`).join("")}</div>` : ""}
+    ${U.length ? `<div class="k-seg k-units" id="un"><button type="button" data-u="" aria-pressed="${!u}">Grammes</button>${U.map(([l, g]) => `<button type="button" data-u="${esc(l)}" aria-pressed="${l === u}">${esc(l)}<small>≈ ${String(g).replace(".", DEC)} g</small></button>`).join("")}</div>` : ""}
     <label id="gl">${u ? "Nombre" : "Quantité (g)"}</label><div class="k-qtyw"><input id="g" type="number" inputmode="decimal" step="any" value="${startV}"><span id="geq" class="k-mut"></span></div>
     <div class="k-seg" id="kgch" style="margin-top:8px"></div>
     <label>Repas</label><div class="k-seg" id="ml">${mealsList().map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join("")}</div>
@@ -1088,7 +1094,7 @@ function openQty(it, meal, idx, food) {
     let m = meal;
     const val = () => parseFloat(String(gi.value).replace(",", ".")) || 0;
     const grams = () => u ? Math.round(val() * ug() * 10) / 10 : val();
-    const chips = () => { gch.innerHTML = (u ? [0.5, 1, 2, 3, 4] : [30, 50, 100, 150, 200, 250]).map(v => `<button type="button" data-g="${v}">${u ? String(v).replace(".", ",") : v + " g"}</button>`).join("") + (!u && serving && !U.some(x => x[1] === serving) ? `<button type="button" data-g="${serving}">1 dose (${serving} g)</button>` : ""); };
+    const chips = () => { gch.innerHTML = (u ? [0.5, 1, 2, 3, 4] : [30, 50, 100, 150, 200, 250]).map(v => `<button type="button" data-g="${v}">${u ? String(v).replace(".", DEC) : v + " g"}</button>`).join("") + (!u && serving && !U.some(x => x[1] === serving) ? `<button type="button" data-g="${serving}">1 dose (${serving} g)</button>` : ""); };
     const upd = () => { pv.innerHTML = itemPreview(it.n, grams()); geq.textContent = u ? `= ${fmt(grams())} g` : ""; };
     chips(); upd();
     gi.addEventListener("input", upd);
@@ -1410,7 +1416,7 @@ const UNITRX = [[/^(kg|kilos?)\b/, "kg"], [/^(g|gr|grammes?)\b/, "g"], [/^(ml|mi
   [/^(scoops?|mesures?|doses?)\b/, "scoop"], [/^tranches?\b/, "tranche"], [/^pots?\b/, "pot"], [/^verres?\b/, "verre"], [/^bols?\b/, "bol"], [/^poign[ée]es?\b/, "poignée"], [/^carr[ée]s?\b/, "carré"], [/^(pi[eè]ces?|unit[ée]s?)\b/, "pièce"]];
 const GENERIC = {[TSP]: 5, [TBSP]: 15, scoop: 30, tranche: 30, pot: 125, verre: 200, bol: 250, "poignée": 30, "carré": 5, "pièce": 100};
 function parseMeal(txt) {
-  const segs = String(txt || "").toLowerCase().replace(/œ/g, "oe").split(/[,;\n+]|\s+et\s+|\s+puis\s+|\s+avec\s+/).map(x => x.trim()).filter(Boolean);
+  const segs = String(LG.meal ? LG.meal(txt) : txt || "").toLowerCase().replace(/œ/g, "oe").split(/[,;\n+]|\s+et\s+|\s+puis\s+|\s+avec\s+/).map(x => x.trim()).filter(Boolean);
   return segs.map(seg => {
     let s = seg.replace(/^(j'ai mang[ée]|j'ai bu|mang[ée]|bu)\s+/, ""), q = null, unit = null;
     let m = s.match(/^(\d+(?:[.,]\d+)?)\s*/);
@@ -1422,10 +1428,10 @@ function parseMeal(txt) {
   }).filter(x => x.food.length > 1);
 }
 function resolveLine(L) {
-  const q = norm(L.food.replace(/\boeufs\b/, "oeuf")), w0 = q.split(/\s+/)[0], state = /cru|cuit|grill|poel|roti|vapeur|frit/.test(q);
+  const q = norm(L.food.replace(/\boeufs\b/, "oeuf")), w0 = q.split(/\s+/)[0], state = /cru|cuit|grill|poel|roti|vapeur|frit/.test(q) || !!LG.state?.test(q);
   const r = search(q).slice(0, 40).map((x, i) => {
     let sc = i * 0.25;
-    if (x.k.startsWith(w0)) sc -= 4;
+    if (x.k.startsWith(w0) || x.l && x.l.startsWith(w0.replace(/s$/, ""))) sc -= 4;
     if (!state && /cuit|grill|poel|roti/.test(x.k) && /viande|volaille|poulet|dinde|boeuf|porc|poisson|riz|pates|semoule|quinoa|lentille|haricot|pois/.test(x.k + q)) sc -= 3;
     if (/poulet|dinde/.test(q) && /filet|blanc|escalope/.test(x.k)) sc -= 3;
     if (!q.includes("plantain") && /plantain/.test(x.k)) sc += 6;
@@ -1460,7 +1466,7 @@ function openVoice(meal, listen) {
     const startRec = () => {
       if (!SR) return;
       if (rec) return stop();
-      rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = true;
+      rec = new SR(); rec.lang = LG.loc || "fr-FR"; rec.interimResults = true; rec.continuous = true;
       const base = vt.value ? vt.value.replace(/\s*$/, ", ") : "";
       rec.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; vt.value = base + t.trim(); };
       rec.onerror = ev => { stop(); bd.querySelector(".k-verr")?.remove(); mc.insertAdjacentHTML("afterend", `<p class="k-note k-verr">${ev?.error === "not-allowed" ? "Micro bloqué : autorise-le dans ton navigateur, ou utilise le clavier." : "Utilise le clavier."}</p>`); vt.focus(); };
@@ -1506,7 +1512,27 @@ function openVoice(meal, listen) {
 
 /* ---------- import depuis une autre appli (captures → IA de l'utilisateur → texte collé ici) ---------- */
 const upI = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg>`;
-const impPrompt = () => `Tu vas m'aider à transférer mes anciennes données dans l'appli Lest. Je t'envoie des captures d'écran de mon ancienne appli (nutrition comme FatSecret ou MyFitnessPal, et/ou musculation comme Hevy ou Strong).
+// hors du français : texte en anglais, compris par toutes les IA ; les clés du JSON ne changent pas
+const impPrompt = () => LG.lang === "fr" ? impPromptFr() : `Help me move my old data into the Lest app. I'm sending you screenshots of my old app (nutrition such as FatSecret or MyFitnessPal, and/or workouts such as Hevy or Strong).
+
+Copy ONLY what is visible in the screenshots. Do not make up or estimate anything: if a value is not visible, leave the field out. Keep food, exercise and workout names in the language of the screenshots.
+Answer with a single JSON block, with no other text around it, in this format:
+
+{"rep_import":1,"source":"app name",
+"calories":[{"date":"YYYY-MM-DD","meal":"breakfast|lunch|dinner|snack","name":"food","grams":150,"kcal":250,"prot":20,"carb":30,"fat":5,"fiber":2,"sugar":3,"salt":0.5}],
+"weights":[{"date":"YYYY-MM-DD","kg":78.4}],
+"sessions":[{"date":"YYYY-MM-DD","title":"Push","minutes":65,"exercises":[{"name":"Bench press","sets":[{"kg":80,"reps":8}]}]}]}
+
+Rules:
+- One "calories" line per visible food. If only daily totals are visible, one line per day with "name":"Total du jour" and no "meal".
+- kcal, prot, carb, fat, fiber, sugar, salt = values for the amount eaten (not per 100 g). "grams" only if the amount is shown in grams.
+- "salt" is in grams: if the app shows sodium in mg, multiply by 0.0025.
+- Energy in kJ: divide by 4.184. Weight in lb: multiply by 0.4536.
+- "minutes" only if the workout duration is shown.
+- Bodyweight sets: "kg":0. Include warm-ups if they are shown.
+- If the year is not visible, use the most likely one (it is now ${new Date().getFullYear()}, no future dates).
+- Leave empty the lists you have no data for.`;
+const impPromptFr = () => `Tu vas m'aider à transférer mes anciennes données dans l'appli Lest. Je t'envoie des captures d'écran de mon ancienne appli (nutrition comme FatSecret ou MyFitnessPal, et/ou musculation comme Hevy ou Strong).
 
 Recopie UNIQUEMENT ce qui est visible sur les captures. N'invente rien, n'estime rien : si une valeur n'est pas visible, ne mets pas le champ.
 Réponds avec un seul bloc JSON, sans aucun texte autour, au format suivant :
