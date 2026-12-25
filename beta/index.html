@@ -1160,8 +1160,8 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .teas h3{color:#111114}.teas p{color:#62636f}.teas .tl i{background:#ece7ff;color:#4b2fe0}
 @media (prefers-reduced-motion:reduce){#gch .ln{stroke-dashoffset:0!important}}
 </style>
-<link rel="stylesheet" href="calories.css?v=41">
-<link rel="stylesheet" href="design.css?v=41">
+<link rel="stylesheet" href="calories.css?v=42">
+<link rel="stylesheet" href="design.css?v=42">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1200,7 +1200,8 @@ Développé décliné haltères|p||decline dumbbell press
 Développé décliné Smith|p||smith machine decline press guidé
 Développé décliné machine|p||decline chest press machine convergente
 Développé couché au sol|p||floor press
-Développé haltères prise neutre|p||hex press squeeze press
+Développé haltères prise neutre|p||neutral grip dumbbell press
+Hex press haltères|p||squeeze press haltères collés
 Développé pecs à la poulie|p||cable chest press câble vis à vis
 Écarté couché haltères|p||dumbbell fly flyes écartés
 Écarté incliné haltères|p||incline dumbbell fly flyes écartés
@@ -1238,9 +1239,9 @@ Développé debout landmine à deux mains|pe||landmine chest press
 Écarté couché au sol haltères|p||dumbbell floor fly flyes
 Écarté TRX|p||suspension chest fly sangles anneaux
 Pompes archer|p||archer push up
-Pompes pieds et mains sur poignées|p||deficit push up déficit
+Pompes en déficit|p||deficit push up mains surélevées poignées
 Pompes claquées|p||clap plyometric push up pliométrique
-Pompes déclinées élastique|p||banded push up
+Pompes élastique|p||banded push up
 Pompes pseudo-planche|pe||pseudo planche push up
 Pompes sur un bras|p||one arm push up
 Pompes hindoues|pe||hindu push up dand
@@ -1265,7 +1266,7 @@ Tirage horizontal unilatéral|td||one arm single arm cable row poulie basse un b
 Rowing barre|td|row|barbell bent over row buste penché
 Rowing barre supination|td||underhand yates row
 Rowing Pendlay|td||pendlay row barre
-Rowing haltère|td|row|one arm dumbbell row db un bras unilatéral
+Rowing haltère|td||one arm dumbbell row db un bras unilatéral
 Rowing haltères buste penché|td|row|bent over dumbbell row deux bras
 Rowing haltères sur banc incliné|td||chest supported dumbbell row seal row appuyé
 Rowing T-bar|td||t bar row
@@ -1289,7 +1290,7 @@ Tractions L-sit|d||l sit pull up
 Tractions archer|d||archer pull up
 Tractions à la serviette|d||towel pull up poigne
 Tractions scapulaires|t||scapular pull up scap
-Muscle-up|dp||muscle up barre anneaux
+Muscle-up|dpb||muscle up barre anneaux
 Montée à la corde|db||rope climb
 Tirage vertical prise large|d||wide grip lat pulldown poulie haute
 Tirage vertical corde|d||rope lat pulldown poulie haute
@@ -1298,7 +1299,7 @@ Tirage vertical à genoux|d||kneeling lat pulldown poulie câble
 Tirage iliaque poulie|d||iliac lat pulldown un bras unilatéral câble
 Tirage horizontal corde|td||rope seated cable row poulie basse
 Tirage horizontal élastique|td||banded row rowing
-Rowing haute poitrine|t||high row machine poulie trapèzes
+High row machine|td||tirage haut rowing haute poitrine convergente
 Rowing Kroc|td||kroc row haltère un bras
 Rowing haltères renegade|td||renegade row gainage planche
 Rowing kettlebell|td||kettlebell row un bras
@@ -1330,7 +1331,7 @@ Push press|e||push press barre
 Élévations latérales penché|e||leaning lateral raise un bras
 Élévations frontales haltères|e||front raise
 Élévations frontales poulie|e||cable front raise câble
-Élévations frontales disque|e||plate front raise barre
+Élévations frontales disque|e||plate front raise
 Élévations en Y|et||y raise banc incliné
 Oiseau|e||reverse fly rear delt fly bent over haltères arrière d'épaule
 Oiseau poulie|e||cable reverse fly rear delt câble arrière d'épaule
@@ -1556,7 +1557,7 @@ Kickback fessier machine|f||machine glute kickback
 Abduction machine|f||hip abduction machine abducteurs
 Abduction poulie|f||cable hip abduction câble
 Abduction allongé sur le côté|f||side lying hip abduction
-Abduction élastique|f||banded abduction monster walk
+Abduction élastique|f||banded abduction
 Clamshell|f||clamshell coquille élastique
 Frog pump|f||frog pump
 Hip thrust haltère|f||dumbbell hip thrust
@@ -1570,7 +1571,7 @@ Kickback fessier élastique|f||banded glute kickback
 Fire hydrant|f||fire hydrant abduction quadrupède
 Abduction assis élastique|f||seated banded hip abduction
 Abduction debout machine|f||standing hip abduction machine multi hip
-Marche latérale élastique|f||banded lateral walk crab walk
+Marche latérale élastique|f||banded lateral walk crab walk monster walk
 Extension de hanche au banc fessiers|f||glute focused back extension arrondi
 # Adducteurs
 Adduction machine|||hip adduction machine adducteurs
@@ -1704,7 +1705,7 @@ const EXG=[],EXO=new Map();
  for(const l of EXT.trim().split("\n")){if(l[0]==="#"){EXG.push([l.slice(2),[]]);continue}
   const[n,m,a,s]=l.split("|"),x={n,g:EXG.length-1,m:[...m].map(c=>M[c]),a,s};EXG[x.g][1].push(x);EXO.set(mKey(n),x)}}
 // autres façons courantes d'écrire un exercice de la liste
-const EXA={"developpe couche barre":"Développé couché","developpe couche a la smith machine":"Développé couché Smith","developpe incline":"Développé incliné barre","squat barre":"Squat","squat a la smith machine":"Squat Smith","lat pulldown":"Tirage vertical","tirage poitrine":"Tirage vertical","curl haltere":"Curl biceps","curl halteres":"Curl biceps"};
+const EXA={"developpe couche barre":"Développé couché","developpe couche a la smith machine":"Développé couché Smith","developpe incline":"Développé incliné barre","squat barre":"Squat","squat a la smith machine":"Squat Smith","lat pulldown":"Tirage vertical","tirage poitrine":"Tirage vertical","curl haltere":"Curl biceps","curl halteres":"Curl biceps","pompes pieds et mains sur poignees":"Pompes en déficit","pompes declinees elastique":"Pompes élastique","rowing haute poitrine":"High row machine"};
 const exo=n=>{const k=mKey(n);return EXO.get(k)||EXO.get(mKey(EXA[k]))||null};
 const DEF=[...EXO.values()].map(x=>x.n);
 const LS="gymlog.v1",REST_KEY="gymlog.rest";
@@ -3325,6 +3326,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=41"></script>
+<script src="calories.js?v=42"></script>
 </body>
 </html>
