@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lest bêta</title>
-<script src="../lang/i18n.js?v=8edbbf51"></script>
+<script src="../lang/i18n.js?v=495cd33f"></script>
 <link rel="manifest" href="manifest.webmanifest?v=b2">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -1012,6 +1012,10 @@ body.onb nav,body.onb .fab{display:none!important}
 .fbok{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#16a36a;color:#fff;margin-bottom:12px}
 .fbd .fbp{background:#111114;color:#f4f3ef;border:1.4px solid #f4f3ef33;border-bottom:0}.fbd .fbm{color:#a1a1ad}.fbd .fbk button{background:#1c1c21;border-color:#ffffff22;color:#f4f3ef}.fbd .fbk button.on{background:#8b74ff;border-color:#8b74ff}.fbd .fbp textarea,.fbd .fbp input{background:#1c1c21;border-color:#ffffff2a}.fbd .fb0{background:#24242a;color:#f4f3ef}.fbd .fb1{background:#8b74ff}
 @media (prefers-reduced-motion:reduce){.fbw,.fbp{transition:none}}
+.svp .fbm{line-height:1.45;margin:8px 0}.svp .fbb{margin-top:8px}.svp .fbb button{height:auto;min-height:50px;padding:8px 10px;font-size:14.5px}
+.svp .svc{margin:12px 0;padding:18px 8px;border-radius:16px;background:#e4deff;color:#2b1a8f;text-align:center;font:800 clamp(15px,5vw,21px)/1.3 "Inter Tight",Inter,sans-serif;letter-spacing:.03em;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.fbd .svc{background:#2a2350;color:#d9d1ff}.svp input{letter-spacing:.04em;text-transform:uppercase}.svp .svr{color:#c81e43}.fbd .svp .svr{color:#ff8fa5}
+.svp .svn{display:flex;flex-direction:column;gap:2px;margin:12px 0;font:800 20px/1.25 "Inter Tight",Inter,sans-serif}
 /* ===== design de Lest : un seul bloc fort par page, noir côté Perfs (source : tools/design/, inséré par build_pwa.py) ===== */
 /* accueil */
 body[data-view=home] .mhd h1.mega{margin-bottom:22px}
@@ -1179,8 +1183,8 @@ body.no-rir .row.rir{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 46px
 .tp.ps .ckt{font-size:38px;margin:0}
 .lgsel{width:100%;margin-top:12px;height:48px;padding:0 14px;border-radius:14px;border:1.4px solid #111114;background:#fff;color:#111114;font:600 16px Inter,sans-serif}
 </style>
-<link rel="stylesheet" href="calories.css?v=46">
-<link rel="stylesheet" href="design.css?v=46">
+<link rel="stylesheet" href="calories.css?v=47">
+<link rel="stylesheet" href="design.css?v=47">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1864,7 +1868,7 @@ function xgClick(t){
 
 
 /* ---------- version installable ---------- */
-function bkNudge(){try{const last=+localStorage.getItem("rep.lastexport")||0,snooze=+localStorage.getItem("rep.snooze")||0;if(Date.now()<snooze)return"";
+function bkNudge(){try{if(svFresh())return"";const last=+localStorage.getItem("rep.lastexport")||0,snooze=+localStorage.getItem("rep.snooze")||0;if(Date.now()<snooze)return"";
   const n=Object.values(lsAll()).filter(x=>x.endedAt&&(x.endedAt>last)).length;if(n<3||Date.now()-last<7*864e5)return"";
   return`<div class="bk bkn"><b><i class="bkok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.5 4.3 4.3 0 0 0 7 18z"/></svg></i>Mets une copie à l'abri</b><span>${n} séances depuis ta dernière copie. Si tu perds ou changes de téléphone, elles partiraient avec. Un tap, puis « Enregistrer dans Fichiers » (iCloud).</span><div><button class="bk1" id="bkx">Faire une copie</button><button class="bk2" id="bkl">Plus tard</button></div></div>`}catch{return""}}
 function bkGet(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch{return null}}
@@ -1876,14 +1880,20 @@ function bkCal(n){const obj=x=>x&&typeof x==="object"&&!Array.isArray(x),c=bkGet
   for(const[k,id]of[["custom","id"],["recipes","id"],["fav","id"],["recents","id"],["saved","name"]])if(Array.isArray(n[k])){const a=c[k]||[],h=new Set(a.map(x=>x[id]));c[k]=a.concat(n[k].filter(x=>obj(x)&&x[id]&&!h.has(x[id])))}
   for(const k of["profile","mealcfg","split","set","wgoal","micro","bil","ui","fe16"])if(c[k]==null&&n[k]!=null)c[k]=n[k];
   localStorage.setItem("rep.cal.v1",JSON.stringify(c))}
-function bkExport(){const old=localStorage.getItem("rep.lastexport");localStorage.setItem("rep.lastexport",Date.now());setTimeout(()=>{const e=document.querySelector(".bkn");if(e)e.remove()},800);const d={app:"rep",v:1,at:new Date().toISOString(),sessions:lsAll(),plan:(()=>{try{return JSON.parse(localStorage.getItem("gymlog.plan")||"null")}catch{return null}})(),rest:localStorage.getItem("gymlog.rest"),restauto:localStorage.getItem("gymlog.restauto"),musc:bkGet("gymlog.musc"),cal:bkGet("rep.cal.v1")};
+function bkData(){return{app:"rep",v:1,at:new Date().toISOString(),sessions:lsAll(),plan:bkGet("gymlog.plan"),rest:localStorage.getItem("gymlog.rest"),restauto:localStorage.getItem("gymlog.restauto"),musc:bkGet("gymlog.musc"),cal:bkGet("rep.cal.v1")}}
+const bkValid=d=>!!d&&/^(rep|carnet-muscu)$/.test(d.app)&&!!d.sessions&&typeof d.sessions==="object";
+// [séances, jours de calories] d'une copie
+const bkCount=d=>[Object.keys(d.sessions).length,Object.values(d.cal&&d.cal.days||{}).filter(x=>x&&Object.values(x.meals||{}).flat().length).length];
+// ajoute une copie à ce téléphone sans rien écraser
+function bkMerge(d){const a=lsAll();for(const k in d.sessions){const x=d.sessions[k];if(!a[k]&&x&&typeof x==="object"&&Array.isArray(x.exercises))a[k]=x}localStorage.setItem(LS,JSON.stringify(a));if(d.plan&&!localStorage.getItem("gymlog.plan"))localStorage.setItem("gymlog.plan",JSON.stringify(d.plan));if(d.musc&&!localStorage.getItem("gymlog.musc"))localStorage.setItem("gymlog.musc",JSON.stringify(d.musc));if(d.cal)bkCal(d.cal)}
+function bkExport(){const old=localStorage.getItem("rep.lastexport");localStorage.setItem("rep.lastexport",Date.now());setTimeout(()=>{const e=document.querySelector(".bkn");if(e)e.remove()},800);const d=bkData();
   const b=new Blob([JSON.stringify(d)],{type:"application/json"});const f=new File([b],"rep-sauvegarde-"+today()+".json",{type:"application/json"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Sauvegarde Lest"}).catch(()=>{old?localStorage.setItem("rep.lastexport",old):localStorage.removeItem("rep.lastexport")});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function bkImport(){const i=document.createElement("input");i.type="file";i.accept="application/json,.json";i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;
-  try{const d=JSON.parse(await f.text());if(!d||!/^(rep|carnet-muscu)$/.test(d.app)||typeof d.sessions!=="object")throw 0;
-    const ns=Object.keys(d.sessions).length,nd=Object.values(d.cal&&d.cal.days||{}).filter(x=>x&&Object.values(x.meals||{}).flat().length).length;
-    ask("Restaurer cette sauvegarde ?",[ns||!nd?ns+(ns>1?" séances":" séance"):"",nd?nd+(nd>1?" jours de calories":" jour de calories"):""].filter(Boolean).join(" et ")+" dans ce fichier. Ce qui est déjà sur ce téléphone est gardé.","Restaurer",()=>{const a=lsAll();for(const k in d.sessions){const x=d.sessions[k];if(!a[k]&&x&&typeof x==="object"&&Array.isArray(x.exercises))a[k]=x}localStorage.setItem(LS,JSON.stringify(a));if(d.plan&&!localStorage.getItem("gymlog.plan"))localStorage.setItem("gymlog.plan",JSON.stringify(d.plan));if(d.musc&&!localStorage.getItem("gymlog.musc"))localStorage.setItem("gymlog.musc",JSON.stringify(d.musc));if(d.cal)bkCal(d.cal);location.reload()})}
+  try{const d=JSON.parse(await f.text());if(!bkValid(d))throw 0;
+    const[ns,nd]=bkCount(d);
+    ask("Restaurer cette sauvegarde ?",[ns||!nd?ns+(ns>1?" séances":" séance"):"",nd?nd+(nd>1?" jours de calories":" jour de calories"):""].filter(Boolean).join(" et ")+" dans ce fichier. Ce qui est déjà sur ce téléphone est gardé.","Restaurer",()=>{bkMerge(d);location.reload()})}
   catch{toast("!","Fichier non reconnu","Choisis une sauvegarde de Lest")}};i.click()}
 if(window.__PWA){fetch("../fiches.json").then(r=>r.json()).then(j=>{window.__FICHES=j}).catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
@@ -1928,6 +1938,103 @@ function repFeedback(app){
   });
 }
 window.repFeedback=repFeedback;
+
+/* ---------- sauvegarde en ligne avec code (source : tools/sauvegarde/) ----------
+   Demandé par Matisse le 26/12 : seulement dans les Réglages, jamais de pop-up ni de rappel.
+   Le code (20 caractères, ~98 bits) reste sur le téléphone : il donne la clé de chiffrement et l'adresse de la copie.
+   La base (Supabase, table lest_backups) ne reçoit que des données chiffrées. rep.sav = {code,dev,rev,h,n,at,ko}. */
+const SV_K="rep.sav",SV_A="23456789ABCDEFGHJKMNPQRSTVWXYZ",SV_U="https://ljsdtvtktspkyufoteeu.supabase.co/rest/v1/rpc/lest_bk_";
+const svGet=()=>{const x=bkGet(SV_K);return x&&typeof x==="object"&&typeof x.code==="string"?x:null};
+const svSet=x=>localStorage.setItem(SV_K,JSON.stringify(x));
+const svFmt=c=>c.replace(/(.{4})(?=.)/g,"$1-"),svClean=s=>String(s||"").toUpperCase().replace(/[^0-9A-Z]/g,"");
+function svCode(){let s="";while(s.length<20)for(const b of crypto.getRandomValues(new Uint8Array(32)))if(b<240&&s.length<20)s+=SV_A[b%30];return s}
+const svDev=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,"0")).join("");
+const svHex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+async function svKeys(code){const e=new TextEncoder(),k=await crypto.subtle.importKey("raw",e.encode(code),"HKDF",false,["deriveBits","deriveKey"]),o=i=>({name:"HKDF",hash:"SHA-256",salt:e.encode("lest-sauvegarde-1"),info:e.encode(i)});
+  return{id:svHex(await crypto.subtle.deriveBits(o("adresse"),k,256)),key:await crypto.subtle.deriveKey(o("cle"),k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}}
+const svPipe=(b,s)=>new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer().then(x=>new Uint8Array(x));
+// fichier : version (1), compressé (0/1), 12 octets tirés au hasard, données chiffrées
+async function svSeal(txt,key){let d=new TextEncoder().encode(txt),z=0;if(window.CompressionStream){d=await svPipe(d,new CompressionStream("gzip"));z=1}
+  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,d)),o=new Uint8Array(14+c.length);o[0]=1;o[1]=z;o.set(iv,2);o.set(c,14);
+  let s="";for(let i=0;i<o.length;i+=32768)s+=String.fromCharCode.apply(null,o.subarray(i,i+32768));return btoa(s)}
+async function svOpen(b64,key){const o=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));if(o[0]!==1)throw Error("version");
+  let d=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:o.subarray(2,14)},key,o.subarray(14)));
+  if(o[1]){if(!window.DecompressionStream)throw Error("version");d=await svPipe(d,new DecompressionStream("gzip"))}return JSON.parse(new TextDecoder().decode(d))}
+async function svRpc(f,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000),b=JSON.stringify(body);
+  try{const r=await fetch(SV_U+f,{method:"POST",signal:c.signal,keepalive:b.length<60000,headers:{apikey:ST_K,"Content-Type":"application/json"},body:b});if(!r.ok)throw Error("http "+r.status);return await r.json()}finally{clearTimeout(t)}}
+// tout ce que l'appli garde, sauf ce qui est propre à ce téléphone ou se recalcule
+const SV_NO=/^rep\.(sav|vs|dev|stats|statday|calint|snooze|lastexport|tabpop|mode|cal\.v1)$|^gymlog\.(v1|plan|musc|fiches)$/;
+function svData(){const d=bkData(),x={};delete d.at;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(rep|gymlog)\./.test(k)&&!SV_NO.test(k))x[k]=localStorage.getItem(k)}
+  d.extra=Object.fromEntries(Object.entries(x).sort((a,b)=>a[0]<b[0]?-1:1));return d}
+function svMerge(d){bkMerge(d);for(const k in d.extra||{})if(/^(rep|gymlog)\./.test(k)&&!SV_NO.test(k)&&typeof d.extra[k]==="string"&&localStorage.getItem(k)==null)localStorage.setItem(k,d.extra[k])}
+const svN=d=>{const[a,b]=bkCount(d);return a+b};
+let svBusy=null,svSeen=null,svLast=0;
+const svTell=()=>dispatchEvent(new Event("lest-sav"));
+// fusionner recharge la page : jamais pendant une séance, une saisie ou une feuille ouverte
+const svCalm=()=>view!=="sess"&&!dlg.open&&!document.querySelector(".csheet,.k-pop,.fbw,#tour")&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"");
+function svPush(force){if(svBusy)return svBusy;svBusy=svPush1(force).catch(()=>"net").then(r=>{svBusy=null;
+    const s=svGet();if(s){const ko=r==="ok"||r==="same"?null:r;if((s.ko||null)!==ko){if(ko)s.ko=ko;else delete s.ko;svSet(s)}}svTell();return r});return svBusy}
+async function svPush1(force){const s=svGet();if(!s)return"off";
+  svLast=Date.now();svSeen=localStorage.getItem("rep.vs");
+  const d=svData(),txt=JSON.stringify(d),n=svN(d);
+  // téléphone vidé alors que la copie est pleine : on ne remplace pas une bonne copie par du vide
+  if(!n&&s.n>0)return"vide";
+  const h=svHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(txt)));
+  if(h===s.h&&!s.ko&&!force)return"same";
+  const k=await svKeys(s.code),body=await svSeal(txt,k.key);if(body.length>4e6)return"gros";
+  const r=await svRpc("put",{p_id:k.id,p_data:body,p_rev:s.rev||0,p_writer:s.dev});
+  const now=svGet();if(!now||now.code!==s.code)return"off";
+  if(r.err==="conflict"){ // un autre téléphone a écrit avec le même code : on réunit les deux
+    if(!svCalm())return"attente";
+    const g=await svRpc("get",{p_id:k.id});if(!g)return"net";const o=await svOpen(g.data,k.key);
+    if(!svCalm())return"attente";
+    svMerge(o);svSet({...now,rev:g.rev,h:null,n:svN(svData())});location.reload();return"ok"}
+  if(!r.rev)return r.err||"net";
+  svSet({...now,rev:r.rev,h,n,at:Date.now()});return"ok"}
+function svTick(){if(!svGet()||!navigator.onLine||svBusy)return;const ko=svGet().ko;
+  if(Date.now()-svLast<(ko?120000:30000))return;if(ko||localStorage.getItem("rep.vs")!==svSeen)svPush()}
+if(window.__PWA){setTimeout(()=>{if(svGet()&&navigator.onLine)svPush()},5000);setInterval(svTick,10000);
+  addEventListener("online",()=>{if(svGet())svPush()});
+  document.addEventListener("visibilitychange",()=>{if(!svGet()||!navigator.onLine)return;if(document.visibilityState==="hidden")svPush();else svTick()})}
+// copie en ligne récente : les rappels « mets une copie à l'abri » n'ont plus lieu d'être
+window.svFresh=()=>{const s=svGet();return!!(s&&s.at&&Date.now()-s.at<7*864e5)};
+const SV_KO={net:"Pas de réseau pour l'instant. Ça repartira tout seul.",vide:"Ce téléphone est vide alors que ta copie en ligne est pleine. Récupère-la avec ton code.",full:"La place en ligne est pleine. Préviens-nous avec « Nous écrire ».",busy:"Trop de monde en ce moment. Ça repartira tout seul.",gros:"Tes données sont trop lourdes pour la copie en ligne. Préviens-nous avec « Nous écrire ».",attente:"Un autre téléphone utilise ce code. Les deux seront réunis à la prochaine ouverture."};
+window.svLine=()=>{const s=svGet();if(!s)return"Désactivée.";
+  if(s.ko&&SV_KO[s.ko])return SV_KO[s.ko];if(!s.at)return"Première copie en cours…";
+  return"Dernière sauvegarde : "+new Date(s.at).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+", "+new Date(s.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+"."};
+// feuille de réglage, commune aux Perfs et aux Calories
+window.repSauv=function(app,first,done){
+  if(document.getElementById("svw"))return;
+  const w=document.createElement("div");w.id="svw";w.className="fbw"+(app==="cal"?" fbd":"");w.innerHTML='<div class="fbp svp" role="dialog" aria-modal="true" aria-labelledby="svt"></div>';
+  document.body.append(w);requestAnimationFrame(()=>w.classList.add("in"));
+  const box=w.firstChild,q=s=>w.querySelector(s),ls=()=>{const l=q("#svl");if(l)l.textContent=svLine()};let got=null,busy=false;
+  const close=()=>{removeEventListener("lest-sav",ls);w.classList.remove("in");setTimeout(()=>w.remove(),220);if(done)done()};addEventListener("lest-sav",ls);
+  const T=t=>`<h3 id="svt">${t}</h3>`,B=(a,l,c="fb1")=>`<button type="button" class="${c}" data-sv="${a}">${l}</button>`,E='<p class="fbe" id="sve" role="alert" hidden></p>';
+  const err=t=>{const e=q("#sve");if(e){e.textContent=t;e.hidden=false}};
+  const S={
+    off:()=>T("Sauvegarde en ligne")+`<p class="fbm">Tes séances et tes repas sont copiés en ligne tout seuls, dès que tu as du réseau. Si tu changes de téléphone, tu tapes ton code et tu retrouves tout.</p><p class="fbm">Pas de compte, pas d'e-mail. Tout est chiffré sur ton téléphone : personne d'autre ne peut lire tes données, même pas nous.</p>${E}<div class="fbb">${B("on","Activer")}</div><div class="fbb">${B("enter","J'ai déjà un code","fb0")}${B("x","Fermer","fb0")}</div>`,
+    code:()=>T("Garde bien ce code")+`<p class="fbm">C'est la seule façon de récupérer tes données. Si tu perds ton téléphone et ce code, personne ne pourra les retrouver, même pas nous.</p><div class="svc" translate="no">${svFmt(svGet().code)}</div><p class="fbm">Mets-le ailleurs que sur ce téléphone : dans tes mots de passe, sur papier ou dans un message à toi-même.</p>${E}<div class="fbb">${B("copy","Copier le code","fb0")}${navigator.share?B("share","Partager","fb0"):""}</div><div class="fbb">${B("main","C'est noté")}</div>`,
+    main:()=>T("Sauvegarde en ligne")+`<p class="fbm">Active. <span id="svl">${svLine()}</span></p>${E}<div class="fbb">${B("now","Sauvegarder maintenant")}</div><div class="fbb">${B("code","Voir mon code","fb0")}${B("stop","Arrêter","fb0")}</div><div class="fbb">${B("enter","J'ai un autre code","fb0")}${B("x","Fermer","fb0")}</div>`,
+    enter:()=>T("Récupérer mes données")+`<p class="fbm">Tape le code reçu quand tu as activé la sauvegarde. Les tirets et les majuscules ne comptent pas.</p><input id="svi" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Ton code">${E}<div class="fbb">${B("back","Retour","fb0")}${B("find","Chercher")}</div>`,
+    found:()=>{const[a,b]=bkCount(got.d);return T("Copie trouvée")+`<p class="svn">${[a||!b?a+(a>1?" séances":" séance"):"",b?b+(b>1?" jours de calories":" jour de calories"):""].filter(Boolean).map(x=>`<b>${x}</b>`).join("")}</p><p class="fbm">Ce qui est déjà sur ce téléphone est gardé. La sauvegarde continuera ensuite avec ce code.</p>${E}<div class="fbb">${B("back","Annuler","fb0")}${B("take","Récupérer")}</div>`},
+    stop:()=>T("Arrêter la sauvegarde ?")+`<p class="fbm">Tes données restent sur ce téléphone. Si tu gardes la copie en ligne, ton code marchera encore.</p>${E}<div class="fbb">${B("off","Arrêter et garder la copie","fb0")}</div><div class="fbb">${B("del","Arrêter et supprimer la copie","fb0 svr")}</div><div class="fbb">${B("back","Annuler")}</div>`};
+  const go=n=>{box.innerHTML=S[n]();svTell()},home=()=>go(svGet()?"main":"off");go(first==="enter"?"enter":svGet()?"main":"off");
+  const A={x:close,enter:()=>{go("enter");q("#svi").focus()},back:home,main:()=>go("main"),code:()=>go("code"),stop:()=>go("stop"),
+    async on(){if(!(window.crypto&&crypto.subtle))return err("Ton navigateur est trop ancien pour cette sauvegarde.");
+      svSet({code:svCode(),dev:svDev(),rev:0,n:0});go("code");svPush()},
+    async copy(b){try{await navigator.clipboard.writeText(svFmt(svGet().code));b.textContent="Copié"}catch{err("Copie impossible : note le code à la main.")}},
+    async share(){try{await navigator.share({text:"Lest : "+svFmt(svGet().code)})}catch{}},
+    async now(){await svBusy;const r=await svPush(true);if(r!=="ok")err(SV_KO[r]||SV_KO.net);else{const e=q("#sve");if(e)e.hidden=true}},
+    async find(){const c=svClean(q("#svi").value);if(c.length!==20)return err("Un code fait 20 caractères, celui-ci en a "+c.length+".");
+      let k,g;try{k=await svKeys(c);g=await svRpc("get",{p_id:k.id})}catch{return err("Pas de réseau pour l'instant. Réessaie dans un moment.")}
+      if(!g)return err("Aucune copie avec ce code. Vérifie chaque caractère.");
+      try{const d=await svOpen(g.data,k.key);if(!bkValid(d))throw 0;got={d,rev:g.rev,at:g.at,code:c};go("found")}catch{err("Copie trouvée mais illisible ici. Mets ton iPhone à jour et réessaie.")}},
+    async take(){await svBusy;try{svMerge(got.d);svSet({code:got.code,dev:svDev(),rev:got.rev,n:svN(got.d),at:Date.parse(got.at)||Date.now()})}catch{return err("Le stockage de ce téléphone est plein ou bloqué.")}location.reload()},
+    off(){localStorage.removeItem(SV_K);svTell();go("off")},
+    async del(){const s=svGet();await svBusy;try{const r=await svRpc("del",{p_id:(await svKeys(s.code)).id});if(!r||!r.ok)throw 0}catch{return err("Pas de réseau : la copie n'a pas été supprimée. Réessaie dans un moment.")}
+      localStorage.removeItem(SV_K);svTell();go("off")}};
+  w.addEventListener("click",async e=>{if(e.target===w)return close();const b=e.target.closest("[data-sv]");if(!b||busy)return;busy=true;b.disabled=true;try{await A[b.dataset.sv](b)}finally{busy=false;b.disabled=false}});
+  w.addEventListener("keydown",e=>{if(e.key==="Escape")close();if(e.key==="Enter"&&e.target.id==="svi"){e.preventDefault();q("[data-sv=find]").click()}})};
 
 /* ---------- programme (semaine ou cycle) ---------- */
 const PK="gymlog.plan",MON0="2024-01-01";
@@ -2310,7 +2417,8 @@ function psHtml(){
    ${navigator.wakeLock?sw("awake",awakeOn,"Garder l'écran allumé","Pour entendre la fin du repos"):""}
    ${sw("clock",localStorage.getItem("gymlog.clock")!=="off","Afficher le chrono en haut","Sinon, il tourne quand même en fond")}</div>
   <h3>Mon programme</h3><div class="ckc"><p>Tes jours, le nom des séances et leurs exercices.</p><div class="ps-two"><button data-pa="plan">Modifier mon programme</button></div></div>
-  <h3>Sauvegarde</h3><div class="ckc"><p>Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. <span id="psl">${psLast()}</span></p><div class="ps-two"><button class="g" data-pa="exp">Faire une copie</button><button data-pa="imp">Restaurer</button></div>${window.repImport?`<div class="ps-two"><button data-pa="ai">Depuis une autre appli</button></div>`:""}</div>
+  <h3>Sauvegarde</h3><div class="ckc"><p><b>Sauvegarde en ligne</b><br>${svLine()}</p><div class="ps-two"><button class="g" data-pa="sav">${svGet()?"Gérer":"Activer"}</button><button data-pa="savc">J'ai déjà un code</button></div></div>
+  <div class="ckc" style="margin-top:8px"><p><b>Copie dans un fichier</b><br>Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. <span id="psl">${psLast()}</span></p><div class="ps-two"><button data-pa="exp">Faire une copie</button><button data-pa="imp">Restaurer</button></div>${window.repImport?`<div class="ps-two"><button data-pa="ai">Depuis une autre appli</button></div>`:""}</div>
   ${window.LEST?`<h3>Langue</h3>${LEST.select()}`:""}
   <h3>Statistiques anonymes</h3><div class="ckc"><p>Pour améliorer Lest, l'appli envoie juste « ouverte aujourd'hui » et « séance terminée (nombre de séries) », avec un numéro tiré au hasard. Jamais tes exercices, tes charges ou tes notes.</p><div class="tsw"><span>Partager ces stats</span><button class="sw ${stOn()?"on":""}" role="switch" aria-checked="${stOn()}" data-ps="stats" aria-label="Partager ces stats"></button></div></div>
   <h3>Un bug ? Une idée ?</h3><div class="ps-two"><button class="v" data-pa="fb">Nous écrire</button></div>
@@ -2339,7 +2447,7 @@ function openSet(){
     if(k==="exp"){bkExport();$("#psl").textContent=psLast();return}
     // le sélecteur de fichier doit s'ouvrir pendant l'appui, sinon iOS le bloque
     if(k==="imp"){dlg.close();return bkImport()}
-    next={plan:()=>openPlan(),ai:()=>window.repImport("perf"),fb:()=>repFeedback("perf"),tour:()=>startTour()}[k]||null;if(next)dlg.close()};
+    next={plan:()=>openPlan(),ai:()=>window.repImport("perf"),sav:()=>repSauv("perf"),savc:()=>repSauv("perf","enter"),fb:()=>repFeedback("perf"),tour:()=>startTour()}[k]||null;if(next)dlg.close()};
   if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 document.addEventListener("click",e=>{if(e.target.closest("[data-pset]"))openSet()});
 // options coupées : l'écran Progrès sans la carte des muscles
@@ -3393,6 +3501,6 @@ render();
 })();
 }
 </script>
-<script src="calories.js?v=46"></script>
+<script src="calories.js?v=47"></script>
 </body>
 </html>
