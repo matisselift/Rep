@@ -358,6 +358,7 @@ const setBtn = `<button class="k-setb" data-settings>${gear}<span>Réglages</spa
 const lastCopy = () => { const t = +localStorage.getItem("rep.lastexport"); return t ? "Dernière copie : " + dLabel(iso(t)).toLowerCase() + "." : "Aucune copie pour l'instant."; };
 // jours de journal notés depuis la dernière copie : rappel discret à partir de 7
 function copyDue() {
+  if (window.svFresh?.()) return 0; // copie en ligne récente
   if (Date.now() < (+localStorage.getItem("rep.snooze") || 0)) return 0;
   const t = +localStorage.getItem("rep.lastexport") || 0; if (Date.now() - t < 7 * 864e5) return 0;
   const n = Object.keys(C.days).filter(d => d > (t ? iso(t) : "") && kcalOf(d) > 0).length;
@@ -367,13 +368,14 @@ function openSettings() {
   const draw = () => `<p class="k-mut" style="margin-top:0">Coupe ce qui ne te sert pas pour un suivi plus simple. Tes données sont gardées, tu peux tout réactiver.</p>
     <div class="k-row k-presets"><button type="button" class="k-btn k-soft" data-preset="simple">Mode simple</button><button type="button" class="k-btn k-soft" data-preset="all">Tout activer</button></div>
     ${OPTS.map(([g, L]) => `<p class="k-mg">${g}</p><div class="k-cc k-setl">${L.map(([k, l, d]) => `<label class="k-sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${on(k) ? " checked" : ""}><i></i></label>`).join("")}</div>`).join("")}
-    <p class="k-mg">Sauvegarde</p><div class="k-cc"><p class="k-mut" style="margin:0 0 10px">Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. ${lastCopy()}</p><div class="k-row" style="gap:8px"><button type="button" class="k-btn k-ok" data-bkx style="flex:1">Faire une copie</button><button type="button" class="k-btn k-soft" data-bki style="flex:1">Restaurer</button></div></div>
+    <p class="k-mg">Sauvegarde</p><div class="k-cc" style="margin-bottom:8px"><p class="k-mut" style="margin:0 0 10px"><b>Sauvegarde en ligne</b><br>${svLine()}</p><div class="k-row" style="gap:8px"><button type="button" class="k-btn k-ok" data-sav="" style="flex:1">${localStorage.getItem("rep.sav") ? "Gérer" : "Activer"}</button><button type="button" class="k-btn k-soft" data-sav="enter" style="flex:1">J'ai déjà un code</button></div></div><div class="k-cc"><p class="k-mut" style="margin:0 0 10px"><b>Copie dans un fichier</b><br>Séances et calories dans un seul fichier, à garder dans Fichiers ou iCloud. ${lastCopy()}</p><div class="k-row" style="gap:8px"><button type="button" class="k-btn k-soft" data-bkx style="flex:1">Faire une copie</button><button type="button" class="k-btn k-soft" data-bki style="flex:1">Restaurer</button></div></div>
     <p class="k-note">Produits de marque : Open Food Facts et ses contributeurs, licence ODbL. Aliments : CIQUAL 2025 (ANSES), BLS 4.0 (Max Rubner-Institut, CC BY 4.0), USDA FoodData Central, Base de données suisse des valeurs nutritives (OSAV). Chaînes : tables officielles des enseignes.</p>
     ${window.LEST ? `<p class="k-mg">Langue</p><div class="k-lg">${LEST.select()}</div>` : ""}
     <p class="k-mg">Un bug ? Une idée ?</p><button type="button" class="k-btn k-acc k-full" data-fb>Nous écrire</button>`;
   sheet("Réglages", draw(), bd => {
     bd.addEventListener("change", e => { const x = e.target.closest("[data-opt]"); if (!x) return; C.set ||= {}; if (x.checked) delete C.set[x.dataset.opt]; else C.set[x.dataset.opt] = false; save(); renderCal(); });
     bd.addEventListener("click", e => {
+      const sv = e.target.closest("[data-sav]"); if (sv) return window.repSauv?.("cal", sv.dataset.sav, () => { if (bd.isConnected) bd.innerHTML = draw(); });
       if (e.target.closest("[data-fb]")) return window.repFeedback?.("cal");
       if (e.target.closest("[data-bkx]")) { bkExport(); bd.innerHTML = draw(); return renderCal(); }
       if (e.target.closest("[data-bki]")) return bkImport();
