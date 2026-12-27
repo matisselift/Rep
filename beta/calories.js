@@ -4,7 +4,7 @@
    Stockage local : localStorage "rep.cal.v1". Valeurs pour 100 g.
    Une valeur absente = inconnue, jamais comptée comme 0 sans le dire. */
 (() => {
-const V = "4", PV = "4"; // versions des fichiers de données (aliments et compléments, produits)
+const V = "5", PV = "4"; // versions des fichiers de données (aliments et compléments, produits)
 const KEY = "rep.cal.v1", MKEY = "rep.mode";
 // langue de l'affichage (lang/i18n.js) ; les données restent enregistrées avec leurs noms français
 const LG = window.LEST || {lang: "fr", dec: ",", t: s => s, food: s => s, foods: Promise.resolve()}, DEC = LG.dec;
