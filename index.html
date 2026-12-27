@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lest</title>
-<script src="lang/i18n.js?v=495cd33f"></script>
+<script src="lang/i18n.js?v=c3296c17"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -1183,8 +1183,8 @@ body.no-rir .row.rir{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 46px
 .tp.ps .ckt{font-size:38px;margin:0}
 .lgsel{width:100%;margin-top:12px;height:48px;padding:0 14px;border-radius:14px;border:1.4px solid #111114;background:#fff;color:#111114;font:600 16px Inter,sans-serif}
 </style>
-<link rel="stylesheet" href="calories/calories.css?v=42">
-<link rel="stylesheet" href="calories/design.css?v=42">
+<link rel="stylesheet" href="calories/calories.css?v=43">
+<link rel="stylesheet" href="calories/design.css?v=43">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -1535,7 +1535,7 @@ Soulevé de terre sumo|qif||sumo deadlift sdt barre
 Soulevé de terre trap bar|qif||hex bar deadlift sdt barre hexagonale
 Soulevé de terre en déficit|qif||deficit deadlift sdt barre
 Rack pull|if||rack pull sdt partiel barre
-Good morning|i||good morning barre
+Good morning|if||good morning barre
 Leg curl|i||hamstring curl ischio machine
 Leg curl allongé|i||lying prone leg curl ischio machine
 Leg curl assis|i|legcurl|seated leg curl ischio machine
@@ -1554,8 +1554,8 @@ Soulevé de terre roumain poulie|if||cable romanian deadlift rdl sdt câble
 Soulevé de terre roumain landmine|if||landmine rdl sdt
 Soulevé de terre roumain pieds décalés|if||b stance staggered rdl sdt haltères
 Soulevé de terre roumain élastique|if||banded rdl sdt
-Good morning Smith|i||smith machine good morning guidé
-Good morning élastique|i||banded good morning
+Good morning Smith|if||smith machine good morning guidé
+Good morning élastique|if||banded good morning
 Leg curl haltère|i||dumbbell leg curl ischio banc
 Leg curl unilatéral|i||single leg curl ischio machine une jambe
 Leg curl élastique|i||banded leg curl ischio
@@ -1708,7 +1708,8 @@ Sauts en longueur|||broad jump pliométrique
 `;
 const mKey=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 const EXG=[],EXO=new Map();
-{const M={p:"pecs",e:"epaules",d:"dorsaux",t:"traps",b:"bras",q:"quads",i:"ischios",f:"fessiers"};
+const MUSC={p:"pecs",e:"epaules",d:"dorsaux",t:"traps",b:"bras",q:"quads",i:"ischios",f:"fessiers"};
+{const M=MUSC;
  for(const l of EXT.trim().split("\n")){if(l[0]==="#"){EXG.push([l.slice(2),[]]);continue}
   const[n,m,a,s]=l.split("|"),x={n,g:EXG.length-1,m:[...m].map(c=>M[c]),a,s};EXG[x.g][1].push(x);EXO.set(mKey(n),x)}}
 // autres façons courantes d'écrire un exercice de la liste
@@ -2495,14 +2496,76 @@ function renderHist(){
 const MG=[["pecs","Pecs"],["epaules","Épaules"],["dorsaux","Dorsaux"],["traps","Trapèzes"],["bras","Bras"],["quads","Quadriceps"],["ischios","Ischios"],["fessiers","Fessiers"]];
 let MUSO={};try{MUSO=JSON.parse(localStorage.getItem("gymlog.musc")||"{}")||{}}catch{}
 function musc(n){const o=MUSO[mKey(n)];if(Array.isArray(o))return o.slice();return muscAuto(n)}
-function muscAuto(n){const x=" "+mKey(n+(LG.mus?" "+LG.mus(n):"")).replace(/[.,;:()\/_-]+/g," ").replace(/\s+/g," ")+" ",g=new Set(),t=(re,k)=>{if(re.test(x))g.add(k)},ex=exo(n);if(ex)return ex.m.slice();
+// noms tapés à la main : la première règle qui correspond donne les muscles (mêmes lettres que EXT), l'ordre compte
+const MUSR=[
+ // comptés pour aucun des 8 groupes : mollets, avant-bras, adducteurs, coiffe, lombaires, abdos
+ [/mollet|\bcal(f|ves)\b|soleaire|tibia|releves? de pointe/,""],
+ [/avant bras|poignet|wrist|forearm|gripper|pince a disque|dead hang|suspension a la barre/,""],
+ [/\badduct|copenhag/,""],
+ [/^(?!.*(press|developpe)).*haltero /,""],
+ [/rotations? (externe|interne)|(external|internal) rotation|coiffe des rotateurs/,""],
+ [/extensions? lombaire|\blombaires?\b.*machine|superman/,""],
+ // pompes
+ [/scapul/,"t"],
+ [/(pompe|push ?up).*(pique|equilibre|pike|handstand)|(handstand|pike) push ?up|hspu/,"e"],
+ [/(pompe|push ?up).*(pseudo|hindou|hindu)|(pseudo planche|hindu) push ?up/,"pe"],
+ [/sphinx/,"b"],
+ [/(?=.*(pompe|push ?up)).*(serre|diam|triceps)|(diamond|close grip) push ?up/,"pb"],
+ [/pompe|push ?ups?\b/,"p"],
+ [/^(?!.*(developpe|board press|bench|\brow|traction|squat|curl)).*(crunch|gainage|planche|\bplank|\bsit ?up|\babdo|\babs?\b|oblique|roll ?out|\broue\b|russian twist|pallof|flexions? laterale|side bend|(releve|elevation)s? (de |des )?(jambe|genou)|(leg|knee) raise|toes? to bar|hollow|mountain climber|dragon flag|bucheron|wood ?chop)/,""],
+ // arrière des cuisses et soulevés de terre
+ [/reverse nordic|nordic inverse/,"q"],
+ [/glute ham|\bghr\b|hamstring bridge|\bpont\b.*ischio/,"if"],
+ [/\bleg curl|hamstring curl|\bnordic|curl (des |aux )?(jambe|ischio)|femoral/,"i"],
+ [/^(?!.*(halter|barre|poulie|biceps|marteau|pupitre|incline|dumbbell|barbell|cable|banc)).*\bcurl (allonge|assis)/,"i"],
+ [/extension de hanche.*fessier/,"f"],
+ [/back extension.*machine|machine back extension/,""],
+ [/roumain|romanian|\brdl\b|\bsldl\b|jambes? tendue|stiff|good ?morning|back extension|hyper ?extension|reverse hyper|extensions? (au|du) banc|banc a lombaire|\brack pull|pull through|entre les jambes|\bswings?\b/,"if"],
+ [/jefferson/,"i"],
+ [/souleve (de )?terre|dead ?lift|\bsdt\b/,"qif"],
+ [/ischio|hamstring/,"i"],
+ // cuisses
+ [/thruster|wall ball/,"qfe"],
+ [/\b(carry|carries|shoulder taps?)\b|marche du fermier|farmer/,""],
+ [/sissy|cyclist|spanish|wall sit|chaise contre|leg ext|extensions? (de |des |du )?(jambe|quadri)|terminal knee|\btke\b|traineau|\bsled\b|prowler/,"q"],
+ [/leg ?press|\bpresse (a |aux? )?(cuisse|jambe|incline|horizontal|vertical|unilateral|guidee|assis|45|pied|une )|^ presse $/,"qf"],
+ [/squat|\bfentes?\b|lunge|bulgar|\bhack\b|step ?(up|down)|\bpistol/,"qf"],
+ [/quadri|\bquads?\b/,"q"],
+ // fessiers
+ [/triceps.*kick ?back|kick ?back.*(triceps|halter|dumbbell)/,"b"],
+ [/hip ?thrust|fessier|lateral walk|\bglute|\bpont\b|\babduct|frog pump|clam ?shell|fire hydrant|marche laterale|(crab|monster) walk|donkey kick|kick ?back (cable|poulie|machine|elastique|au sol)/,"f"],
+ // bras isolés
+ [/\bdips?\b.*(banc|triceps)|bench dips?|triceps dips?/,"b"],
+ [/^(?!.*(militaire|epaule|overhead|shoulder))(?=.*(developpe|\bdev\b|\bdc\b|bench|press\b)).*(serre|triceps|planche|board|(close|narrow) grip.*(bench|chest)|board press)/,"pb"],
+ [/\btriceps?\b|(barre|halteres?|poulie) (au )?front|over ?head.*extension|skull|french press|extensions? nuque|\b(jm|tate|california) press|curl|biceps|zottman|\bbras (isole|only)/,"b"],
+ // dos
+ [/muscle ?up/,"dpb"],
+ [/montee a la corde|rope climb/,"db"],
+ [/(traction|pull ?up).*(austral|inverse)|(austral|inverted) (row|pull ?up)|australian/,"td"],
+ [/(?=.*(traction|pull ?up)).*(supination|supine)|chin ?up/,"db"],
+ [/bras tendus|straight arm|(?=.*pull ?over).*(machine|poulie|cable|maquina|maschine|macchina|polea|kabel|polia|cavo)/,"d"],
+ [/pull ?over/,"pd"],
+ [/face ?pull|tirage visage|pull ?apart|menton|upright row|\bhigh pull\b|elevations? en y\b|\by raise/,"et"],
+ [/(rowing|\brow\b).*(arriere d epaule|rear delt)|rear delt row/,"e"],
+ [/shrug|haussement/,"t"],
+ [/rowing|\brows?\b|\bt ?bar\b|tirage (horizontal|assis|bas\b|(a la )?poulie basse|buste|dos)/,"td"],
+ [/traction|pull ?ups?\b|\btirages?\b(?! d epaul)|lat ?pull|pull ?downs?\b/,"d"],
+ [/trapeze|\btraps?\b/,"t"],
+ // épaules
+ [/arriere d epaule|rear delt|oiseau|reverse (fly|pec|peck|butterfly)|(deck|butterfly|fly) inverse/,"e"],
+ [/^(?!.*(couche|decline|\bpecs?\b|pector|chest|poitrine)).*(militaire|over ?head|\bohp\b|arnold|shoulder|\bpush press|clean (and |& )?press|(neck|landmine|cuban) press|presse (a |aux )?epaule|bradford|viking|\bz press|bottoms up|developpe (d )?(epaule|nuque|landmine|z |cubain|(haltere?s? )?assis)|developpe.*epaule|\blateral|\belev\w* (laterale?|lat|frontale?|front|buste|poulie|haltere?s?|cable)|\blat raise|front raise|delto|\bdelts?\b)/,"e"],
+ // pectoraux
+ [/\bdips?\b/,"pb"],
+ [/presses? (a )?(pec|poitrine)|(larsen|spoto|dumbbell|barbell|(flat|incline|decline)( \w+)?) press|hammer strength (flat|incline|decline|chest)|\bfly(es)?\b|\bbench\b|dev(eloppe)? (couche|incline|decline|au sol|pec|machine|haltere|barre|smith|convergent)|floor press|hex press|svend/,"p"]
+];
+function muscAuto(n){const x=" "+mKey(n+(LG.mus?" "+LG.mus(n):"")).replace(/[.,;:()\/_-]+/g," ").replace(/\s+/g," ").replace(/iso lateral /,"")+" "+(/épaulé(?![a-zà-ÿ])/i.test(n)?"haltero ":""),g=new Set(),t=(re,k)=>{if(re.test(x))g.add(k)},ex=exo(n);if(ex)return ex.m.slice();for(const[re,m]of MUSR)if(re.test(x))return[...m].map(c=>MUSC[c]);
   const leg=/leg curl|curl (allonge|assis|ischio|jambe)|ischio|nordic|hamstring/.test(x),calf=/mollet|calf|calves|releve de jambe|leg raise|genou/.test(x);
   t(/developpe (couche|incline|decline)|\bdc\b|\bdi\b|bench|pompe|push ?up|ecarte|pec ?deck|pec fly|\bfly\b|butterfly|dips|chest|chess|vis a vis|crossover|cable cross|pectora|\bpecs?\b|(flat|incline|decline) (press|bench|db|haltere)|press (flat|incline|decline|couche|incline)|chest press|presse (pectorale|poitrine)/,"pecs");
   t(/militaire|overhead|\bohp\b|developpe (epaule|assis|arnold|militaire)|arnold|shoulder|oiseau|face ?pull|rear delt|reverse fly|delto|\bdelts?\b|epaule|\blateral|\blat raise|front raise|y raise|tirage menton|upright/,"epaules");
   if(!calf)t(/\belev\b|elevations? (laterale|frontale|lat|front|buste penche|poulie|haltere|cable)|elevation laterale|elevations laterales|\braise\b/,"epaules");
   t(/shrug|haussement|trapeze|\btraps?\b|tirage menton|upright|face ?pull|rowing|\brow\b|tirage horizontal/,"traps");
-  t(/traction|pull ?up|chin ?up|tirage (?!menton)|lat ?pull|pulldown|pull down|rowing|\brow\b|pull ?over|t ?bar|dorsa|(?<!elev |elevation )\blats?\b(?! raise)|\bdos\b|\bback\b(?! squat)/,"dorsaux");
-  if(!leg)t(/curl|biceps|triceps|barre au front|skull|marteau|hammer|dips|extension (triceps|nuque|poulie|au dessus|overhead)|pushdown|push down|kick ?back (triceps|haltere)|french press|\bbras\b|\barms?\b/,"bras");
+  t(/traction|pull ?up|chin ?up|tirage (?!menton)|lat ?pull|pulldown|pull down|rowing|\brow\b|pull ?over|\bt ?bar\b|dorsa|(?<!elev |elevation )\blats?\b(?! raise)|\bdos\b|\bback\b(?! squat)/,"dorsaux");
+  if(!leg)t(/curl|biceps|triceps|barre au front|skull|marteau|hammer(?! strength)|dips|extension (triceps|nuque|poulie|au dessus|overhead)|pushdown|push down|kick ?back (triceps|haltere)|french press|(?<!un |deux |chaque )\bbras\b|(?<!single |one |two )\barms?\b/,"bras");
   t(/squat|presse|leg press|fente|lunge|leg extension|leg ext|hack|goblet|bulgare|bulgarian|step ?up|sissy|quadri|\bquads?\b/,"quads");
   t(/leg curl|curl (allonge|assis|ischio|jambe)|hamstring|roumain|romanian|jambes tendues|\brdl\b|\bsdt\b|good ?morning|nordic|ischio|souleve de terre|deadlift/,"ischios");
   t(/hip ?thrust|fessier|glute|\bpont\b|abduct|kick ?back (cable|poulie|fessier)|squat|fente|lunge|bulgare|bulgarian|souleve de terre|deadlift|step ?up/,"fessiers");
@@ -2511,7 +2574,7 @@ function mgNames(){const w=weekMus(mgW),m=new Map();for(const s of S.values()){i
   return[...m.values()].sort((p,q)=>(musc(p).length?1:0)-(musc(q).length?1:0)||p.localeCompare(q))}
 function openMusFix(){const ns=mgNames();const sel=new Map(ns.map(n=>[n,new Set(musc(n))]));
   const draw=()=>{dc.innerHTML=`<h2 class="ckt" style="font-size:38px">Muscles</h2><p class="xsub">Touche les muscles que chaque exercice travaille. C'est retenu pour les prochaines fois.</p>
-   <div class="mfx">${ns.length?ns.map((n,i)=>`<div class="mfr${sel.get(n).size?"":" no"}"><b>${esc(n)}</b>${sel.get(n).size?"":`<small>pas reconnu</small>`}<div class="mfc">${MG.map(([k,l])=>`<button class="mft${sel.get(n).has(k)?" on":""}" data-mfi="${i}" data-mfk="${k}" aria-pressed="${sel.get(n).has(k)}">${l}</button>`).join("")}</div></div>`).join(""):`<p class="mut">Aucune série validée cette semaine.</p>`}</div>
+   <div class="mfx">${ns.length?ns.map((n,i)=>`<div class="mfr${sel.get(n).size?"":" no"}"><b>${esc(n)}</b>${sel.get(n).size?"":`<small>${exo(n)?"non compté":"pas reconnu"}</small>`}<div class="mfc">${MG.map(([k,l])=>`<button class="mft${sel.get(n).has(k)?" on":""}" data-mfi="${i}" data-mfk="${k}" aria-pressed="${sel.get(n).has(k)}">${l}</button>`).join("")}</div></div>`).join(""):`<p class="mut">Aucune série validée cette semaine.</p>`}</div>
    <div class="ckr" style="margin-top:12px"><button class="ckb o" id="mfno">Annuler</button><button class="ckb g" id="mfok">Enregistrer</button></div>`;
    dc.querySelectorAll("[data-mfi]").forEach(bt=>bt.onclick=()=>{const n=ns[+bt.dataset.mfi],st=sel.get(n),k=bt.dataset.mfk;st.has(k)?st.delete(k):st.add(k);const sc=dc.querySelector(".mfx").scrollTop;draw();dc.querySelector(".mfx").scrollTop=sc});
    $("#mfno").onclick=()=>dlg.close();
@@ -2814,7 +2877,7 @@ bench:{n:"Développé couché",eq:["bench","bar"],gw:.42,sw:.32,cam:[38,26,4.2],
     {p:[.17,.48],t:180,h:[-.15,.66],f:[.55,0],ep:[.55,-1,.9],kp:[1,0,.4]}],
  seq:[[0,0],[1,.7],[2,1.3],["h",.45],[1,.55],[0,.5],["h",.5]],
  cp:{1:"Départ : barre au-dessus des épaules, omoplates serrées, pieds ancrés au sol",3:"Barre posée sur le bas des pecs, avant-bras verticaux, coudes à 45° du buste",4:"~Remonte en léger arc vers les épaules, sans décoller les fesses"},path:1,arch:1},
-incline:{n:"Développé incliné",eq:["incl","bar"],gw:.40,sw:.32,cam:[40,18,2.7],mus:{pecs:3,delts:3,triceps:2},
+incline:{n:"Développé incliné",eq:["incl","bar"],gw:.40,sw:.32,cam:[40,18,2.7],mus:{pecs:3,delts:2,triceps:2},
  k:[{p:[.20,.50],t:138,h:[.06,1.36],f:[.58,0],ep:[.4,-1,.9],kp:[1,0,.4]},
     {p:[.20,.50],t:138,h:[.10,.80],f:[.58,0],ep:[.5,-1,.9],kp:[1,0,.4]}],
  seq:[[0,0],[1,1.8],["h",.4],[0,1.1],["h",.5]],
@@ -2830,13 +2893,13 @@ squat:{n:"Squat",eq:["bar"],gw:.34,sw:.20,cam:[45,12,3.0],mus:{quads:3,glutes:3,
     {p:[-.28,.44],t:52,hr:[-.07,.02],f:[.10,0],ep:[-.4,-1,.5],kp:[1,0,.45]}],
  seq:[[0,0],[1,1.8],["h",.35],[0,1.2],["h",.5]],
  cp:{1:"Départ : barre sur les trapèzes, pieds largeur d'épaules, pointes légèrement ouvertes",2:"Hanches sous les genoux, genoux dans l'axe des pieds, dos neutre, talons au sol",3:"~Pousse dans le sol, hanches et épaules montent ensemble"},path:1},
-dead:{n:"Soulevé de terre",eq:["bar"],plate:1,gw:.25,sw:.14,cam:[40,12,3.0],mus:{glutes:3,hams:3,back:3,quads:2,traps:2},
+dead:{n:"Soulevé de terre",eq:["bar"],plate:1,gw:.25,sw:.14,cam:[40,12,3.0],mus:{quads:3,back:3,glutes:2,hams:2,traps:2},
  k:[{p:[-.22,.56],t:40,h:[.10,.23],f:[.05,0],ep:[-1,0,.15],kp:[1,0,.3]},
     {p:[-.14,.78],t:58,h:[.09,.50],f:[.05,0],ep:[-1,0,.15],kp:[1,0,.3]},
     {p:[0,.96],t:90,h:[.06,.74],f:[.05,0],ep:[-1,0,.15],kp:[1,0,.3]}],
  seq:[[0,0],["h",.3],[1,.7],[2,.7],["h",.5],[1,.8],[0,.8],["h",.4]],
  cp:{1:"Départ : barre au-dessus du milieu du pied, tibias contre la barre, dos plat",4:"La barre frôle les jambes. Debout : hanches tendues sans te pencher en arrière",5:"~Redescends en poussant les hanches en arrière avant de plier les genoux"},path:1},
-rdl:{n:"Soulevé de terre roumain",eq:["bar"],gw:.25,sw:.14,cam:[40,12,3.0],mus:{hams:3,glutes:3,back:2},
+rdl:{n:"Soulevé de terre roumain",eq:["bar"],gw:.25,sw:.14,cam:[40,12,3.0],mus:{hams:3,glutes:2,back:2},
  k:[{p:[0,.96],t:90,h:[.06,.74],f:[.05,0],ep:[-1,0,.15],kp:[1,0,.3]},
     {p:[-.22,.90],t:20,h:[.13,.30],f:[.05,0],ep:[-1,0,.15],kp:[1,0,.3]}],
  seq:[[0,0],[1,2],["h",.35],[0,1.2],["h",.5]],
@@ -2881,12 +2944,12 @@ latpull:{n:"Tirage vertical",eq:["seat","cable"],gw:.42,sw:.14,cam:[35,12,3.0],m
     {p:[0,.50],t:104,h:[.12,1.08],f:[.44,0],ep:[.2,-1,.9],kp:[1,0,.2]}],
  seq:[[0,0],[1,1],["h",.5],[0,1.5],["h",.3]],
  cp:{1:"Départ : bras tendus, buste légèrement incliné en arrière",2:"Barre au haut des pecs, coudes vers le bas, omoplates serrées",3:"~Remonte bras tendus en contrôle"}},
-row:{n:"Rowing barre",eq:["bar"],gw:.27,sw:.14,cam:[40,12,3.0],mus:{back:3,lats:3,biceps:2,delts:1},
+row:{n:"Rowing barre",eq:["bar"],gw:.27,sw:.14,cam:[40,12,3.0],mus:{lats:3,back:2,biceps:2,delts:1},
  k:[{p:[-.14,.80],t:32,h:[.24,.30],f:[.10,0],ep:[-1,.6,.35],kp:[1,0,.3]},
     {p:[-.14,.80],t:32,h:[.06,.58],f:[.10,0],ep:[-1,.6,.35],kp:[1,0,.3]}],
  seq:[[0,0],[1,.9],["h",.5],[0,1.3],["h",.3]],
  cp:{1:"Départ : buste penché à ~40°, dos plat, bras tendus",2:"Tire la barre vers le nombril, coudes vers l'arrière, omoplates serrées",3:"~Redescends sans arrondir le dos"},path:1},
-cablerow:{n:"Tirage horizontal",eq:["floorseat","cablel"],gw:.12,sw:.14,cam:[35,15,3.0],mus:{back:3,lats:2,biceps:2},
+cablerow:{n:"Tirage horizontal",eq:["floorseat","cablel"],gw:.12,sw:.14,cam:[35,15,3.0],mus:{lats:3,back:2,biceps:2},
  k:[{p:[0,.24],t:96,h:[.56,.50],f:[.56,.10],ep:[-1,-.4,.3],kp:[1,.4,.2]},
     {p:[0,.24],t:86,h:[.18,.52],f:[.56,.10],ep:[-1,-.4,.3],kp:[1,.4,.2]}],
  seq:[[0,0],[1,.9],["h",.5],[0,1.3],["h",.3]],
@@ -3502,6 +3565,6 @@ render();
 }
 </script>
 <script>window.REP_CAL="calories/"</script>
-<script src="calories/calories.js?v=42"></script>
+<script src="calories/calories.js?v=43"></script>
 </body>
 </html>
