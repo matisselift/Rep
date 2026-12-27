@@ -1112,7 +1112,7 @@ function itemPreview(n, g) {
 }
 
 function openQty(it, meal, idx, food) {
-  const edit = idx >= 0;
+  const edit = idx >= 0, own = C.custom.find(x => x.id === it.id);
   const serving = food?.serving || it.serving;
   const U = on("mesures") ? unitsFor(food || findFood(it.id) || it) : [];
   let u = edit ? (it.u && U.find(x => x[0] === it.u) ? it.u : null) : (C.lastU[it.id] && U.find(x => x[0] === C.lastU[it.id]) ? C.lastU[it.id] : null);
@@ -1127,7 +1127,8 @@ function openQty(it, meal, idx, food) {
     <div id="pv" style="margin:6px 0 14px">${itemPreview(nOf(it), it.g)}</div>
     ${(food || findFood(it.id))?.lab === 0 ? `<p class="k-labw">La photo de l'étiquette montre des chiffres un peu différents, compare avec ton paquet.</p>` : ""}
     <button class="k-btn k-ok k-full" id="ok">${edit ? "Enregistrer" : "Ajouter"}</button>
-    <div class="k-row" style="margin-top:10px"><button class="k-btn k-gh" id="fi" style="flex:1">Voir la fiche complète</button>${edit ? `<button class="k-btn k-red" id="del" style="flex:1">Retirer</button>` : ""}</div>`,
+    <div class="k-row" style="margin-top:10px"><button class="k-btn k-gh" id="fi" style="flex:1">Voir la fiche complète</button>${edit ? `<button class="k-btn k-red" id="del" style="flex:1">Retirer</button>` : ""}</div>
+    ${own ? `<button class="k-btn k-gh k-full" id="ed" style="margin-top:10px">Modifier ou supprimer cet aliment</button>` : ""}`,
   (bd, close) => {
     const gi = bd.querySelector("#g"), pv = bd.querySelector("#pv"), geq = bd.querySelector("#geq"), gch = bd.querySelector("#kgch");
     let m = meal;
@@ -1162,6 +1163,11 @@ function openQty(it, meal, idx, food) {
     });
     bd.querySelector("#del")?.addEventListener("click", () => { dayOf(day).meals[meal].splice(idx, 1); save(); close(); renderJour() });
     bd.querySelector("#fi").addEventListener("click", () => openFiche(food || findFood(it.id) || it, null, upd));
+    bd.querySelector("#ed")?.addEventListener("click", () => {
+      const g = grams(); close();
+      // une fois corrigé, on revient sur la quantité avec les bonnes valeurs
+      setTimeout(() => openCustom(meal, null, own, x => setTimeout(() => edit ? openQty(dayOf(day).meals[meal][idx], meal, idx, x) : openQty(Object.assign({}, it, {name: x.name, n: x.n, g: g || it.g}), meal, -1, x), 120)), 120);
+    });
   });
 }
 
@@ -1359,22 +1365,49 @@ function openWaterGoal() {
     bd.querySelector("#wr")?.addEventListener("click", () => done(""));
   });
 }
-function openCustom(meal, cb) {
-  sheet("Aliment perso", `<p class="k-mut" style="margin-top:0">Recopie l'étiquette, valeurs pour 100 g.</p>
+// correction d'un aliment perso : appliquée partout où il a été copié (journal, récents, favoris, repas enregistrés, recettes)
+function fixCustom(x) {
+  const fix = it => { if (it.id === x.id) { it.name = x.name; it.n = x.n; } };
+  for (const d in C.days) for (const m in C.days[d].meals || {}) C.days[d].meals[m].forEach(fix);
+  C.recents.forEach(fix); C.fav.forEach(fix);
+  for (const r of (C.saved || []).concat(C.recipes)) (r.items || []).forEach(fix);
+}
+// old : aliment perso à corriger ; back : suite après la correction
+function openCustom(meal, cb, old, back) {
+  sheet(old ? "Modifier l'aliment perso" : "Aliment perso", `<p class="k-mut" style="margin-top:0">Recopie l'étiquette, valeurs pour 100 g.</p>
     <label>Nom</label><input id="nm" placeholder="Ex. Granola maison">
     <div class="k-grid2"><div><label>Calories (kcal)</label><input id="kcal" type="number" inputmode="decimal"></div><div><label>Protéines (g)</label><input id="prot" type="number" inputmode="decimal"></div>
     <div><label>Glucides (g)</label><input id="carb" type="number" inputmode="decimal"></div><div><label>Lipides (g)</label><input id="fat" type="number" inputmode="decimal"></div>
     <div><label>Fibres (g)</label><input id="fiber" type="number" inputmode="decimal"></div><div><label>Sel (g)</label><input id="salt" type="number" inputmode="decimal"></div></div>
     ${on("micro") ? `<button type="button" class="k-btn k-soft k-micb" id="addmi">+ Ajouter des micronutriments</button>` : ""}
     <div id="mibox" hidden><p class="k-note" style="margin:4px 0 0">Facultatif, pour 100 g. Laisse vide ce qui n'est pas sur l'étiquette : la valeur restera inconnue.</p>${GRPS.map(([gk, gl]) => `<p class="k-mg">${gl}</p>` + NUT.filter(n => n[3] === gk && !MAIN.includes(n[0]) && !["fiber", "salt"].includes(n[0])).map(([c, l, u]) => `<div class="k-mi"><span>${l} <small>${u}</small></span><input data-mi="${c}" type="number" inputmode="decimal" step="any"></div>`).join("")).join("")}</div>
-    <button class="k-btn k-ok k-full" id="ok" style="margin-top:14px">Créer et ajouter</button>`, (bd, close) => {
+    <button class="k-btn k-ok k-full" id="ok" style="margin-top:14px">${old ? "Enregistrer" : "Créer et ajouter"}</button>
+    ${old ? `<p class="k-note" style="margin:8px 0 0">La correction s'applique aussi à ce que tu as déjà noté avec cet aliment.</p><button class="k-btn k-red k-full" id="cd" style="margin-top:14px">Supprimer cet aliment</button><p class="k-note" style="margin:8px 0 0">Si tu le supprimes, ce que tu as déjà noté dans ton journal ne change pas.</p>` : ""}`, (bd, close) => {
+    if (old) {
+      const n = nOf(old), box = c => bd.querySelector("#" + c) || bd.querySelector(`[data-mi="${c}"]`);
+      bd.querySelector("#nm").value = old.name;
+      for (const c in n) { const i = box(c); if (i && n[c]?.[0] != null) i.value = n[c][0]; }
+      bd.querySelector("#cd").addEventListener("click", e => {
+        const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Sûr ? Toucher encore pour supprimer"; return; }
+        const out = f => f.id !== old.id;
+        C.custom = C.custom.filter(out); C.fav = C.fav.filter(out); C.recents = C.recents.filter(out); delete C.lastU[old.id];
+        save(); close(); renderCal(); impToast("Aliment supprimé");
+      });
+    }
     bd.querySelector("#addmi")?.addEventListener("click", e => { const b = bd.querySelector("#mibox"); b.hidden = !b.hidden; e.currentTarget.textContent = b.hidden ? "+ Ajouter des micronutriments" : "− Masquer les micronutriments"; });
     bd.querySelector("#ok").addEventListener("click", () => {
       const name = bd.querySelector("#nm").value.trim(); if (!name) return bd.querySelector("#nm").focus();
       const n = {};
-      for (const c of ["kcal", "prot", "carb", "fat", "fiber", "salt"]) { const v = parseFloat(bd.querySelector("#" + c).value.replace(",", ".")); if (!isNaN(v)) n[c] = [v, "e"] }
+      for (const c of ["kcal", "prot", "carb", "fat", "fiber", "salt"]) { const v = parseFloat(bd.querySelector("#" + c).value.replace(",", ".")); if (!isNaN(v) && v >= 0) n[c] = [v, "e"] }
       bd.querySelectorAll("[data-mi]").forEach(i => { const v = parseFloat(i.value.replace(",", ".")); if (!isNaN(v) && v >= 0) n[i.dataset.mi] = [v, "e"]; });
       if (!n.kcal) return bd.querySelector("#kcal").focus();
+      if (old) {
+        // les valeurs complétées depuis la fiche étaient dans le formulaire : elles font maintenant partie de l'aliment
+        const x = Object.assign(C.custom.find(f => f.id === old.id) || {}, {name, n, k: norm(name)}); delete x.s;
+        if (C.over) delete C.over[old.id];
+        fixCustom(x); save(); close(); renderCal(); impToast("Aliment corrigé");
+        return back?.(x);
+      }
       const x = {id: "perso:" + Date.now().toString(36), name, sub: "Perso", src: "perso", n, k: norm(name)};
       C.custom.push(x); save(); close();
       take(x, meal, cb);

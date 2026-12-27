@@ -22,7 +22,7 @@
 .k-links{padding:0 16px!important}
 /* quantité */
 .pan #pv{background:#f2f1ed;color:#111114;border-radius:20px;padding:16px;margin-top:16px}
-.pan #pv .k-macros{grid-template-columns:1.2fr 1fr 1fr 1fr!important;margin:0!important;gap:8px!important;align-items:end}
+.pan #pv .k-macros{grid-template-columns:minmax(min-content,1.2fr) 1fr 1fr 1fr!important;margin:0!important;gap:8px!important;align-items:end}
 .pan #pv small{color:#62636f!important}.pan #pv b{font-size:16px;white-space:nowrap}.pan #pv .k-macros>div:first-child b{font:800 38px/1 "Inter Tight",Inter;letter-spacing:-.04em;display:block}
 .pan #kgch{flex-wrap:nowrap!important;overflow:hidden}.pan #kgch button{padding-left:10px!important;padding-right:10px!important;flex:1;white-space:nowrap}
 .pan .k-splr .k-wbt{background:#8b74ff2e!important;color:#c9beff!important}
