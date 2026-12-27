@@ -90,7 +90,17 @@ let C = load();
 C.days ||= {}; C.weights ||= {}; C.recents ||= []; C.custom ||= []; C.fav ||= []; C.lastU ||= {}; C.recipes ||= [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(C)) } catch { } };
 const iso = d => { const z = new Date(d); z.setMinutes(z.getMinutes() - z.getTimezoneOffset()); return z.toISOString().slice(0, 10) };
-let day = iso(new Date()), cview = "jour";
+let day = iso(new Date()), cview = "jour", dayNow = day;
+// l'appli reste souvent ouverte en fond d'un jour à l'autre : si le journal montrait « aujourd'hui », il passe au nouveau jour
+function newDay() {
+  const t = iso(new Date()); if (t === dayNow || document.querySelector(".csheet")) return;
+  if (day === dayNow) day = t;
+  if (wday === dayNow) wday = t;
+  dayNow = t;
+  if (document.body.classList.contains("calmode") && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "")) renderCal();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") newDay(); });
+setInterval(newDay, 20000);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const r1 = x => Math.round(x * 10) / 10;
 const fmt = (x, u) => x == null ? "?" : (u === "kcal" || x >= 100 ? Math.round(x) : x >= 10 ? r1(x) : Math.round(x * 100) / 100).toLocaleString("fr-FR");
@@ -305,6 +315,8 @@ function copyItems(from, to, keys) {
 const dayOf = d => (C.days[d] ||= {meals: {pdj: [], dej: [], din: [], col: []}});
 // valeurs complétées par l'utilisateur (depuis l'étiquette), par aliment : C.over[id][code] = [valeur, "u"]
 const nOf = it => { const o = C.over?.[it.id]; return o ? Object.assign({}, it.n, o) : it.n; };
+// valeur d'une ligne du journal, « ? » si elle est inconnue
+const mv = (it, c, u) => { const v = nOf(it)[c]; return v && v[0] != null ? fmt(v[0] * it.g / 100, u) : "?"; };
 function totals(items) {
   const t = {}, unk = {}, who = {};
   for (const it of items) { const n = nOf(it); for (const [c] of NUT) {
@@ -522,7 +534,8 @@ function renderCal() {
   if (cview === "obj") return renderObj();
   renderJour();
 }
-const dList = d => LG.lang !== "fr" ? new Date(d + "T12:00").toLocaleDateString(LG.loc, {weekday: "short", day: "numeric", month: "short"}) : dLabel(d).replace(/^(\S{3})\S* (\d+) (\S{3})\S*$/, "$1. $2 $3.");
+const MCOURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const dList = d => LG.lang !== "fr" ? new Date(d + "T12:00").toLocaleDateString(LG.loc, {weekday: "short", day: "numeric", month: "short"}) : dLabel(d).replace(/^(\S{3})\S* (\S+) \S+$/, (m, a, b) => `${a}. ${b} ${MCOURT[+d.slice(5, 7) - 1]}`);
 const dLabel = d => {
   const t = iso(new Date()), y = iso(Date.now() - 864e5);
   const s = new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
@@ -580,7 +593,7 @@ function openMicros() {
     bd.addEventListener("click", e => {
       if (e.target.closest("[data-fe16]")) { if (C.fe16) delete C.fe16; else C.fe16 = true; save(); draw(); return renderCal(); }
       const uk = e.target.closest("[data-unk]"); if (uk) { const op = [...bd.querySelectorAll("details")].map(d => d.open); uopen = uopen === uk.dataset.unk ? null : uk.dataset.unk; draw(); bd.querySelectorAll("details").forEach((d, i) => d.open = op[i]); return; }
-      const uf = e.target.closest("[data-ufic]"); if (uf) { const id = uf.dataset.ufic, it = allItems(day).find(x => x.id === id); openFiche(findFood(id) || it, uopen); }
+      const uf = e.target.closest("[data-ufic]"); if (uf) { const id = uf.dataset.ufic, it = allItems(day).find(x => x.id === id); openFiche(findFood(id) || it, uopen, () => { const op = [...bd.querySelectorAll("details")].map(d => d.open), y = bd.scrollTop; draw(); bd.querySelectorAll("details").forEach((d, i) => d.open = op[i]); bd.scrollTop = y; }); }
     });
   });
 }
@@ -614,7 +627,7 @@ function renderJour() {
     if (op) {
       h += `<div class="k-mlb">`;
       its.forEach((it, i) => {
-        h += `<div class="k-it" data-it="${k}:${i}"><div class="k-nm"><div>${stateTag(it.name)}${esc(it.name)}</div><small>${qtyTxt(it)} · P ${fmt((it.n.prot?.[0] || 0) * it.g / 100)} · G ${fmt((it.n.carb?.[0] || 0) * it.g / 100)} · L ${fmt((it.n.fat?.[0] || 0) * it.g / 100)}</small></div><b>${fmt((it.n.kcal?.[0] || 0) * it.g / 100, "kcal")}</b></div>`;
+        h += `<div class="k-it" data-it="${k}:${i}"><div class="k-nm"><div>${stateTag(it.name)}${esc(it.name)}</div><small>${qtyTxt(it)} · P ${mv(it, "prot")} · G ${mv(it, "carb")} · L ${mv(it, "fat")}</small></div><b>${mv(it, "kcal", "kcal")}</b></div>`;
       });
       h += `<div class="k-row k-mlact"><button class="k-add k-savem" data-savem="${k}">Enregistrer ce repas</button>${day !== iso(new Date()) ? `<button class="k-add k-copym" data-copym="${k}">Copier vers aujourd'hui</button>` : ""}</div></div>`;
     }
@@ -729,7 +742,8 @@ function renderObj() {
     const eb = f.querySelector("#oerr"); eb.hidden = !err; eb.textContent = err;
     if (err) return;
     C.profile = np; delete C.micro;
-    if (np.mode === "calc" && np.weight) C.weights[iso(new Date())] ||= +np.weight;
+    // une pesée seulement si le poids vient d'être changé ici (ou s'il n'y en a aucune), pas à chaque réglage enregistré
+    if (np.mode === "calc" && np.weight && (!Object.keys(C.weights).length || +np.weight !== +o?.weight)) C.weights[iso(new Date())] = +np.weight;
     save(); cview = "jour"; renderCal(); window.scrollTo(0, 0);
   });
 }
@@ -899,7 +913,7 @@ root.addEventListener("click", e => {
   const pk = t.closest("[data-wpick]"); if (pk) { wday = pk.dataset.wpick; wcal = null; renderPoids(); return root.querySelector("#wf [name=w]")?.focus(); }
   const pr = t.closest("[data-wper]"); if (pr) { wper = +pr.dataset.wper; return renderPoids(); }
   const ed = t.closest("[data-wedit]"); if (ed) { wedit = ed.dataset.wedit; return renderPoids(); }
-  const dl = t.closest("[data-wdel]"); if (dl) { delete C.weights[dl.dataset.wdel]; wedit = null; save(); return renderPoids(); }
+  const dl = t.closest("[data-wdel]"); if (dl) { const last = () => Object.keys(C.weights).sort().at(-1), was = last(); delete C.weights[dl.dataset.wdel]; if (C.profile && dl.dataset.wdel === was && last()) C.profile.weight = C.weights[last()]; wedit = null; save(); return renderPoids(); }
 });
 
 root.addEventListener("click", e => {
@@ -953,7 +967,7 @@ const ICO_RAW = `<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14-1 9-6 14
 const ICO_COOK = `<svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 2.5-1-3 0-6 1-8z"/></svg>`;
 const stateTag = (name, sub = "") => { if (!on("cru")) return ""; const c = COOKED.test(name) || (!RAW.test(name) && COOKED.test(sub)), r = RAW.test(name) || (!COOKED.test(name) && RAW.test(sub)); return c && !r ? `<span class="k-st k-cook">${ICO_COOK}Cuit</span>` : r && !c ? `<span class="k-st k-raw">${ICO_RAW}Cru</span>` : ""; };
 const srcTag = x => x.src === "sup" ? `<span class="k-tag k-sup">${x.type === "creme_de_riz" ? "Crème de riz" : "Complément"}</span>` : x.src === "off" ? `<span class="k-tag k-off">Produit</span>` : x.src === "rec" ? `<span class="k-tag k-rec">Recette</span>` : x.src === "perso" ? `<span class="k-tag">Perso</span>` : "";
-const resRow = x => `<div class="k-res" data-pick="${esc(x.id)}"><div class="k-it k-nm" style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${isFav(x.id) ? `<span class="k-fst">${star(true)}</span>` : ""}${stateTag(x.name, x.sub)}${esc(x.name)}${srcTag(x)}</div><small class="k-mut">${esc(x.sub || "")}</small></div><span class="k-mut">${fmt(x.n.kcal?.[0], "kcal")} kcal</span></div>`;
+const resRow = x => `<div class="k-res" data-pick="${esc(x.id)}"><div class="k-it k-nm" style="flex:1;min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">${isFav(x.id) ? `<span class="k-fst">${star(true)}</span>` : ""}${stateTag(x.name, x.sub)}${esc(x.name)}${srcTag(x)}</div><small class="k-mut">${esc(x.sub || "")}</small></div><span class="k-mut">${fmt(nOf(x).kcal?.[0], "kcal")} kcal</span></div>`;
 
 function openMeals() {
   let L = mealsList().map(m => [...m]);
@@ -1086,8 +1100,8 @@ function openQty(it, meal, idx, food) {
     ${U.length ? `<div class="k-seg k-units" id="un"><button type="button" data-u="" aria-pressed="${!u}">Grammes</button>${U.map(([l, g]) => `<button type="button" data-u="${esc(l)}" aria-pressed="${l === u}">${esc(l)}<small>≈ ${String(g).replace(".", DEC)} g</small></button>`).join("")}</div>` : ""}
     <label id="gl">${u ? "Nombre" : "Quantité (g)"}</label><div class="k-qtyw"><input id="g" type="number" inputmode="decimal" step="any" value="${startV}"><span id="geq" class="k-mut"></span></div>
     <div class="k-seg" id="kgch" style="margin-top:8px"></div>
-    <label>Repas</label><div class="k-seg" id="ml">${mealsList().map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${l}</button>`).join("")}</div>
-    <div id="pv" style="margin:6px 0 14px">${itemPreview(it.n, it.g)}</div>
+    <label>Repas</label><div class="k-seg" id="ml">${mealsList().map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${k === meal}">${esc(l)}</button>`).join("")}</div>
+    <div id="pv" style="margin:6px 0 14px">${itemPreview(nOf(it), it.g)}</div>
     ${(food || findFood(it.id))?.lab === 0 ? `<p class="k-labw">La photo de l'étiquette montre des chiffres un peu différents, compare avec ton paquet.</p>` : ""}
     <button class="k-btn k-ok k-full" id="ok">${edit ? "Enregistrer" : "Ajouter"}</button>
     <div class="k-row" style="margin-top:10px"><button class="k-btn k-gh" id="fi" style="flex:1">Voir la fiche complète</button>${edit ? `<button class="k-btn k-red" id="del" style="flex:1">Retirer</button>` : ""}</div>`,
@@ -1097,7 +1111,7 @@ function openQty(it, meal, idx, food) {
     const val = () => parseFloat(String(gi.value).replace(",", ".")) || 0;
     const grams = () => u ? Math.round(val() * ug() * 10) / 10 : val();
     const chips = () => { gch.innerHTML = (u ? [0.5, 1, 2, 3, 4] : [30, 50, 100, 150, 200, 250]).map(v => `<button type="button" data-g="${v}">${u ? String(v).replace(".", DEC) : v + " g"}</button>`).join("") + (!u && serving && !U.some(x => x[1] === serving) ? `<button type="button" data-g="${serving}">1 dose (${serving} g)</button>` : ""); };
-    const upd = () => { pv.innerHTML = itemPreview(it.n, grams()); geq.textContent = u ? `= ${fmt(grams())} g` : ""; };
+    const upd = () => { pv.innerHTML = itemPreview(nOf(it), grams()); geq.textContent = u ? `= ${fmt(grams())} g` : ""; };
     chips(); upd();
     gi.addEventListener("input", upd);
     bd.querySelector("#fv").addEventListener("click", e => {
@@ -1118,17 +1132,17 @@ function openQty(it, meal, idx, food) {
       const rec = {id: it.id, name: it.name, src: it.src, g, n: it.n, serving: serving || null};
       if (u) { rec.u = u; rec.uc = val(); C.lastU[it.id] = u; } else delete C.lastU[it.id];
       if (it.src === "import" || it.src === "quick") Object.assign(rec, {sub: it.sub, _k: it._k});
-      if (edit) D.meals[meal].splice(idx, 1);
-      (D.meals[m] ||= []).push(rec);
+      if (edit && m === meal) D.meals[meal][idx] = rec;
+      else { if (edit) D.meals[meal].splice(idx, 1); (D.meals[m] ||= []).push(rec); }
       C.recents = [{id: it.id, name: it.name, sub: food?.sub || it.sub || "", src: it.src, n: it.n, serving: serving || null, type: food?.type}].concat(C.recents.filter(r => r.id !== it.id)).slice(0, 30);
       save(); close(); renderJour();
     });
     bd.querySelector("#del")?.addEventListener("click", () => { dayOf(day).meals[meal].splice(idx, 1); save(); close(); renderJour() });
-    bd.querySelector("#fi").addEventListener("click", () => openFiche(food || findFood(it.id) || it));
+    bd.querySelector("#fi").addEventListener("click", () => openFiche(food || findFood(it.id) || it, null, upd));
   });
 }
 
-function openFiche(x, focus) {
+function openFiche(x, focus, back) {
   let edit = focus || null;
   const draw = bd => {
     const n = nOf(x), cnt = NUT.filter(([c]) => n[c] && n[c][1] !== "p").length, unknown = NUT.length - cnt;
@@ -1152,6 +1166,7 @@ function openFiche(x, focus) {
     if (f) { const i = f.querySelector("input"); setTimeout(() => { i.focus(); f.scrollIntoView({block: "center"}); }, 30); }
   };
   sheet(esc(x.name), "", (bd, close, s) => {
+    s._onclose = back;
     draw(bd);
     bd.addEventListener("click", e => {
       const fl = e.target.closest("[data-fill]"); if (fl) { edit = fl.dataset.fill; return draw(bd); }
@@ -1413,12 +1428,14 @@ function openQuick(meal) {
 
 /* ---------- saisie à la voix ou au texte libre : « 200 g de poulet, 2 œufs, 1 scoop de whey » ---------- */
 const NUMW = {un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, demi: 0.5, "demie": 0.5, douze: 12, quinze: 15, vingt: 20, trente: 30, cinquante: 50, cent: 100};
-const UNITRX = [[/^(kg|kilos?)\b/, "kg"], [/^(g|gr|grammes?)\b/, "g"], [/^(ml|millilitres?)\b/, "ml"], [/^(cl|centilitres?)\b/, "cl"], [/^(l|litres?)\b/, "l"],
+const UNITRX = [[/^(kg|kilos?)\b/, "kg"], [/^(g|gr|grammes?)\b/, "g"], [/^(ml|millilitres?)\b/, "ml"], [/^(cl|centilitres?)\b/, "cl"], [/^(dl|d[ée]cilitres?)\b/, "dl"], [/^(l|litres?)\b/, "l"],
   [/^(petites? cuill?[eè]res?|cuill?[eè]res? (a|à) (cafe|café)|c\.? ?(a|à) ?c(afe|afé)?\.?|cc)\b/, TSP], [/^(grandes? cuill?[eè]res?|cuill?[eè]res? (a|à) soupe|c\.? ?(a|à) ?s(oupe)?\.?|cs)\b/, TBSP], [/^cuill?[eè]res?\b/, TBSP],
   [/^(scoops?|mesures?|doses?)\b/, "scoop"], [/^tranches?\b/, "tranche"], [/^pots?\b/, "pot"], [/^verres?\b/, "verre"], [/^bols?\b/, "bol"], [/^poign[ée]es?\b/, "poignée"], [/^carr[ée]s?\b/, "carré"], [/^(pi[eè]ces?|unit[ée]s?)\b/, "pièce"]];
 const GENERIC = {[TSP]: 5, [TBSP]: 15, scoop: 30, tranche: 30, pot: 125, verre: 200, bol: 250, "poignée": 30, "carré": 5, "pièce": 100};
 function parseMeal(txt) {
-  const segs = String(LG.meal ? LG.meal(txt) : txt || "").toLowerCase().replace(/œ/g, "oe").split(/[,;\n+]|\s+et\s+|\s+puis\s+|\s+avec\s+/).map(x => x.trim()).filter(Boolean);
+  // « 1,5 banane » : la virgule entre deux chiffres est une décimale, pas une séparation
+  const t0 = String(txt || "").replace(/(\d),(?=\d)/g, "$1.");
+  const segs = String(LG.meal ? LG.meal(t0) : t0).toLowerCase().replace(/œ/g, "oe").split(/[,;\n+]|\s+et\s+|\s+puis\s+|\s+avec\s+/).map(x => x.trim()).filter(Boolean);
   return segs.map(seg => {
     let s = seg.replace(/^(j'ai mang[ée]|j'ai bu|mang[ée]|bu)\s+/, ""), q = null, unit = null;
     let m = s.match(/^(\d+(?:[.,]\d+)?)\s*/);
@@ -1438,6 +1455,7 @@ function resolveLine(L) {
     if (/poulet|dinde/.test(q) && /filet|blanc|escalope/.test(x.k)) sc -= 3;
     if (!q.includes("plantain") && /plantain/.test(x.k)) sc += 6;
     if (/pilon|aile|cuisse|et peau|abats|foie|gesier|pane|nugget|seche|en poudre/.test(x.k) && !/pilon|aile|cuisse|peau|foie|pane|nugget|sec|poudre/.test(q)) sc += 4;
+    if (/^eau( plate)?$/.test(q) && /^eau du robinet/.test(x.k)) sc -= 9;
     if (/oeuf/.test(q) && !/blanc|jaune/.test(q) && /^oeuf (dur|cru)/.test(x.k)) sc -= 6;
     return [sc, x];
   }).sort((a, b) => a[0] - b[0]).map(o => o[1]);
@@ -1448,6 +1466,7 @@ function lineGrams(L, x) {
   if (L.unit === "kg") return {g: L.q * 1000};
   if (L.unit === "g" || L.unit === "ml") return {g: L.q};
   if (L.unit === "cl") return {g: L.q * 10};
+  if (L.unit === "dl") return {g: L.q * 100};
   if (L.unit === "l") return {g: L.q * 1000};
   if (L.unit) { const ug = find(L.unit) ?? find(L.unit === "scoop" ? "dose" : "") ?? GENERIC[L.unit]; return {g: (L.q || 1) * ug, u: find(L.unit) ? L.unit : null, uc: L.q || 1}; }
   if (L.q != null) { const pc = U.find(u => ["œuf", "pièce", "portion", "scoop", "dose", "pot", "tranche", "blanc d'œuf", "jaune d'œuf"].includes(u[0])); if (pc) return {g: L.q * pc[1], u: pc[0], uc: L.q}; return {g: L.q > 10 ? L.q : L.q * 100, guess: L.q <= 10}; }
@@ -1578,12 +1597,15 @@ function impParse(txt) {
 }
 function impMerge(d) {
   const r = {cal: 0, w: 0, s: 0, skip: 0}, src = d.source;
+  // déjà importé avant (par jour) : seuls ces exemplaires sont sautés, un aliment mangé deux fois le même jour est gardé deux fois
+  const had = {};
+  for (const x of new Set(d.cal.map(e => e.date))) for (const it of Object.values(C.days[x]?.meals || {}).flat()) if (it.src === "import") had[x + "|" + it._k] = (had[x + "|" + it._k] || 0) + 1;
   for (const e of d.cal) {
     const D = dayOf(e.date), L = (D.meals[e.meal] ||= []);
     const g = e.grams || 100, n = {};
     for (const [c, v] of Object.entries(e.n)) n[c] = [Math.round(v * (e.grams ? 100 / e.grams : 1) * 100) / 100, "im"];
     const key = norm(e.name) + "|" + e.n.kcal;
-    if (Object.values(D.meals).flat().some(it => it.src === "import" && it._k === key)) { r.skip++; continue; }
+    if (had[e.date + "|" + key] > 0) { had[e.date + "|" + key]--; r.skip++; continue; }
     L.push({id: "imp:" + key, name: e.name, sub: "Importé de " + src, src: "import", _k: key, g, n}); r.cal++;
   }
   for (const e of d.w) { if (C.weights[e.date] == null) { C.weights[e.date] = e.kg; r.w++; } else r.skip++; }
