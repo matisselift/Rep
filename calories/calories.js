@@ -4,7 +4,7 @@
    Stockage local : localStorage "rep.cal.v1". Valeurs pour 100 g.
    Une valeur absente = inconnue, jamais comptée comme 0 sans le dire. */
 (() => {
-const V = "3", PV = "3"; // versions des fichiers de données (aliments et compléments, produits)
+const V = "4", PV = "4"; // versions des fichiers de données (aliments et compléments, produits)
 const KEY = "rep.cal.v1", MKEY = "rep.mode";
 // langue de l'affichage (lang/i18n.js) ; les données restent enregistrées avec leurs noms français
 const LG = window.LEST || {lang: "fr", dec: ",", t: s => s, food: s => s, foods: Promise.resolve()}, DEC = LG.dec;
@@ -26,6 +26,12 @@ const GRPS = [["m", "Sucres, fibres, graisses, sel"], ["vit", "Vitamines"], ["mi
 // b1, b3 (selon l'énergie), fe (femmes) et ca (18-24 ans) : ajustés dans repere().
 const REF = {fiber:[30,30],vit_a:[750,650],vit_d:[15,15],vit_e:[10,9],vit_k1:[79,79],vit_c:[110,110],b1:[1.1,0.9],b2:[1.6,1.6],b3:[17.4,14],b5:[6,5],b6:[1.7,1.6],b7:[40,40],b9:[330,330],b12:[4,4],ca:[950,950],fe:[11,11],mg:[380,300],p:[550,550],k:[3500,3500],zn:[11.7,9.3],cu:[1.9,1.5],mn:[3,3],se:[70,70],i:[150,150]};
 const QL = {a:"mesurée",c:"calculée par la source",t:"traces","<":"sous la limite de détection",z:"zéro naturel",i:"estimée d'un aliment équivalent",e:"étiquette du produit",im:"importée d'une autre appli"};
+
+// « < 20 µg » : la table sait seulement que c'est sous cette limite. Compter la limite entière gonflait les totaux (iode, sélénium).
+// On compte 0, et si la limite dépasse 5 % du repère pour 100 g, la valeur est trop imprécise : traitée comme inconnue.
+const GROS = {se:3.5,i:7.5,vit_a:35,vit_d:0.75,vit_e:0.5,vit_k1:4,vit_c:5.5,b1:0.08,b2:0.08,b3:0.8,b5:0.3,b6:0.085,b7:2,b9:16.5,b12:0.2,ca:47,fe:0.55,mg:18,p:28,k:175,na:75,zn:0.55,cu:0.095,mn:0.15,fiber:1.5,salt:0.2,chol:15,fat:1,sfa:1,sugar:1.5,carb:1.5};
+const flou = (v, c) => !v || v[0] == null || v[1] === "p" || v[1] === "<" && v[0] > (GROS[c] ?? Infinity);
+const val = v => !v || v[0] == null || v[1] === "<" ? 0 : v[0];
 
 /* ---------- coffre : double de toutes les données (Perfs et Calories) dans IndexedDB ----------
    Le stockage simple (localStorage) peut perdre les dernières écritures si le téléphone tue l'appli, ou être vidé.
@@ -167,7 +173,9 @@ function loadDB() {
     for (const x of list) { x.k = norm(x.name + " " + (x.src === "sup" ? x.sub : "")); x.s = skey(x.name, x.src === "sup" || CHAIN[x.tab] ? x.sub : "");
       // autre langue : on cherche d'abord dans le nom traduit, le nom français marche aussi
       const o = LG.food(x.name); if (o !== x.name) { x.l = norm(o); x.s = ` ${clean(o)} |${x.s}`; } }
-    DB = list; return DB;
+    DB = list;
+    const by = new Map(list.map(x => [x.id, x.n])); refresh("dataV", V, it => by.get(it.id));
+    return DB;
   });
 }
 // produits de marque (Open Food Facts, les plus scannés en France), chargés à la 1re recherche
@@ -187,6 +195,7 @@ function loadProds() {
     PR = j.items; PIX = new Map();
     PR.forEach(indexProd); PBAD = new Set(j.bad);
     fixEst();
+    refresh("prodV", PV, it => PIX.has(it.id) && prodItem(PR[PIX.get(it.id)]).n);
     return PR;
   }).catch(e => { prLoading = null; throw e; });
 }
@@ -202,6 +211,20 @@ function fixEst() {
   C.recents.forEach(fix); C.fav.forEach(fix);
   for (const r of (C.saved || []).concat(C.recipes)) (r.items || []).forEach(fix);
   C.fixEst = 1; save();
+}
+// 27/12 : tables relues, micronutriments corrigés. Une fois par version des données, ce qui est déjà noté reprend les
+// valeurs corrigées ; calories et macros notées ne bougent pas, les valeurs complétées à la main (C.over) non plus.
+function refresh(key, ver, get) {
+  if (C[key] === ver) return;
+  const keep = ["kcal", "prot", "carb", "fat"];
+  const fix = it => {
+    const n = it?.n && it.id && get(it); if (!n) return;
+    it.n = Object.assign({}, n, Object.fromEntries(keep.filter(c => it.n[c]).map(c => [c, it.n[c]])));
+  };
+  for (const d in C.days) for (const m in C.days[d].meals || {}) C.days[d].meals[m].forEach(fix);
+  C.recents.forEach(fix); C.fav.forEach(fix);
+  for (const r of (C.saved || []).concat(C.recipes)) (r.items || []).forEach(fix);
+  C[key] = ver; save();
 }
 function prodItem(r) {
   const n = {};
@@ -316,13 +339,13 @@ const dayOf = d => (C.days[d] ||= {meals: {pdj: [], dej: [], din: [], col: []}})
 // valeurs complétées par l'utilisateur (depuis l'étiquette), par aliment : C.over[id][code] = [valeur, "u"]
 const nOf = it => { const o = C.over?.[it.id]; return o ? Object.assign({}, it.n, o) : it.n; };
 // valeur d'une ligne du journal, « ? » si elle est inconnue
-const mv = (it, c, u) => { const v = nOf(it)[c]; return v && v[0] != null ? fmt(v[0] * it.g / 100, u) : "?"; };
+const mv = (it, c, u) => { const v = nOf(it)[c]; return v && v[0] != null ? fmt(val(v) * it.g / 100, u) : "?"; };
 function totals(items) {
   const t = {}, unk = {}, who = {};
   for (const it of items) { const n = nOf(it); for (const [c] of NUT) {
     const v = n[c];
-    if (v && v[0] != null) t[c] = (t[c] || 0) + v[0] * it.g / 100;
-    if (!v || v[0] == null || v[1] === "p") { unk[c] = (unk[c] || 0) + 1; (who[c] ||= []).push(it); }
+    if (v && v[0] != null) t[c] = (t[c] || 0) + val(v) * it.g / 100;
+    if (flou(v, c)) { unk[c] = (unk[c] || 0) + 1; (who[c] ||= []).push(it); }
   } }
   return {t, unk, who, n: items.length};
 }
@@ -1084,7 +1107,7 @@ function openAdd(meal, cb) {
 
 function itemPreview(n, g) {
   const k = c => (n[c]?.[0] ?? null);
-  const f = c => k(c) == null ? "?" : (n[c][1] === "p" ? "≥ " : "") + fmt(k(c) * g / 100);
+  const f = c => k(c) == null ? "?" : (n[c][1] === "p" ? "≥ " : "") + fmt(val(n[c]) * g / 100);
   return `<div class="k-macros"><div><small>Calories</small><b>${k("kcal") == null ? "?" : fmt(k("kcal") * g / 100, "kcal")}</b></div><div><small>Protéines</small><b>${f("prot")} g</b></div><div><small>Glucides</small><b>${f("carb")} g</b></div><div><small>Lipides</small><b>${f("fat")} g</b></div></div>`;
 }
 
@@ -1145,16 +1168,16 @@ function openQty(it, meal, idx, food) {
 function openFiche(x, focus, back) {
   let edit = focus || null;
   const draw = bd => {
-    const n = nOf(x), cnt = NUT.filter(([c]) => n[c] && n[c][1] !== "p").length, unknown = NUT.length - cnt;
+    const n = nOf(x), cnt = NUT.filter(([c]) => !flou(n[c], c)).length, unknown = NUT.length - cnt;
     const row = ([c, l, u]) => {
       const v = n[c], part = v && v[1] === "p";
-      if (!v || part) return edit === c
+      if (flou(v, c)) return edit === c
         ? `<form class="k-nut k-fill" data-fillf="${c}"><span>${l}</span><span class="k-v"><input name="v" type="number" inputmode="decimal" step="any" placeholder="pour 100 g"> ${u} <button class="k-btn k-ok">OK</button></span></form>`
-        : `<button class="k-nut k-unk" data-fill="${c}"><span>${l}</span><span class="k-v">${part ? "≥ " + fmt(v[0], u) + " " + u : "?"} <i>Compléter</i></span></button>`;
+        : `<button class="k-nut k-unk" data-fill="${c}"><span>${l}</span><span class="k-v">${v && v[0] != null ? (part ? "≥ " : "< ") + fmt(v[0], u) + " " + u : "?"} <i>Compléter</i></span></button>`;
       const q = v[1], val = q === "t" ? "traces" : q === "<" ? "< " + fmt(v[0], u) + " " + u : fmt(v[0], u) + " " + u;
       return `<div class="k-nut"><span class="${q === "i" ? "k-imp" : q === "u" ? "k-usr" : ""}">${l}${q === "i" ? " ≈" : q === "u" ? " · toi" : ""}</span><span class="k-v">${val}${q === "u" ? ` <button class="k-x" data-unfill="${c}" aria-label="Effacer">×</button>` : ""}</span></div>`;
     };
-    const sec = (title, codes) => { const known = codes.filter(([c]) => n[c] && n[c][1] !== "p").length; return `<details class="k-cc k-fsec"${known || codes.some(z => z[0] === edit) || title === "Énergie et macros" ? " open" : ""}><summary><h3>${title}</h3><small>${known}/${codes.length} connues</small></summary>${codes.map(row).join("")}</details>`; };
+    const sec = (title, codes) => { const known = codes.filter(([c]) => !flou(n[c], c)).length; return `<details class="k-cc k-fsec"${known || codes.some(z => z[0] === edit) || title === "Énergie et macros" ? " open" : ""}><summary><h3>${title}</h3><small>${known}/${codes.length} connues</small></summary>${codes.map(row).join("")}</details>`; };
     const src = TABS[x.tab] || (x.src === "ciq" ? "Table CIQUAL 2025 (ANSES)" + (x.imp ? ", complétée par " + Object.keys(x.imp).map(k => k === "bls" ? "BLS 4.0 (Allemagne)" : "USDA (États-Unis)").join(" et ") : "")
       : x.src === "sup" ? "Étiquette du produit (Open Food Facts)" + (Object.values(x.n).some(v => v[1] === "i") ? " + profil type pour les valeurs absentes" : "")
       : x.src === "off" ? (["Fiche Open Food Facts. La photo de l'étiquette montre des chiffres différents : compare avec ton paquet", "Étiquette du produit (Open Food Facts), chiffres vérifiés sur la photo", "Chiffres relus sur la photo de l'étiquette (Open Food Facts)"][x.lab] || "Étiquette du produit (Open Food Facts)") + (x.yr ? `, photographiée en ${x.yr} : la recette a pu changer` : "") : x.src === "rec" ? "Calculé avec tes ingrédients (≥ : un ingrédient n'a pas cette valeur, c'est un minimum)" : "Saisi par toi");
@@ -1182,6 +1205,8 @@ function openFiche(x, focus, back) {
   });
 }
 
+// apports de référence des étiquettes (règlement UE 1169/2011)
+const NRV = {vit_a:800,vit_d:5,vit_e:12,vit_k1:75,vit_c:80,b1:1.1,b2:1.4,b3:16,b5:6,b6:1.4,b7:50,b9:200,b12:2.5,ca:800,fe:14,mg:375,p:700,k:2000,zn:10,cu:1,mn:2,se:55,i:150};
 // prep : valeurs du produit préparé ; water : eau, dont les minéraux sont souvent saisis par litre au lieu de 100 g
 function offToN(nm, prep, water) {
   const M = {"energy-kcal_100g":["kcal",1],"proteins_100g":["prot",1],"carbohydrates_100g":["carb",1],"sugars_100g":["sugar",1],"fiber_100g":["fiber",1],"fat_100g":["fat",1],"saturated-fat_100g":["sfa",1],"monounsaturated-fat_100g":["mufa",1],"polyunsaturated-fat_100g":["pufa",1],"trans-fat_100g":["trans",1],"cholesterol_100g":["chol",1e3],"salt_100g":["salt",1],"sodium_100g":["na",1e3],"alcohol_100g":["alcohol",0.789],"omega-3-fat_100g":["omega3",1],"vitamin-a_100g":["vit_a",1e6],"vitamin-d_100g":["vit_d",1e6],"vitamin-e_100g":["vit_e",1e3],"vitamin-k_100g":["vit_k1",1e6],"vitamin-c_100g":["vit_c",1e3],"vitamin-b1_100g":["b1",1e3],"vitamin-b2_100g":["b2",1e3],"vitamin-pp_100g":["b3",1e3],"vitamin-b6_100g":["b6",1e3],"vitamin-b9_100g":["b9",1e6],"vitamin-b12_100g":["b12",1e6],"biotin_100g":["b7",1e6],"pantothenic-acid_100g":["b5",1e3],"calcium_100g":["ca",1e3],"iron_100g":["fe",1e3],"magnesium_100g":["mg",1e3],"phosphorus_100g":["p",1e3],"potassium_100g":["k",1e3],"zinc_100g":["zn",1e3],"copper_100g":["cu",1e3],"manganese_100g":["mn",1e3],"selenium_100g":["se",1e6],"iodine_100g":["i",1e6]};
@@ -1189,6 +1214,9 @@ function offToN(nm, prep, water) {
   for (const k in M) { const v = parseFloat(nm[prep ? k.replace("_100g", "_prepared_100g") : k]); if (!isNaN(v) && v >= 0 && !(water && NUT.some(z => z[0] === M[k][0] && z[3] !== "m"))) n[M[k][0]] = [Math.round(v * M[k][1] * 1e4) / 1e4, "e"] }
   // un 0 en micronutriment est presque toujours une case laissée vide : on préfère « inconnu »
   for (const c in n) if (!n[c][0] && !PCODES.includes(c) && c !== "na") delete n[c];
+  // erreurs d'unité (µg saisis pour des mg…) : sous 2 % ou au-dessus de 3 fois l'apport de référence UE pour 100 g, inconnu.
+  // Mêmes règles que tools/micros.py, sans la photo de l'étiquette pour trancher.
+  for (const c in NRV) if (n[c]?.[0] && (n[c][0] < NRV[c] * 0.02 || n[c][0] > NRV[c] * (c === "vit_e" && n.fat?.[0] > 60 ? 11 : 3))) delete n[c];
   // micronutriments recopiés d'une base inconnue par un contributeur (aucune étiquette n'en porte autant sans biotine) : écartés
   const more = Object.keys(n).filter(c => !PCODES.includes(c) && c !== "na");
   if (more.length >= 9 && (n.cu || n.mn || n.se) && !n.b7) for (const c of more) delete n[c];
