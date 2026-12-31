@@ -1,6 +1,6 @@
 // Lest : tout marche hors ligne, calories comprises. Écrit par tools/build_publique.py.
-const C="rep-v47",D="rep-data";
-const CORE=["./","index.html","calories/calories.css?v=47","calories/design.css?v=47","calories/calories.js?v=47","manifest.webmanifest","calories/vendor/zxing.min.js?v=1","fiches.json","icon-192.png","icon-180.png","GLTFLoader.js",...["i18n","en","es","de","it","pt","nl"].map(x=>`lang/${x}.js?v=eb7057ad`)];
+const C="rep-v48",D="rep-data";
+const CORE=["./","index.html","calories/calories.css?v=48","calories/design.css?v=48","calories/calories.js?v=48","manifest.webmanifest","calories/vendor/zxing.min.js?v=1","fiches.json","icon-192.png","icon-180.png","GLTFLoader.js",...["i18n","en","es","de","it","pt","nl"].map(x=>`lang/${x}.js?v=d98910d9`)];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"no-cache"})))).then(()=>self.skipWaiting()))});
 // n'efface que les anciennes versions de l'appli publique, jamais ceux de la bêta
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("rep-v")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
