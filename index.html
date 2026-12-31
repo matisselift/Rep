@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lest</title>
-<script src="lang/i18n.js?v=eb7057ad"></script>
+<script src="lang/i18n.js?v=d98910d9"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -800,6 +800,13 @@ body.insess.tmon{padding-bottom:calc(170px + env(safe-area-inset-bottom))!import
 .ckch button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .ckc.dk .tsw{border-top-color:#2a2a30}.ckc.dk .tsw small{color:#8d8d98}
 .sw{background:#dcdbd5!important}.sw.on{background:var(--acc)!important}
+.volr{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:15px;padding:0 0 6px}.volr[hidden]{display:none}.volr b{font-variant-numeric:tabular-nums}
+.vol{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;padding:0;border:0;background:none;touch-action:pan-y}
+.vol::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--p),#dcdbd5 var(--p))}
+.vol::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid var(--acc)}
+.vol::-moz-range-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--p),#dcdbd5 var(--p))}
+.vol::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--acc)}
+.ckc.dk .volr{margin-top:14px}.ckc.dk .vol::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--acc) var(--p),#3a3a42 var(--p))}
 .ckc.dk .sw{background:#3a3a42!important}.ckc.dk .sw.on{background:var(--acc)!important}
 .cbtn.sqp{width:42px;height:42px;border-radius:13px;box-shadow:none!important;animation:none!important}
 .cbtn.sqp.pa{background:#fff!important;border:1.4px solid var(--k);color:var(--k)!important}
@@ -1183,6 +1190,7 @@ body.insess .ex.open [data-rows]{margin:0!important}
 .ps-two button.g{background:#dcf3e7;color:#0b6b45}.ps-two button.v{background:#6a4cff;color:#fff}
 .ps-pm{display:flex;gap:6px;flex:none}.ps-pm button{height:44px;padding:0 12px;border-radius:12px;background:#e4deff;color:#4b2fe0;font-weight:700;font-size:14px;white-space:nowrap}
 .ps #psr{font:800 24px/1.1 "Inter Tight",Inter,sans-serif;color:#111114;letter-spacing:-.03em}
+.ps .volr{font-weight:600}
 .ps .lgsel{margin-top:0}
 body.no-fiche .exf2 .fich,body.no-rir .exf2 .rirt,body.no-rir .rirh,body.no-rir .row .fld.q,body.no-note .exnote.empty{display:none!important}
 body.no-rir .row.rir{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 46px!important}
@@ -1191,8 +1199,8 @@ body.no-rir .row.rir{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 46px
 .tp.ps .ckt{font-size:38px;margin:0}
 .lgsel{width:100%;margin-top:12px;height:48px;padding:0 14px;border-radius:14px;border:1.4px solid #111114;background:#fff;color:#111114;font:600 16px Inter,sans-serif}
 </style>
-<link rel="stylesheet" href="calories/calories.css?v=47">
-<link rel="stylesheet" href="calories/design.css?v=47">
+<link rel="stylesheet" href="calories/calories.css?v=48">
+<link rel="stylesheet" href="calories/design.css?v=48">
 </head>
 <body>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div><div class="toast" id="toast" role="status"></div>
@@ -2428,7 +2436,7 @@ function psHtml(){
   ${POPT.map(([g,L])=>`<h3>${g}</h3><div class="ckc">${L.map(([k,l,d])=>sw("o:"+k,pOn(k),l,d)).join("")}</div>`).join("")}
   <h3>Repos et chrono</h3><div class="ckc"><div class="tsw"><span>Repos entre les séries<small id="psr">${fmtR(rest)}</small></span><span class="ps-pm"><button data-pa="r-15">−15 s</button><button data-pa="r15">+15 s</button></span></div>
    ${sw("auto",restAuto,"Lancer après chaque série","Quand tu coches une série")}
-   ${sw("snd",sndOn,"Son à la fin du repos","Par-dessus ta musique. Rien si l'iPhone est en silencieux ou verrouillé")}
+   ${sw("snd",sndOn,"Son à la fin du repos","Par-dessus ta musique. Rien si l'iPhone est en silencieux ou verrouillé")}${volRow()}
    ${navigator.wakeLock?sw("awake",awakeOn,"Garder l'écran allumé","Pour entendre la fin du repos"):""}
    ${sw("clock",localStorage.getItem("gymlog.clock")!=="off","Afficher le chrono en haut","Sinon, il tourne quand même en fond")}</div>
   <h3>Mon programme</h3><div class="ckc"><p>Tes jours, le nom des séances et leurs exercices.</p><div class="ps-two"><button data-pa="plan">Modifier mon programme</button></div></div>
@@ -2450,7 +2458,7 @@ function openSet(){
     if(s){const k=s.dataset.ps,on=!s.classList.contains("on"),v=on?"on":"off";s.classList.toggle("on",on);s.setAttribute("aria-checked",on);
       if(k.startsWith("o:")){if(on)delete pset[k.slice(2)];else pset[k.slice(2)]=false;return psSave()}
       if(k==="auto"){restAuto=on;return ls("gymlog.restauto",v)}
-      if(k==="snd"){sndOn=on;ls("gymlog.restsnd",v);if(on){sndReady();beep()}return}
+      if(k==="snd"){sndOn=on;ls("gymlog.restsnd",v);w.querySelector(".volr").hidden=!on;if(on){sndReady();beep()}return}
       if(k==="awake"){awakeOn=on;ls("gymlog.awake",v);return awake()}
       if(k==="clock"){ls("gymlog.clock",v);return updEl()}
       if(k==="stats")return ls("rep.stats",v);return}
@@ -3495,6 +3503,8 @@ const tm=$("#tm"),tmt=$("#tmt"),tmb=$("#tmb");
 let restAuto=localStorage.getItem("gymlog.restauto")!=="off";
 /* son de fin de repos + écran allumé pendant la séance (25/12) */
 let sndOn=localStorage.getItem("gymlog.restsnd")!=="off",awakeOn=localStorage.getItem("gymlog.awake")!=="off";
+// volume 5 à 100, bas par défaut (31/12) : l'oreille n'est pas linéaire, donc gain = carré du réglage ; 100 = l'ancien son
+let sndVol=Math.min(100,Math.max(5,+localStorage.getItem("gymlog.restvol")||30)),beepOut=null;
 let actx=null,ring=false,wl=null,wlBusy=false,lastTouch=Date.now();
 // iOS n'autorise le son qu'après un appui : on prépare le contexte audio pendant l'appui
 function sndReady(){if(!sndOn)return;try{
@@ -3503,10 +3513,17 @@ function sndReady(){if(!sndOn)return;try{
     actx=new A()}
   if(actx.state!=="running"){const p=actx.resume();if(p&&p.catch)p.catch(()=>{})}}catch{}}
 function beep(){if(!sndOn||!actx)return;const play=()=>{try{const t0=actx.currentTime+.03;
+  if(beepOut)beepOut.disconnect();const out=beepOut=actx.createGain();out.gain.value=(sndVol/100)**2;out.connect(actx.destination);
   [[0,880,.13],[.2,880,.13],[.4,1319,.4]].forEach(([d,f,l])=>{const o=actx.createOscillator(),g=actx.createGain(),t=t0+d;o.type="triangle";o.frequency.value=f;
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.012);g.gain.setValueAtTime(.9,t+l*.6);g.gain.exponentialRampToValueAtTime(.0001,t+l);
-    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+l+.02)})}catch{}};
+    o.connect(g);g.connect(out);o.start(t);o.stop(t+l+.02)})}catch{}};
   if(actx.state==="running")play();else{const t=Date.now();try{actx.resume().then(()=>{if(Date.now()-t<1500)play()}).catch(()=>{})}catch{}}}
+const volRow=()=>`<label class="volr"${sndOn?"":" hidden"}><span>Volume du son</span><b>${sndVol} %</b><input type="range" class="vol" min="5" max="100" step="5" value="${sndVol}" style="--p:${(sndVol-5)/.95}%" aria-label="Volume du son"></label>`;
+// on entend le résultat en lâchant le curseur
+const isVol=e=>e.target.classList&&e.target.classList.contains("vol");
+document.addEventListener("input",e=>{if(!isVol(e))return;sndVol=+e.target.value;e.target.style.setProperty("--p",(sndVol-5)/.95+"%");e.target.previousElementSibling.textContent=sndVol+" %";try{localStorage.setItem("gymlog.restvol",sndVol)}catch{}});
+document.addEventListener("change",e=>{if(isVol(e)){sndReady();beep()}});
+for(const t of["touchend","pointerup"])document.addEventListener(t,e=>{if(isVol(e))sndReady()},{passive:true});
 // écran : allumé tant qu'une séance en cours est affichée ; relâché après 10 min sans toucher (hors repos) pour la batterie
 function awakeWant(){const s=view==="sess"&&S.get(openId);return!!(awakeOn&&s&&!s.endedAt&&!s.pausedAt&&document.visibilityState==="visible"&&!document.body.classList.contains("calmode")&&(Date.now()<tEnd||Date.now()-lastTouch<6e5))}
 async function awake(){if(!navigator.wakeLock||wlBusy)return;const w=awakeWant();if(w===!!wl)return;wlBusy=true;
@@ -3539,7 +3556,7 @@ function drawClock(){const s=S.get(openId);const w=$("#tpw");if(!s||!w)return;co
    <div class="ckrow"><b class="ckn w">${fmtR(rest)}</b><span class="ckpm"><button data-c="r-15">−15 s</button><button data-c="r15">+15 s</button></span></div>
    <div class="ckch">${[30,60,90,120,180,240,300].map(v=>`<button class="${v===rest?"on":""}" data-c="rv${v}">${fmtR(v)}</button>`).join("")}</div>
    <div class="tsw"><span>Lancer après chaque série<small>Quand tu coches une série</small></span><button class="sw ${restAuto?"on":""}" data-c="auto" aria-label="Minuteur automatique"></button></div>
-   <div class="tsw"><span>Son à la fin du repos<small>Par-dessus ta musique. Rien si l'iPhone est en silencieux ou verrouillé</small></span><button class="sw ${sndOn?"on":""}" data-c="snd" aria-label="Son à la fin du repos"></button></div></div>
+   <div class="tsw"><span>Son à la fin du repos<small>Par-dessus ta musique. Rien si l'iPhone est en silencieux ou verrouillé</small></span><button class="sw ${sndOn?"on":""}" data-c="snd" aria-label="Son à la fin du repos"></button></div>${volRow()}</div>
   <div class="ckr"><button class="ckb v" data-c="now">${PL}Lancer le repos</button><button class="ckb k" data-c="close">C'est bon</button></div>`;
   w.onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c,s=S.get(openId);if(!s)return;
     if(c==="pause")return togPause(s);
@@ -3590,6 +3607,6 @@ render();
 }
 </script>
 <script>window.REP_CAL="calories/"</script>
-<script src="calories/calories.js?v=47"></script>
+<script src="calories/calories.js?v=48"></script>
 </body>
 </html>
